@@ -102,60 +102,50 @@ struct AITopicsPage: View {
 
     var body: some View {
         Page("AI Topics", back: false) {
-            VStack(alignment: .leading, spacing: 15) {
-                HStack(alignment: .center, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("AI writing tools").font(.caption.bold()).foregroundStyle(Ink.onAccent.opacity(0.8))
-                        Text(topic.prompt).font(.system(.title, design: .rounded).weight(.bold))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                    if !typeSize.isAccessibilitySize {
-                        StudioArt(name: "Print-" + topic.rawValue).frame(width: 60, height: 76)
-                            .clipShape(RoundedRectangle(cornerRadius: 12)).accessibilityHidden(true)
-                    }
+            HStack {
+                SectionName("Create with AI")
+                Spacer()
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 180 : 88), spacing: 8)], spacing: 10) {
+                ForEach(CreatorTopic.allCases) { tool in
+                    Button { topic = tool } label: {
+                        VStack(spacing: 0) {
+                            StudioArt(name: "Print-" + tool.rawValue, fit: true)
+                                .frame(height: typeSize.isAccessibilitySize ? 68 : 93)
+                                .frame(maxWidth: .infinity).background(Ink.ground)
+                            Text(tool.toolName).font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 36)
+                                .foregroundStyle(tool == topic ? Ink.onAccent : Ink.text)
+                                .background(tool == topic ? Ink.lilac : Ink.panel)
+                        }.paperCard(radius: 14, edge: tool == topic ? Ink.lilac : Ink.rule.opacity(0.5))
+                    }.buttonStyle(PaperPress()).accessibilityAddTraits(topic == tool ? .isSelected : [])
                 }
-                FlowChoices(spacing: 6, lineSpacing: 0) {
-                    ForEach(CreatorTopic.allCases) { tool in
-                        Button { topic = tool } label: {
-                            Text(tool.toolName).font(.subheadline.bold())
-                                .foregroundStyle(topic == tool ? .white : Ink.onAccent)
-                                .padding(.horizontal, 11).padding(.vertical, 6)
-                                .background(topic == tool ? Ink.ground : Color.white.opacity(0.40), in: Capsule())
-                                .frame(minHeight: 44).contentShape(Rectangle())
-                        }.buttonStyle(PaperPress()).accessibilityAddTraits(topic == tool ? .isSelected : [])
-                    }
-                }
+            }
+            VStack(alignment: .leading, spacing: 13) {
+                Text(topic.prompt).font(.system(.title, design: .rounded).bold())
+                    .fixedSize(horizontal: false, vertical: true)
                 TextField("Describe your idea…", text: idea, axis: .vertical)
-                    .lineLimit(2...5).focused($editing).tint(Ink.text)
-                    .accessibilityLabel(topic.prompt).padding(13).foregroundStyle(Ink.text)
-                    .background(Ink.ground, in: RoundedRectangle(cornerRadius: 12))
+                    .lineLimit(3...6).focused($editing).accessibilityLabel(topic.prompt)
+                    .padding(13).background(Ink.ground, in: RoundedRectangle(cornerRadius: 12))
+                if idea.wrappedValue.trimmed.isEmpty {
+                    Button {
+                        idea.wrappedValue = topic.example
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Use an example").font(.caption.bold()).foregroundStyle(Ink.lilac)
+                            Text(topic.example).font(.subheadline)
+                        }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }.multilineTextAlignment(.leading).buttonStyle(PaperPress())
+                }
                 Button {
                     editing = false
                     nav.push(.composeTopic(topic, idea.wrappedValue.trimmed))
                 } label: {
-                    HStack { Text("Review AI request"); Spacer(); Glyph(name: "topics", size: 21) }
-                        .font(.headline).padding(.horizontal, 14).frame(minHeight: 47)
-                        .foregroundStyle(.white).background(Ink.ground, in: Capsule())
+                    HStack { Text("Review AI request"); Spacer(); Glyph(name: "topics", size: 20) }
+                        .font(.headline).padding(.horizontal, 16).frame(minHeight: 48)
+                        .foregroundStyle(Ink.onAccent).background(Ink.accent, in: Capsule())
                 }.buttonStyle(PaperPress()).disabled(idea.wrappedValue.trimmed.isEmpty)
-            }.padding(18).foregroundStyle(Ink.onAccent).paperCard(fill: Ink.lilac, radius: 22, edge: .clear)
-            SectionName("Try a starting point")
-            ForEach(CreatorTopic.allCases) { tool in
-                Button {
-                    editing = false
-                    nav.push(.composeTopic(tool, tool.example))
-                } label: {
-                    HStack(spacing: 12) {
-                        StudioArt(name: "Print-" + tool.rawValue)
-                            .frame(width: 50, height: 54).clipShape(RoundedRectangle(cornerRadius: 10))
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(tool.toolName).font(.caption.weight(.bold)).foregroundStyle(Ink.lilac)
-                            Text(tool.example).font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 2)
-                        Glyph(name: "back", size: 12).rotationEffect(.degrees(180))
-                    }.padding(.vertical, 4).contentShape(Rectangle())
-                }.buttonStyle(PaperPress()).multilineTextAlignment(.leading)
-            }
+                    .opacity(idea.wrappedValue.trimmed.isEmpty ? 0.55 : 1)
+            }.padding(17).paperCard(radius: 20, edge: .clear)
             RowAction(title: "Saved ideas", detail: String(CreatorTopic.allCases.filter { !(library.mine.drafts["topic." + $0.rawValue] ?? "").isEmpty }.count)) {
                 nav.push(.savedTopics)
             }

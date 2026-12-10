@@ -5,13 +5,14 @@ struct ProgramArtwork: View {
     let program: Program
     var cropAlignment: Alignment = .center
     var fit = false
+    var extendBackdrop = false
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     var body: some View {
         let owned = library.visibleBooths().first { $0.id == program.id }
         let localURL = owned?.performance.flatMap { MediaCabinet.url($0, poster: true) } ?? owned?.cover.flatMap { MediaCabinet.url($0) }
         let url = localURL ?? lineup.object(program.cover)
-        MediaArtwork(url: url, plate: program.sleeve.artwork, missing: owned == nil && url == nil, fit: fit, cropAlignment: cropAlignment)
+        MediaArtwork(url: url, plate: program.sleeve.artwork, missing: owned == nil && url == nil, fit: fit, cropAlignment: cropAlignment, extendBackdrop: extendBackdrop)
             .id(lineup.revision).clipped()
     }
 }
@@ -342,15 +343,12 @@ private struct FeaturedCarousel: View {
 
     var body: some View {
         if let post = posts.first(where: { $0.id == current }) {
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
-            layout {
+            VStack(alignment: .leading, spacing: 0) {
                 TabView(selection: Binding(get: { current }, set: { selection = $0 })) {
                     ForEach(posts) { page in
                         Button { nav.push(.video(page.id)) } label: {
                             ZStack {
-                                ProgramArtwork(program: page, fit: true)
+                                ProgramArtwork(program: page, fit: true, extendBackdrop: true)
                                 if moving && page.id == current, let preview {
                                     FilmScreen(player: preview, revealFirstFrame: true).allowsHitTesting(false)
                                 }
@@ -358,7 +356,7 @@ private struct FeaturedCarousel: View {
                         }.buttonStyle(.plain).tag(page.id).accessibilityLabel("Open " + page.title)
                     }
                 }.tabViewStyle(.page(indexDisplayMode: .never))
-                    .frame(height: typeSize.isAccessibilitySize ? 212 : 236)
+                    .frame(height: typeSize.isAccessibilitySize ? 198 : 208).clipped()
                     .simultaneousGesture(DragGesture(minimumDistance: 12).updating($dragging) { _, state, _ in state = true })
                     .overlay(alignment: .bottomTrailing) {
                         if !reduceMotion && !voiceOver {
@@ -370,19 +368,21 @@ private struct FeaturedCarousel: View {
                                 .foregroundStyle(.white).buttonStyle(.plain).padding(.trailing, 8)
                         }
                     }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(post.kind.label).font(.caption.weight(.bold)).foregroundStyle(Ink.lilac)
+                let infoLayout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+                infoLayout {
                     Button { nav.push(.video(post.id)) } label: {
                         Text(post.title).font(.system(.title2, design: .rounded).bold()).multilineTextAlignment(.leading)
-                            .frame(minHeight: 44)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
                     if let host = library.host(post.hostID, in: lineup.list) {
                         Button { nav.push(.host(host.id)) } label: {
-                            HStack(spacing: 7) { HostPortrait(host: host, size: 22); Text(host.name).font(.subheadline) }
+                            HStack(spacing: 6) { HostPortrait(host: host, size: 24); Text(host.name).font(.caption.bold()) }
                                 .frame(minHeight: 44)
                         }
                     }
-                }.padding(14).frame(maxWidth: .infinity, alignment: .leading).buttonStyle(PaperPress())
+                }.padding(.horizontal, 13).padding(.vertical, 3).buttonStyle(PaperPress())
             }
             .background(Ink.selected)
             .task(id: moving ? movie : nil) {
@@ -569,7 +569,13 @@ private struct RoomCoverCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if let host { Text("Hosted by " + host.name).font(.subheadline).foregroundStyle(Ink.subtle) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                if !featured && !typeSize.isAccessibilitySize, let host { HostPortrait(host: host, size: 48) }
+                if !featured && !typeSize.isAccessibilitySize {
+                    ProgramArtwork(program: room).frame(width: 66, height: 72)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .overlay(alignment: .bottomTrailing) {
+                            if let host { HostPortrait(host: host, size: 25).overlay { Circle().strokeBorder(Ink.panel, lineWidth: 2) } }
+                        }
+                }
             }
             if featured { Text(room.summary).font(.body).fixedSize(horizontal: false, vertical: true) }
             HStack(spacing: 8) {

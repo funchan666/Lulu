@@ -36,6 +36,7 @@ struct ProgramPage: View {
             if let program {
                 if program.kind == .booth {
                     boothStage(program)
+                    roomConversation(program)
                     ActionLink(moreTools ? "Hide room tools" : "More room tools") { moreTools.toggle() }
                 } else {
                     stage(program)
@@ -45,71 +46,40 @@ struct ProgramPage: View {
                     }
                 }
                 if program.kind != .booth || moreTools {
-                if let cues = program.replay, !cues.isEmpty { ReplayNotes(program: program, cues: cues) }
-                if program.kind != .booth, let host = library.host(program.hostID, in: lineup.list) { HostRow(host: host) }
-                if program.kind == .booth || program.kind == .stage {
-                    if let tags = program.tags, !tags.isEmpty { Text(tags.joined(separator: " · ")).hint() }
-                    if let goal = program.goal { Text("Room goal · \(goal) visits").hint() }
-                    RoomConsole(program: program, panel: $roomPanel)
-                    if program.kind != .booth {
-                    SectionName("Room seats")
-                    Text(program.hostID == library.actorID ? "Your rehearsal on this device." : "Try a seat in this room preview.").hint()
-                    let own = library.mine.booths.first { $0.id == id }
-                    let currentSeat = own?.seat ?? seat
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 106), spacing: 8)], spacing: 8) {
-                        ForEach(1...max(1, min(program.seats, 12)), id: \.self) { number in
-                            let credit = program.creditedSeats?.first { $0.number == number }
-                            let guest = credit.flatMap { library.host($0.hostID, in: lineup.list) }
-                            let label = guest.map { "Seat \(number) · " + $0.name } ?? (credit == nil ? (currentSeat == number ? "Seat \(number) · You" : "Seat \(number)") : "Seat \(number) · Reserved")
-                            Button {
-                                if let guest { nav.push(.host(guest.id)); return }
-                                guard credit == nil else { return }
-                                let next: Int? = currentSeat == number ? nil : number
-                                if own != nil {
-                                    library.edit { book in
-                                        if let index = book.booths.firstIndex(where: { $0.id == id }) { book.booths[index].seat = next }
-                                    }
-                                } else { seat = next }
-                            } label: {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    HStack {
-                                        Glyph(name: "mic", size: 16)
-                                        Text("Seat " + String(number)).font(.caption.weight(.semibold))
-                                    }
-                                    Text(guest?.name ?? (credit != nil ? "Reserved" : (currentSeat == number ? "You" : "Available")))
-                                        .font(.subheadline.bold()).fixedSize(horizontal: false, vertical: true)
-                                }.padding(10).frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
-                                    .foregroundStyle(currentSeat == number ? Ink.onAccent : Ink.text)
-                                    .paperCard(fill: currentSeat == number ? Ink.lilac : Ink.panel, radius: 14)
-                            }.buttonStyle(PaperPress()).accessibilityLabel(label)
-                                .disabled(credit != nil && guest == nil)
-                                .accessibilityAddTraits(currentSeat == number ? .isSelected : [])
+                    if let cues = program.replay, !cues.isEmpty { ReplayNotes(program: program, cues: cues) }
+                    if let host = library.host(program.hostID, in: lineup.list) { HostRow(host: host) }
+                    if program.kind == .booth || program.kind == .stage {
+                        if let tags = program.tags, !tags.isEmpty { Text(tags.joined(separator: " · ")).hint() }
+                        if let goal = program.goal { Text("Room goal · \(goal) visits").hint() }
+                        RoomConsole(program: program, panel: $roomPanel, expanded: program.kind == .booth)
+                        if program.kind == .stage {
+                            SectionName("Room seats")
+                            Text("Choose a seat for this rehearsal.").hint()
+                            seatGrid(program)
+                        }
+                        RoomMusic(programID: id)
+                    }
+                    FlowChoices(spacing: 8) {
+                        GlyphButton(name: "heart", label: library.mine.likes.contains(id) ? "Unlike" : "Like", selected: library.mine.likes.contains(id)) {
+                            library.edit { if !$0.likes.insert(id).inserted { $0.likes.remove(id) } }
+                        }
+                        Text("\(library.archive.members.values.filter { $0.likes.contains(id) }.count)").font(.subheadline.monospacedDigit())
+                        GlyphButton(name: "save", label: library.mine.saves.contains(id) ? "Remove from collection" : "Save to collection", selected: library.mine.saves.contains(id)) {
+                            library.edit { if !$0.saves.insert(id).inserted { $0.saves.remove(id) } }
+                        }
+                        if program.hostID != library.actorID {
+                            ActionLink("Report") { report = .program(id) }
+                            ActionLink("Block") { blocking = program.hostID }
                         }
                     }
-                    }
-                    RoomMusic(programID: id)
-                }
-                FlowChoices(spacing: 8) {
-                    GlyphButton(name: "heart", label: library.mine.likes.contains(id) ? "Unlike" : "Like", selected: library.mine.likes.contains(id)) {
-                        library.edit { if !$0.likes.insert(id).inserted { $0.likes.remove(id) } }
-                    }
-                    Text("\(library.archive.members.values.filter { $0.likes.contains(id) }.count)").font(.subheadline.monospacedDigit())
-                    GlyphButton(name: "save", label: library.mine.saves.contains(id) ? "Remove from collection" : "Save to collection", selected: library.mine.saves.contains(id)) {
-                        library.edit { if !$0.saves.insert(id).inserted { $0.saves.remove(id) } }
-                    }
-                    if program.hostID != library.actorID {
-                        ActionLink("Report") { report = .program(id) }
-                        ActionLink("Block") { blocking = program.hostID }
-                    }
-                }
-                Button(library.mine.orders[id] == nil ? "Make a running order" : "Open running order") {
-                    if library.mine.orders[id] != nil || library.edit({ $0.orders[id] = .forRoom(program) }) { nav.push(.order(id)) }
-                }.buttonStyle(ConsoleButton())
-                ProgramStamps(id: id)
-                let notes = library.notes(for: id)
-                SectionName("Discussion · \(notes.count)")
-                ForEach(notes.suffix(2)) { note in Text(note.text).font(.subheadline).lineLimit(2) }
-                ActionLink(notes.isEmpty ? "Write the first note" : "Read or write a note") { notesOpen = true }
+                    Button(library.mine.orders[id] == nil ? "Make a running order" : "Open running order") {
+                        if library.mine.orders[id] != nil || library.edit({ $0.orders[id] = .forRoom(program) }) { nav.push(.order(id)) }
+                    }.buttonStyle(ConsoleButton())
+                    ProgramStamps(id: id)
+                    let notes = library.notes(for: id)
+                    SectionName("Discussion · \(notes.count)")
+                    ForEach(notes.suffix(2)) { note in Text(note.text).font(.subheadline).lineLimit(2) }
+                    ActionLink(notes.isEmpty ? "Write the first note" : "Read or write a note") { notesOpen = true }
                 }
             } else {
                 DirectoryState()
@@ -209,36 +179,60 @@ struct ProgramPage: View {
                 }.buttonStyle(PaperPress())
             }
             Divider().overlay(Ink.rule)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 120 : 80), spacing: 8)], spacing: 16) {
-                ForEach(seatNumbers(program), id: \.self) { number in
-                    let credit = program.creditedSeats?.first { $0.number == number }
-                    let guest = credit.flatMap { library.host($0.hostID, in: lineup.list) }
-                    let mine = selectedSeat == number && credit == nil
-                    let name = guest?.name ?? (credit != nil ? "Reserved" : (mine ? "You" : "Open seat"))
-                    Button {
-                        if let guest { nav.push(.host(guest.id)) }
-                        else if credit == nil { changeSeat(mine ? nil : number) }
-                    } label: {
-                        VStack(spacing: 5) {
-                            if let guest { HostPortrait(host: guest, size: 48) }
-                            else if mine {
-                                MediaArtwork(url: library.mine.card.avatar.flatMap { MediaCabinet.url($0) }, plate: "PortraitPlate")
-                                    .frame(width: 48, height: 48).clipShape(Circle())
-                            } else {
-                                Glyph(name: credit == nil ? "plus" : "mic", size: 17)
-                                    .frame(width: 48, height: 48).background(Ink.ground.opacity(0.7), in: Circle())
-                                    .overlay { Circle().strokeBorder(Ink.rule) }
-                            }
-                            Text(name).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
-                                .foregroundStyle(mine ? Ink.accent : Ink.text)
-                        }.frame(maxWidth: .infinity).contentShape(Rectangle())
-                    }.buttonStyle(PaperPress()).disabled(credit != nil && guest == nil)
-                        .accessibilityLabel("Seat \(number), " + name)
-                }
-            }
+            seatGrid(program)
         }.padding(18).frame(maxWidth: .infinity)
             .background { StudioArt(name: "RoomPoster").overlay(Ink.ground.opacity(0.83)) }
             .paperCard(radius: 22, edge: Ink.rule.opacity(0.6))
+    }
+
+    private func roomConversation(_ program: Program) -> some View {
+        let latest = library.roomMessages(program.id).last
+        return Button { roomPanel = .chat } label: {
+            HStack(spacing: 12) {
+                Glyph(name: "messages", size: 24)
+                    .frame(width: 42, height: 42).background(Ink.selected, in: Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Room chat").font(.headline)
+                    if let latest {
+                        let author = latest.author == library.actorID ? "You" : library.host(latest.author, in: lineup.list)?.name ?? "Listener"
+                        Text(author + " · " + latest.text).font(.subheadline).lineLimit(2).foregroundStyle(Ink.subtle)
+                    } else {
+                        Text("Write the first message").font(.subheadline).foregroundStyle(Ink.lilac)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                Glyph(name: "back", size: 12).rotationEffect(.degrees(180))
+            }.padding(13).paperCard(radius: 16, edge: .clear)
+        }.multilineTextAlignment(.leading).buttonStyle(PaperPress()).accessibilityIdentifier("room.conversation")
+    }
+
+    private func seatGrid(_ program: Program) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 120 : 80), spacing: 8)], spacing: 16) {
+            ForEach(seatNumbers(program), id: \.self) { number in
+                let credit = program.creditedSeats?.first { $0.number == number }
+                let guest = credit.flatMap { library.host($0.hostID, in: lineup.list) }
+                let mine = selectedSeat == number && credit == nil
+                let name = guest?.name ?? (credit != nil ? "Reserved" : (mine ? "You" : "Open seat"))
+                Button {
+                    if let guest { nav.push(.host(guest.id)) }
+                    else if credit == nil { changeSeat(mine ? nil : number) }
+                } label: {
+                    VStack(spacing: 5) {
+                        if let guest { HostPortrait(host: guest, size: 48) }
+                        else if mine {
+                            MediaArtwork(url: library.mine.card.avatar.flatMap { MediaCabinet.url($0) }, plate: "PortraitPlate")
+                                .frame(width: 48, height: 48).clipShape(Circle())
+                        } else {
+                            Glyph(name: credit == nil ? "plus" : "mic", size: 17)
+                                .frame(width: 48, height: 48).background(Ink.ground.opacity(0.7), in: Circle())
+                                .overlay { Circle().strokeBorder(Ink.rule) }
+                        }
+                        Text(name).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
+                            .foregroundStyle(mine ? Ink.accent : Ink.text)
+                    }.frame(maxWidth: .infinity).contentShape(Rectangle())
+                }.buttonStyle(PaperPress()).disabled(credit != nil && guest == nil)
+                    .accessibilityLabel("Seat \(number), " + name)
+            }
+        }
     }
 
     @ViewBuilder private func stage(_ program: Program) -> some View {

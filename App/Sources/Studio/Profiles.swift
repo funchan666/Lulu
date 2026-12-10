@@ -10,13 +10,13 @@ struct AccountPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
                     MediaArtwork(url: book.card.avatar.flatMap { MediaCabinet.url($0) }, plate: "PortraitPlate")
-                        .frame(width: 72, height: 72).clipShape(Circle())
+                        .frame(width: 64, height: 64).clipShape(Circle())
                         .overlay { Circle().strokeBorder(.white.opacity(0.85), lineWidth: 2) }
                     Spacer()
                     Button("Settings") { nav.push(.settings) }
                         .font(.subheadline.bold()).padding(.horizontal, 12).frame(minHeight: 44)
                         .background(Ink.ground.opacity(0.90), in: Capsule()).buttonStyle(PaperPress())
-                }.padding(16).frame(maxWidth: .infinity, minHeight: 108, alignment: .bottomLeading)
+                }.padding(16).frame(maxWidth: .infinity, minHeight: 88, alignment: .bottomLeading)
                     .background { StudioArt(name: "open-windows", collection: .welcome) }.clipped()
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -37,6 +37,10 @@ struct AccountPage: View {
             }.paperCard(radius: 20, edge: .clear)
             let shortcutsLayout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+            shortcutsLayout {
+                shortcut("Wallet", book.balanceLabel, .wallet)
+                shortcut("Check-in journal", "Level " + String(book.listeningLevel), .checkIn)
+            }
             if let post = book.posts.max(by: { $0.created < $1.created }) {
                 Button { nav.push(.post(post.id)) } label: {
                     HStack(spacing: 12) {
@@ -49,18 +53,6 @@ struct AccountPage: View {
                         Spacer(minLength: 4)
                         Glyph(name: "back", size: 12).rotationEffect(.degrees(180))
                     }.padding(10).paperCard()
-                }.buttonStyle(PaperPress())
-            } else {
-                Button { nav.push(.publish) } label: {
-                    HStack(spacing: 12) {
-                        Glyph(name: "feed", size: 36)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Create your first post").font(.headline)
-                            Text("Choose a photo or a video").font(.subheadline).foregroundStyle(Ink.subtle)
-                        }
-                        Spacer(minLength: 4)
-                        Glyph(name: "plus", size: 18)
-                    }.padding(15).paperCard(fill: Ink.selected, edge: .clear)
                 }.buttonStyle(PaperPress())
             }
             shortcutsLayout {
@@ -76,11 +68,7 @@ struct AccountPage: View {
                 libraryRow("Running orders", book.orders.count, .orders)
                 libraryRow("Listening chart", nil, .chart)
             }.padding(.horizontal, 14).paperCard(edge: .clear)
-            SectionName("Wallet and rewards")
-            shortcutsLayout {
-                shortcut("Wallet", book.balanceLabel, .wallet)
-                shortcut("Check-in journal", "Level " + String(book.listeningLevel), .checkIn)
-            }
+            SectionName("Rewards")
             VStack(spacing: 0) {
                 libraryRow("Listening level", book.listeningLevel, .level)
                 libraryRow("Stamp bag", book.stamps.values.reduce(0, +), .bag)

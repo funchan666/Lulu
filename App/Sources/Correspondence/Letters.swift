@@ -6,6 +6,7 @@ struct LettersPage: View {
     @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var nav: DeskNavigation
     @State private var query = ""
+    @State private var section = "Messages"
     @State private var managing = false
     @State private var chosen: Set<String> = []
     @State private var confirming = false
@@ -26,17 +27,17 @@ struct LettersPage: View {
             searchLayout {
                 HStack(spacing: 8) {
                     Glyph(name: "search", size: 18).foregroundStyle(Ink.subtle)
-                    TextField("Search conversations", text: $query)
+                    TextField(section == "Messages" ? "Search conversations" : "Search connections", text: $query)
                 }.entryStyle()
                 ActionLink("Activity" + (unread > 0 ? " (\(unread))" : "")) { nav.push(.notices) }
             }
             HStack {
-                SectionName("Conversations")
-                Spacer()
-                if !peers.isEmpty || managing {
+                ChoiceStrip(options: ["Messages", "People"], choice: $section)
+                if section == "Messages" && (!peers.isEmpty || managing) {
                     ActionLink(managing ? "Done" : "Manage") { managing.toggle(); chosen = []; confirming = false }
                 }
             }
+            if section == "Messages" {
             if managing {
                 let visible = Set(peers.map { $0.0.id })
                 FlowChoices {
@@ -83,8 +84,9 @@ struct LettersPage: View {
                         .contentShape(Rectangle())
                 }.buttonStyle(PaperPress())
             }
+            } else {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 10) {
-                shortcut("search", "People", .search, color: Ink.selected)
+                shortcut("search", "Find people", .search, color: Ink.selected)
                 shortcut("rooms", "Rankings", .rankings, color: Ink.accent)
                 shortcut("radio", "News", .bulletin("index"), color: Ink.coral)
                 shortcut("save", "Album", .album, color: Ink.selected)
@@ -106,6 +108,7 @@ struct LettersPage: View {
             if !friendRooms.isEmpty {
                 SectionName("Friends’ rooms")
                 ForEach(friendRooms) { ProgramRow(program: $0) }
+            }
             }
 
         }

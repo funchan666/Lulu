@@ -28,6 +28,7 @@ enum RoomTool: String, Identifiable {
 struct RoomConsole: View {
     let program: Program
     @Binding var panel: RoomTool?
+    var expanded = false
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var nav: DeskNavigation
@@ -35,11 +36,13 @@ struct RoomConsole: View {
     @State private var composing = false
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            FlowChoices {
-                ActionLink(composing ? "Close room chat" : "Room chat") { composing.toggle() }
-                ActionLink(controls ? "Fewer room options" : "Room options") { controls.toggle() }
+            if !expanded {
+                FlowChoices {
+                    ActionLink(composing ? "Close room chat" : "Room chat") { composing.toggle() }
+                    ActionLink(controls ? "Fewer room options" : "Room options") { controls.toggle() }
+                }
             }
-            if controls {
+            if controls || expanded {
                 FlowChoices {
                     ForEach([RoomTool.audience, .activity, .microphone, .gifts], id: \.id) { item in
                         ActionLink(item.rawValue) { panel = item }

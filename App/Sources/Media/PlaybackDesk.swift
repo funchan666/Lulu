@@ -150,6 +150,7 @@ struct MediaArtwork: View {
     var missing = false
     var fit = false
     var cropAlignment: Alignment = .center
+    var extendBackdrop = false
     @EnvironmentObject private var lineup: LineupDesk
     @State private var image: UIImage?
     @State private var failed = false
@@ -159,6 +160,11 @@ struct MediaArtwork: View {
             ZStack {
                 Ink.panel
                 if let image {
+                    if extendBackdrop {
+                        Image(uiImage: image).resizable().scaledToFill()
+                            .frame(width: bounds.size.width, height: bounds.size.height).clipped()
+                            .blur(radius: 16).opacity(0.55)
+                    }
                     Image(uiImage: image).resizable().aspectRatio(contentMode: fit ? .fit : .fill)
                         .frame(width: bounds.size.width, height: bounds.size.height, alignment: cropAlignment)
                 } else if url == nil && !missing {
