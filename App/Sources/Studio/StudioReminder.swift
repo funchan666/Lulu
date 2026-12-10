@@ -55,7 +55,7 @@ struct ReminderPage: View {
             }
             let opted = library.mine.preference("dailyReminder")
             PreferenceLine(title: "Daily check-in reminder", enabled: opted) { set(!opted) }.disabled(busy)
-            Text(scheduled && StudioReminder.authorized(permission) ? "Scheduled at 8 PM, device time." : "A daily reminder can appear at 8 PM, device time.").hint()
+            Text(scheduled && StudioReminder.authorized(permission) ? "Scheduled for 8 PM in your time zone." : "Get a daily reminder at 8 PM in your time zone.").hint()
             if opted && !scheduled { ActionLink("Retry scheduling") { set(true) }.disabled(busy) }
         }.task { await refresh() }
         .onChange(of: phase) { _, next in if next == .active { Task { await refresh() } } }

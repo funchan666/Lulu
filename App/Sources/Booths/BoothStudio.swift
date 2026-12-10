@@ -5,8 +5,8 @@ struct CreationDesk: View {
     @EnvironmentObject private var nav: DeskNavigation
     var body: some View {
         Page("Create") {
-            RowAction(title: "Video stage", detail: "Recorded rehearsal") { nav.push(.videoStage) }
-            RowAction(title: "Voice room", detail: "Seats and running order") { nav.push(.createRoom) }
+            RowAction(title: "Video stage", detail: "Choose a recording") { nav.push(.videoStage) }
+            RowAction(title: "Voice room", detail: "Start a topic and invite replies") { nav.push(.createRoom) }
             RowAction(title: "New post", detail: "Photo or clip") { nav.push(.publish) }
         }
     }
@@ -36,10 +36,16 @@ struct SetUpBooth: View {
     var body: some View {
         let cover = library.mine.setupMedia?[key]
         Page(video ? "New video stage" : "New voice room") {
-            TextField("Room name", text: $title).entryStyle()
-            TextField("What will the room be about?", text: $topic, axis: .vertical).lineLimit(2...5).entryStyle()
+            VStack(alignment: .leading, spacing: 12) {
+                SectionName(video ? "Your stage" : "Your room")
+                TextField("Room name", text: $title).entryStyle()
+                Text("Discussion topic").font(.subheadline.bold()).foregroundStyle(Ink.link)
+                TextField("What should people bring to the conversation?", text: $topic, axis: .vertical)
+                    .lineLimit(2...5).entryStyle().accessibilityLabel("Discussion topic")
+                    .onChange(of: topic) { _, value in if value.count > 400 { topic = String(value.prefix(400)) } }
+            }.padding(16).paperCard(radius: 18)
             TextField("Target visits (optional)", text: $goal).keyboardType(.numberPad).entryStyle()
-            SectionName("Main topic")
+            SectionName("Category")
             ChoiceStrip(options: topics.contains(genre) ? topics : [genre] + topics, choice: $genre)
             SectionName("Additional tags")
             FlowChoices {
@@ -49,8 +55,10 @@ struct SetUpBooth: View {
                     }
                 }
             }
-            SectionName("Seats")
-            ChoiceStrip(options: ["2", "3", "4", "6", "8", "9", "12"], choice: $seats)
+            if video {
+                SectionName("Seats")
+                ChoiceStrip(options: ["2", "3", "4", "6", "8", "9", "12"], choice: $seats)
+            }
             SectionName(video ? "Stage photo or clip" : "Room cover")
             if let cover {
                 MediaArtwork(url: MediaCabinet.url(cover, poster: cover.kind == .movie), plate: "Sleeve-microphone", fit: true).frame(height: 150)
@@ -60,17 +68,17 @@ struct SetUpBooth: View {
             }
             MediaPickerActions(movies: video) { saveCover($0) }.disabled(saving)
             if library.mine.card.discoverable {
-                PreferenceLine(title: "List this room on this device", enabled: listed) { listed.toggle() }
+                PreferenceLine(title: "List in the studio directory", enabled: listed) { listed.toggle() }
             }
             if video {
-                Text(listed && library.mine.card.discoverable ? "A listed clip appears in Feed for accounts on this device." : "To share in Feed, list your profile in Me → Edit profile, add a video and list this room.").hint()
+                Text(listed && library.mine.card.discoverable ? "This clip is visible in the studio directory for this installation." : "To share in Feed, list your profile in Me → Edit profile, add a video and list this room.").hint()
             } else {
-                Text(listed && library.mine.card.discoverable ? "Other accounts on this device can open this room." : "Only you can open this room.").hint()
+                Text(listed && library.mine.card.discoverable ? "Accounts sharing this installation can open this room." : "Only you can open this room.").hint()
             }
             if let feedback { Text(feedback).hint() }
             FlowChoices {
                 Button(saving ? "Saving media…" : (video ? "Create video stage" : "Create voice room")) { create() }.buttonStyle(ConsoleButton()).disabled(saving)
-                ActionLink("Save draft") { if saveDraft() { feedback = "Setup saved on this device." } }.disabled(saving)
+                ActionLink("Save draft") { if saveDraft() { feedback = "Room draft saved." } }.disabled(saving)
             }
         }.onAppear {
             guard !restored else { return }
@@ -111,6 +119,7 @@ struct SetUpBooth: View {
     private func create() {
         guard !saving, let owner = library.actorID, owner == openedBy else { return }
         guard !title.trimmed.isEmpty, !topic.trimmed.isEmpty else { feedback = "Add a name and a topic."; return }
+        guard library.mayShare(title + " " + topic) else { return }
         let target = Int(goal.trimmed)
         guard goal.trimmed.isEmpty || (1...1_000_000).contains(target ?? 0) else { feedback = "Use a visit goal from 1 to 1,000,000."; return }
         let program = Program(id: UUID().uuidString, hostID: owner, title: String(title.trimmed.prefix(70)), kind: video ? .stage : .booth,
@@ -142,7 +151,7 @@ struct RoomMusic: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) { Glyph(name: "phones", size: 18); SectionName("Booth music") }
-            ActionLink(showingTracks ? "Close track list" : "Rehearsal tracks") { showingTracks.toggle() }
+            ActionLink(showingTracks ? "Close track list" : "Backing tracks") { showingTracks.toggle() }
             if showingTracks {
                 ForEach(CueTrack.allCases, id: \.self) { track in
                     ActionLink(chosen == track && playback.active == track.url && playback.playing ? "Pause " + track.title : track.title) {
@@ -152,7 +161,7 @@ struct RoomMusic: View {
                                 let url = try await track.prepare()
                                 guard !Task.isCancelled else { return }
                                 chosen = track; playback.toggle(url, loop: true); playback.player.volume = volume
-                            } catch { if !Task.isCancelled { issue = "This rehearsal track could not be opened." } }
+                            } catch { if !Task.isCancelled { issue = "This track could not be opened." } }
                         }
                     }
                 }

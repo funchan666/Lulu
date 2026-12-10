@@ -38,82 +38,88 @@ struct LettersPage: View {
                 }
             }
             if section == "Messages" {
-            if managing {
-                let visible = Set(peers.map { $0.0.id })
-                FlowChoices {
-                    ActionLink("Select visible") { chosen.formUnion(visible); confirming = false }
-                    ActionLink("Mark read") {
-                        let ids = chosen.flatMap { library.visibleLetters(with: $0) }.filter { $0.to == library.actorID }.map(\.id)
-                        library.edit { $0.lettersRead.formUnion(ids) }
-                    }.disabled(chosen.isEmpty)
-                    ActionLink(confirming ? "Confirm clear" : "Clear selected") {
-                        if confirming {
-                            if library.clearConversations(chosen) { chosen = []; confirming = false; managing = false }
-                        } else { confirming = true }
-                    }.disabled(chosen.isEmpty)
+                if managing {
+                    let visible = Set(peers.map { $0.0.id })
+                    FlowChoices {
+                        ActionLink("Select visible") { chosen.formUnion(visible); confirming = false }
+                        ActionLink("Mark read") {
+                            let ids = chosen.flatMap { library.visibleLetters(with: $0) }.filter { $0.to == library.actorID }.map(\.id)
+                            library.edit { $0.lettersRead.formUnion(ids) }
+                        }.disabled(chosen.isEmpty)
+                        ActionLink(confirming ? "Confirm clear" : "Clear selected") {
+                            if confirming {
+                                if library.clearConversations(chosen) { chosen = []; confirming = false; managing = false }
+                            } else { confirming = true }
+                        }.disabled(chosen.isEmpty)
+                    }
+                    if confirming { Text("Hide these conversations from your list? You can reopen their history from the person’s profile. New messages bring them back.").hint() }
                 }
-                if confirming { Text("Hide these conversations from your list? You can reopen their history from the person’s profile. New messages bring them back.").hint() }
-            }
-            if peers.isEmpty { emptyInbox(people) }
-            ForEach(peers, id: \.0.id) { host, last in
-                Button {
-                    if managing {
-                        if !chosen.insert(host.id).inserted { chosen.remove(host.id) }; confirming = false
-                    } else { nav.push(.chat(host.id)) }
-                } label: {
-                    HStack(spacing: 12) {
-                        if managing { Text(chosen.contains(host.id) ? "Selected" : "Select").font(.caption).foregroundStyle(Ink.accent) }
-                        HostPortrait(host: host)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(host.name).font(.headline)
-                            Text(last.body.isEmpty ? "Media attachment" : last.body).font(.subheadline).foregroundStyle(Ink.subtle).lineLimit(2)
-                        }
-                        Spacer()
-                        let count = library.visibleLetters(with: host.id).filter { $0.to == library.actorID && !library.mine.lettersRead.contains($0.id) }.count
-                        VStack(alignment: .trailing, spacing: 7) {
-                            Text(last.sent, format: .dateTime.month(.abbreviated).day()).font(.caption2).foregroundStyle(Ink.subtle)
-                            if count > 0 {
-                                Text(count.formatted()).font(.caption.bold()).padding(.horizontal, 7).padding(.vertical, 3)
-                                    .foregroundStyle(Ink.onAccent).background(Ink.accent, in: Capsule())
-                                    .accessibilityLabel("\(count) unread")
+                if peers.isEmpty { emptyInbox() }
+                ForEach(peers, id: \.0.id) { host, last in
+                    Button {
+                        if managing {
+                            if !chosen.insert(host.id).inserted { chosen.remove(host.id) }; confirming = false
+                        } else { nav.push(.chat(host.id)) }
+                    } label: {
+                        HStack(spacing: 12) {
+                            if managing { Text(chosen.contains(host.id) ? "Selected" : "Select").font(.caption).foregroundStyle(Ink.link) }
+                            HostPortrait(host: host)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(host.name).font(.headline)
+                                Text(last.body.isEmpty ? "Media attachment" : last.body).font(.subheadline).foregroundStyle(Ink.subtle).lineLimit(2)
+                            }
+                            Spacer()
+                            let count = library.visibleLetters(with: host.id).filter { $0.to == library.actorID && !library.mine.lettersRead.contains($0.id) }.count
+                            VStack(alignment: .trailing, spacing: 7) {
+                                Text(last.sent, format: .dateTime.month(.abbreviated).day()).font(.caption2).foregroundStyle(Ink.subtle)
+                                if count > 0 {
+                                    Text(count.formatted()).font(.caption.bold()).padding(.horizontal, 7).padding(.vertical, 3)
+                                        .foregroundStyle(Ink.onAccent).background(Ink.accent, in: Capsule())
+                                        .accessibilityLabel("\(count) unread")
+                                }
+                            }
+                        }.padding(.vertical, 8).padding(.horizontal, 5)
+                            .background(managing && chosen.contains(host.id) ? Ink.selected : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+                            .overlay(alignment: .bottom) { Divider().overlay(Ink.rule.opacity(0.55)) }
+                            .contentShape(Rectangle())
+                    }.buttonStyle(PaperPress())
+                }
+                if query.trimmed.isEmpty && !managing && peers.count <= 2 {
+                    peopleToExplore(people, excluding: Set(peers.map { $0.0.id }))
+                }
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 10) {
+                    shortcut("search", "Find people", .search, color: Ink.selected)
+                    shortcut("rooms", "Rankings", .rankings, color: Ink.accent)
+                    shortcut("radio", "News", .bulletin("index"), color: Ink.coral)
+                    shortcut("save", "Album", .album, color: Ink.selected)
+                }.padding(.vertical, 4)
+                if !query.trimmed.isEmpty && friends.isEmpty {
+                    EmptyMessage(title: "No matching connections", detail: "Try another name, or find people in the directory.")
+                }
+                RowAction(title: "Connections", detail: "\(people.filter { library.mutual($0.id) }.count) mutual") { nav.push(.relations("Friends")) }
+                if !friends.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 15) {
+                            ForEach(friends) { person in
+                                Button { nav.push(.chat(person.id)) } label: {
+                                    VStack { HostPortrait(host: person); Text(person.name).font(.caption) }
+                                }.buttonStyle(PaperPress())
                             }
                         }
-                    }.padding(.vertical, 8).padding(.horizontal, 5)
-                        .background(managing && chosen.contains(host.id) ? Ink.selected : Color.clear, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(alignment: .bottom) { Divider().overlay(Ink.rule.opacity(0.55)) }
-                        .contentShape(Rectangle())
-                }.buttonStyle(PaperPress())
-            }
-            } else {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 10) {
-                shortcut("search", "Find people", .search, color: Ink.selected)
-                shortcut("rooms", "Rankings", .rankings, color: Ink.accent)
-                shortcut("radio", "News", .bulletin("index"), color: Ink.coral)
-                shortcut("save", "Album", .album, color: Ink.selected)
-            }.padding(.vertical, 4)
-            RowAction(title: "Connections", detail: "\(friends.count) mutual") { nav.push(.relations("Friends")) }
-            if !friends.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 15) {
-                        ForEach(friends) { person in
-                            Button { nav.push(.chat(person.id)) } label: {
-                                VStack { HostPortrait(host: person); Text(person.name).font(.caption) }
-                            }.buttonStyle(PaperPress())
-                        }
-                    }
-                }.scrollIndicators(.hidden)
-            }
-            let friendIDs = Set(friends.map(\.id))
-            let friendRooms = library.programs(in: lineup.list).filter { friendIDs.contains($0.hostID) && ($0.kind == .stage || $0.kind == .booth) }
-            if !friendRooms.isEmpty {
-                SectionName("Friends’ rooms")
-                ForEach(friendRooms) { ProgramRow(program: $0) }
-            }
+                    }.scrollIndicators(.hidden)
+                }
+                let friendIDs = Set(friends.map(\.id))
+                let friendRooms = library.programs(in: lineup.list).filter { friendIDs.contains($0.hostID) && ($0.kind == .stage || $0.kind == .booth) }
+                if !friendRooms.isEmpty {
+                    SectionName("Friends’ rooms")
+                    ForEach(friendRooms) { ProgramRow(program: $0) }
+                }
             }
 
         }
     }
-    @ViewBuilder private func emptyInbox(_ people: [HostCard]) -> some View {
+    @ViewBuilder private func emptyInbox() -> some View {
         if query.trimmed.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 14) {
@@ -127,25 +133,28 @@ struct LettersPage: View {
                 Button("Find people") { nav.push(.search) }.buttonStyle(ConsoleButton())
             }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
                 .paperCard(fill: Ink.selected, edge: .clear)
-            let suggested = people.filter { $0.id != library.actorID && !library.hasBlock($0.id) }
-            if !suggested.isEmpty {
-                SectionName("People to explore")
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 14) {
-                        ForEach(suggested.prefix(8)) { person in
-                            Button { nav.push(.host(person.id)) } label: {
-                                VStack(spacing: 7) {
-                                    HostPortrait(host: person, size: 52)
-                                    Text(person.name).font(.caption.weight(.semibold)).lineLimit(2)
-                                }.frame(width: typeSize.isAccessibilitySize ? 116 : 76)
-                            }.buttonStyle(PaperPress())
-                        }
-                    }
-                }.scrollIndicators(.hidden)
-            }
         } else {
             EmptyMessage(title: "No matches", detail: "Try another name or a word from a message.")
             ActionLink("Clear search") { query = "" }
+        }
+    }
+
+    @ViewBuilder private func peopleToExplore(_ people: [HostCard], excluding existing: Set<String>) -> some View {
+        let suggested = people.filter { !existing.contains($0.id) && $0.id != library.actorID && !library.hasBlock($0.id) }
+        if !suggested.isEmpty {
+            SectionName("People to explore")
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(suggested.prefix(8)) { person in
+                        Button { nav.push(.host(person.id)) } label: {
+                            VStack(spacing: 7) {
+                                HostPortrait(host: person, size: 52)
+                                Text(person.name).font(.caption.weight(.semibold)).lineLimit(2)
+                            }.frame(width: typeSize.isAccessibilitySize ? 116 : 76)
+                        }.buttonStyle(PaperPress())
+                    }
+                }
+            }.scrollIndicators(.hidden)
         }
     }
 
@@ -170,7 +179,7 @@ struct StudioNotices: View {
         let events = library.mine.events.filter { $0.actor.map { !library.hasBlock($0) } ?? true }
         Page("Activity") {
             RowAction(title: "Studio news") { nav.push(.bulletin("index")) }
-            if events.isEmpty { EmptyMessage(title: "Nothing new", detail: "Your studio check-ins and local follow activity appear here.") }
+            if events.isEmpty { EmptyMessage(title: "Nothing new", detail: "Your check-ins and new followers appear here.") }
             if events.contains(where: { !$0.read }) {
                 ActionLink("Mark all as read") {
                     library.edit { book in for i in book.events.indices { book.events[i].read = true } }
@@ -188,7 +197,7 @@ struct StudioNotices: View {
                     nav.push(.bulletin(event.id.uuidString))
                 } label: {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(event.text).font(event.read ? .body : .headline)
+                    Text(event.displayText).font(event.read ? .body : .headline)
                     Text(event.date.formatted(date: .abbreviated, time: .shortened)).hint()
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                 }.buttonStyle(.plain)
@@ -196,11 +205,6 @@ struct StudioNotices: View {
             }
         }
     }
-}
-
-enum CallKind: String, Identifiable {
-    case voice, video
-    var id: String { rawValue }
 }
 
 struct ConversationPage: View {
@@ -213,7 +217,6 @@ struct ConversationPage: View {
     @State private var openedBy: String?
     @State private var writer: Task<Void, Never>?
     @State private var picked: PickedMedia?
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var chatOptions = false
     @State private var expanded = false
     @State private var phrases = false
@@ -221,7 +224,6 @@ struct ConversationPage: View {
     @State private var reporting: ReportTarget?
     @State private var blocking = false
     @State private var sending = false
-    @State private var call: CallKind?
     @EnvironmentObject private var playback: PlaybackDesk
     @Environment(\.scenePhase) private var phase
     var body: some View {
@@ -235,9 +237,6 @@ struct ConversationPage: View {
                             Text(host.name).font(.headline).lineLimit(2).frame(minHeight: 44)
                         }.buttonStyle(PaperPress()).accessibilityHint("Open profile")
                         Spacer(minLength: 4)
-                        if library.mutual(peer) && !typeSize.isAccessibilitySize {
-                            ActionLink("Video call") { begin(.video) }
-                        }
                         ActionLink("Options") { chatOptions = true }
                     }
                 } content: {
@@ -255,6 +254,7 @@ struct ConversationPage: View {
                                         .foregroundStyle(mine ? Ink.onAccent : Ink.text)
                                         .background(mine ? Ink.lilac : Ink.panel, in: RoundedRectangle(cornerRadius: 16))
                                 }
+                                if !mine { ActionLink("Report message") { reporting = .message(letter.id) } }
                                 Text(letter.sent.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundStyle(Ink.subtle)
                             }.frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading).id(letter.id)
                         }
@@ -313,8 +313,6 @@ struct ConversationPage: View {
         .onDisappear { persistDraft(); incoming = false; writer?.cancel(); playback.stop() }
         .studioSheet(isPresented: $chatOptions, onDismiss: {
             switch nextOption {
-            case .voice: begin(.voice)
-            case .video: begin(.video)
             case .report: reporting = .conversation(peer)
             case .block: blocking = true
             case nil: break
@@ -322,21 +320,16 @@ struct ConversationPage: View {
             nextOption = nil
         }) {
             Page("Conversation options") {
-                SectionName("Call preparation")
-                Text(library.mutual(peer) ? "Check your microphone or preview your camera in a local waiting room." : "Follow each other to open the call waiting room.").hint()
-                RowAction(title: "Voice call", detail: "Microphone") { select(.voice) }.disabled(!library.mutual(peer))
-                RowAction(title: "Video call", detail: "Camera preview") { select(.video) }.disabled(!library.mutual(peer))
-                Text("\(letters.count) messages · \(letters.filter { $0.attachment != nil }.count) attachments · \((library.mine.callAttempts ?? []).filter { $0.peer == peer }.count) call preparations").hint()
+                Text("\(letters.count) messages · \(letters.filter { $0.attachment != nil }.count) attachments").hint()
                 ActionLink("Report conversation") { select(.report) }
                 ActionLink("Block person") { select(.block) }
             }.presentationDetents([.medium, .large])
         }
-        .studioSheet(item: $call) { kind in WaitingCall(peer: peer, kind: kind) }
         .studioSheet(item: $reporting) { ReportPanel(target: $0) }
         .studioSheet(isPresented: $blocking) { BlockPerson(id: peer) }
     }
 
-    private enum ChatOption { case voice, video, report, block }
+    private enum ChatOption { case report, block }
     @State private var nextOption: ChatOption?
 
     private func select(_ option: ChatOption) {
@@ -353,10 +346,6 @@ struct ConversationPage: View {
     private func markRead(_ letters: [DeskLetter]) {
         let new = letters.filter { $0.to == library.actorID && !library.mine.lettersRead.contains($0.id) }.map(\.id)
         if !new.isEmpty { library.edit { $0.lettersRead.formUnion(new) } }
-    }
-    private func begin(_ kind: CallKind) {
-        guard library.mutual(peer) else { library.notice = "Calls require two listeners who follow each other."; return }
-        playback.stop(); call = kind
     }
     private func send() {
         guard !sending else { return }

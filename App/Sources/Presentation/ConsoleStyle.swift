@@ -1,6 +1,11 @@
 import SwiftUI
 
 enum Ink {
+    static let mediaShade = Color(red: 0.045, green: 0.060, blue: 0.13)
+    static let link = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(red: 0.82, green: 0.75, blue: 0.98, alpha: 1)
+            : UIColor(red: 0.30, green: 0.24, blue: 0.60, alpha: 1)
+    })
     static let ground = Color("BoothInk")
     static let panel = Color("LuluPanel")
     static let text = Color("LuluText")
@@ -43,12 +48,11 @@ struct ConsoleButton: ButtonStyle {
         return configuration.label
             .font(.system(.body, design: .rounded).weight(.bold)).multilineTextAlignment(.center)
             .padding(.horizontal, 18).padding(.vertical, 9).frame(minWidth: 44, minHeight: 46)
-            .foregroundStyle(filled ? Ink.onAccent : Ink.lilac)
+            .foregroundStyle(filled ? Ink.onAccent : Ink.link)
             .background {
                 shape.fill(filled ? Ink.accent : Ink.panel)
-                    .shadow(color: filled && enabled ? Ink.cobalt : .clear, radius: 0, y: pressed ? 0 : 3)
             }
-            .overlay { shape.strokeBorder(filled ? Ink.onAccent.opacity(0.22) : Ink.lilac, lineWidth: 1).allowsHitTesting(false) }
+            .overlay { shape.strokeBorder(filled ? .clear : Ink.rule, lineWidth: 1).allowsHitTesting(false) }
             .offset(y: pressed && !reduceMotion ? 2 : 0)
             .opacity(enabled ? (pressed ? 0.88 : 1) : 0.52)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: pressed)
@@ -57,14 +61,27 @@ struct ConsoleButton: ButtonStyle {
 
 struct ActionLink: View {
     let text: String
+    let icon: PaperGlyph?
     let action: () -> Void
-    init(_ text: String, action: @escaping () -> Void) { self.text = text; self.action = action }
+    init(_ text: String, icon: PaperGlyph? = nil, action: @escaping () -> Void) {
+        self.text = text
+        self.icon = icon
+        self.action = action
+    }
     var body: some View {
         Button(action: action) {
-            Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.lilac)
-                .frame(minWidth: 44, minHeight: 44).padding(.horizontal, 3).contentShape(Rectangle())
+            HStack(spacing: 5) {
+                if let icon { Glyph(name: icon.rawValue, size: 16) }
+                Text(text).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .foregroundStyle(Ink.text)
+            .background(Ink.panel, in: Capsule())
+            .overlay { Capsule().strokeBorder(Ink.lilac.opacity(0.42), lineWidth: 1).allowsHitTesting(false) }
+            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(PaperPress())
     }
+
 }
 
 enum PaperGlyph: String {

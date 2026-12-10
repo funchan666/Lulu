@@ -34,15 +34,4 @@ enum FoldGeometry {
         }
         return spans.max { vertical ? $0.height < $1.height : $0.width < $1.width } ?? bounds
     }
-
-    static func previewCenter(_ desired: CGPoint, in bounds: CGSize, size: CGSize, avoiding obstacles: [CGRect]) -> CGPoint {
-        let inset = CGRect(origin: .zero, size: bounds).insetBy(dx: size.width/2, dy: size.height/2)
-        let point = CGPoint(x: min(max(desired.x, inset.minX), inset.maxX), y: min(max(desired.y, inset.minY), inset.maxY))
-        let candidates = [point, CGPoint(x: inset.maxX, y: inset.minY), CGPoint(x: inset.minX, y: inset.minY),
-                          CGPoint(x: inset.maxX, y: inset.maxY), CGPoint(x: inset.minX, y: inset.maxY)]
-        return candidates.first { p in
-            let frame = CGRect(x: p.x-size.width/2, y: p.y-size.height/2, width: size.width, height: size.height)
-            return !obstacles.contains { frame.intersects($0) }
-        } ?? point
-    }
 }

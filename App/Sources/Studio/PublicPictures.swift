@@ -6,6 +6,7 @@ struct PublicPictures: View {
     @EnvironmentObject private var lineup: LineupDesk
     @State private var selected = 0
     @State private var report: ReportTarget?
+    @State private var photoReference = ""
     @State private var block = false
     private struct Picture: Identifiable { let id: String; let title: String; let url: URL?; let plate: String }
 
@@ -79,13 +80,13 @@ struct PublicPictures: View {
                         }
                         if hostID != library.actorID {
                             ActionLink(library.mine.follows.contains(hostID) ? "Unfollow" : "Follow") { library.follow(hostID) }
-                            ActionLink("Report") { report = .host(hostID) }
+                            ActionLink("Report photo") { photoReference = "Photo: " + picture.id + " · " + picture.title; report = .host(hostID) }
                             ActionLink("Block") { block = true }
                         }
                     }
                 }
             } else { Text("Profile unavailable.").hint() }
-        }.studioSheet(item: $report) { ReportPanel(target: $0) }
+        }.studioSheet(item: $report) { ReportPanel(target: $0, context: photoReference) }
         .studioSheet(isPresented: $block) { BlockPerson(id: hostID) }
     }
 }

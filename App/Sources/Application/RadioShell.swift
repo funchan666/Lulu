@@ -52,11 +52,27 @@ enum DeskPage: Hashable {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var profileTopInset: CGFloat = 0
+}
+
 struct RadioShell: View {
     @StateObject private var nav = DeskNavigation()
     @EnvironmentObject private var playback: PlaybackDesk
+    @EnvironmentObject private var library: StudioLibrary
+    @EnvironmentObject private var lineup: LineupDesk
+    private var immersiveRoom: Bool {
+        guard case .room(let id) = nav.paths[nav.tab]?.last else { return false }
+        return library.programs(in: lineup.list).first(where: { $0.id == id })?.kind == .booth
+    }
+    private var photoPage: Bool {
+        if case .host = nav.paths[nav.tab]?.last { return true }
+        return nav.tab == .me && atRoot
+    }
+
     var body: some View {
-        DockPlacement { edge in
+        GeometryReader { viewport in
+            DockPlacement { edge in
             HStack(spacing: 0) {
                 if atRoot, edge == .leading { DialDock(vertical: true) }
                 VStack(spacing: 0) {
@@ -65,6 +81,9 @@ struct RadioShell: View {
                 }
                 if atRoot, edge == .trailing { DialDock(vertical: true) }
             }
+        }
+            .environment(\.profileTopInset, viewport.safeAreaInsets.top)
+            .ignoresSafeArea(.container, edges: immersiveRoom ? .vertical : photoPage ? .top : [])
         }
         .environmentObject(nav)
         .onChange(of: nav.tab) { _, _ in playback.stop() }

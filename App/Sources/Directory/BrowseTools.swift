@@ -11,14 +11,23 @@ struct RoomDirectory: View {
         let rooms = library.programs(in: lineup.list).filter {
             ($0.kind == .booth || $0.kind == .stage) && $0.id != excluding && library.matchesDiscoveryHost($0, in: lineup.list) &&
             (kind == "All" || (kind == "Voice" ? $0.kind == .booth : $0.kind == .stage)) &&
-            (query.trimmed.isEmpty || [$0.title, $0.genre, $0.summary].contains { $0.localizedCaseInsensitiveContains(query.trimmed) })
+            (query.trimmed.isEmpty || [$0.title, $0.genre, $0.summary, $0.editorialCopy ?? ""].contains { $0.localizedCaseInsensitiveContains(query.trimmed) })
         }
         Page(excluding == nil ? "All rooms" : "Switch room") {
             TextField("Find a room or topic", text: $query).entryStyle()
             ChoiceStrip(options: ["All", "Voice", "Video"], choice: $kind)
             DirectoryState()
             if rooms.isEmpty { Text("No other matching rooms.").hint() }
-            ForEach(rooms) { program in
+            let voice = rooms.filter { $0.kind == .booth }
+            LazyVGrid(columns: [GridItem(.flexible(minimum: 0), spacing: 12), GridItem(.flexible(minimum: 0))], spacing: 16) {
+                ForEach(voice) { program in
+                    Button {
+                        if excluding == nil { nav.push(.room(program.id)) }
+                        else { nav.switchRoom(to: program.id) }
+                    } label: { RoomCoverCard(room: program) }.buttonStyle(PaperPress())
+                }
+            }
+            ForEach(rooms.filter { $0.kind == .stage }) { program in
                 if excluding != nil {
                     RowAction(title: program.title, detail: program.kind.label) { nav.switchRoom(to: program.id) }
                 } else { ProgramRow(program: program) }
@@ -60,7 +69,7 @@ struct SearchPage: View {
             let post = program.kind == .photo || program.kind == .clip
             return (facet == "All" || (facet == "Rooms" && !post) || (facet == "Posts" && post) || (facet == "Clips" && program.kind == .clip)) &&
                 library.matchesDiscoveryHost(program, in: lineup.list) &&
-                matches([program.title, program.genre, program.summary, library.host(program.hostID, in: lineup.list)?.name ?? ""] + (program.tags ?? []))
+                matches([program.title, program.genre, program.summary, program.editorialCopy ?? "", library.host(program.hostID, in: lineup.list)?.name ?? ""] + (program.tags ?? []))
         }
         Page("Search") {
             TextField("Search titles, hosts or topics", text: $query).entryStyle().submitLabel(.search)
@@ -116,7 +125,7 @@ struct StudioRankings: View {
     @EnvironmentObject private var nav: DeskNavigation
     @State private var section = "All hosts"
     @State private var guide = false
-    @State private var edition = "On this device"
+    @State private var edition = "Studio activity"
     var body: some View {
         let programs = library.programs(in: lineup.list).filter {
             section == "All hosts" || (section == "Video stages" ? $0.kind == .stage : $0.kind == .booth)
@@ -131,12 +140,12 @@ struct StudioRankings: View {
         let scores = usingPublished ? Dictionary(uniqueKeysWithValues: rows.map { ($0.hostID, $0.stamps) }) : local
         let ranked = scores.keys.sorted { a, b in scores[a] == scores[b] ? a < b : (scores[a] ?? 0) > (scores[b] ?? 0) }
         Page("Rankings") {
-            if !published.isEmpty { ChoiceStrip(options: ["On this device", "Published"], choice: $edition) }
+            if !published.isEmpty { ChoiceStrip(options: ["Studio activity", "Published"], choice: $edition) }
             ChoiceStrip(options: ["All hosts", "Video stages", "Voice rooms"], choice: $section)
             ActionLink(guide ? "Close guide" : "How ranks work") { guide.toggle() }
-            if guide && usingPublished { Text("The published list comes from the studio catalog. Local wallet activity is counted in the device list.").hint() }
-            if guide && !usingPublished { Text("Each list counts collectible stamps recorded in eligible rooms on this device. A gift of three adds three. Your place appears after your first gift as host.").hint() }
-            if ranked.isEmpty { EmptyMessage(title: "No ranked hosts yet", detail: usingPublished ? "No results were published for this category." : "Room gifts recorded on this device will appear here.") }
+            if guide && usingPublished { Text("Published rankings come from the studio catalog. Choose Studio activity to see recorded gifts.").hint() }
+            if guide && !usingPublished { Text("Each list counts collectible stamps in your studio’s room records. A gift of three adds three. Your place appears after your first gift as host.").hint() }
+            if ranked.isEmpty { EmptyMessage(title: "No ranked hosts yet", detail: usingPublished ? "No results were published for this category." : "Recorded room gifts appear here.") }
             ForEach(Array(ranked.enumerated()), id: \.element) { i, id in
                 if let host = library.host(id, in: lineup.list) {
                     RowAction(title: "\(i + 1). " + host.name, detail: "\(scores[id] ?? 0) stamps") { nav.push(.host(id)) }

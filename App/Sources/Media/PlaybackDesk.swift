@@ -118,6 +118,32 @@ private struct PictureRequest: Equatable {
     let revision: Int
 }
 
+/// Keep the upper third of portrait frames visible as the feed changes from a still to playback.
+private func feedVerticalOverflow(source: CGSize, viewport: CGSize) -> CGFloat {
+    guard source.width > 0, source.height > 0, viewport.width > 0 else { return 0 }
+    return max(0, source.height * viewport.width / source.width - viewport.height)
+}
+
+struct FeedFilm: View {
+    let player: AVPlayer
+    @State private var pictureSize = CGSize.zero
+
+    var body: some View {
+        GeometryReader { proxy in
+            let excess = feedVerticalOverflow(source: pictureSize, viewport: proxy.size)
+            FilmScreen(player: player, fill: true, revealFirstFrame: true)
+                .frame(width: proxy.size.width, height: proxy.size.height + excess)
+                .offset(y: -excess * 0.25)
+        }.clipped().allowsHitTesting(false)
+        .onReceive(player.publisher(for: \.currentItem).map { item -> AnyPublisher<CGSize, Never> in
+            guard let item else { return Just(.zero).eraseToAnyPublisher() }
+            return item.publisher(for: \.presentationSize).eraseToAnyPublisher()
+        }.switchToLatest().receive(on: RunLoop.main)) { size in
+            if pictureSize != size { pictureSize = size }
+        }
+    }
+}
+
 enum StudioArtCollection {
     case interface, welcome, controls
 
@@ -151,6 +177,8 @@ struct MediaArtwork: View {
     var fit = false
     var cropAlignment: Alignment = .center
     var extendBackdrop = false
+    var feedCover = false
+    var onImageSize: ((CGSize) -> Void)? = nil
     @EnvironmentObject private var lineup: LineupDesk
     @State private var image: UIImage?
     @State private var failed = false
@@ -166,6 +194,7 @@ struct MediaArtwork: View {
                             .blur(radius: 16).opacity(0.55)
                     }
                     Image(uiImage: image).resizable().aspectRatio(contentMode: fit ? .fit : .fill)
+                        .offset(y: feedCover ? feedVerticalOverflow(source: image.size, viewport: bounds.size) * 0.25 : 0)
                         .frame(width: bounds.size.width, height: bounds.size.height, alignment: cropAlignment)
                 } else if url == nil && !missing {
                     StudioArt(name: plate, fit: fit)
@@ -188,6 +217,7 @@ struct MediaArtwork: View {
                 try Task.checkCancellation()
                 guard let decoded = UIImage(data: data) else { throw StudioIssue("Unreadable image.") }
                 image = decoded
+                onImageSize?(decoded.size)
             } catch { if !Task.isCancelled { failed = true } }
         }
     }

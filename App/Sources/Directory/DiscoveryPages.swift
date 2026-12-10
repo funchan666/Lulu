@@ -6,13 +6,14 @@ struct ProgramArtwork: View {
     var cropAlignment: Alignment = .center
     var fit = false
     var extendBackdrop = false
+    var feedCover = false
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     var body: some View {
         let owned = library.visibleBooths().first { $0.id == program.id }
         let localURL = owned?.performance.flatMap { MediaCabinet.url($0, poster: true) } ?? owned?.cover.flatMap { MediaCabinet.url($0) }
         let url = localURL ?? lineup.object(program.cover)
-        MediaArtwork(url: url, plate: program.sleeve.artwork, missing: owned == nil && url == nil, fit: fit, cropAlignment: cropAlignment, extendBackdrop: extendBackdrop)
+        MediaArtwork(url: url, plate: program.sleeve.artwork, missing: owned == nil && url == nil, fit: fit, cropAlignment: cropAlignment, extendBackdrop: extendBackdrop, feedCover: feedCover)
             .id(lineup.revision).clipped()
     }
 }
@@ -41,6 +42,10 @@ struct ProgramRow: View {
                 ProgramArtwork(program: program).frame(width: 65, height: 65).clipShape(RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(program.title).font(.headline)
+                    let excerpt = program.kind == .booth ? program.roomTopic : program.caption
+                    if !excerpt.isEmpty {
+                        Text(excerpt).font(.subheadline).foregroundStyle(Ink.text).lineLimit(2)
+                    }
                     Text([program.kind.label, library.host(program.hostID, in: lineup.list)?.name].compactMap { $0 }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(Ink.subtle)
                 }
@@ -67,7 +72,7 @@ struct HostRow: View {
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain)
             if host.id != library.actorID {
-                ActionLink(library.mine.follows.contains(host.id) ? "Following" : "Follow") { library.follow(host.id) }
+                ActionLink(library.mine.follows.contains(host.id) ? "Following" : "Follow", icon: .member) { library.follow(host.id) }
             }
         }
     }
@@ -89,6 +94,7 @@ struct VideoFeedPage: View {
     @State private var selection = "For you"
     @State private var profileSetup = false
     @State private var spotlightID: String?
+    @State private var publicRevision = 0
     @State private var shuffleSeed = UInt64.random(in: .min ... .max)
     @State private var atTop = true
     @State private var headerVisible = false
@@ -124,6 +130,10 @@ struct VideoFeedPage: View {
                 VStack(alignment: .leading, spacing: 16) {
                     feedHeader
                         .onGeometryChange(for: Bool.self) { $0.frame(in: .named("feedViewport")).minY >= -4 } action: { atTop = $0 }
+                    DiscoveryShortcuts {
+                        DiscoveryShortcut(title: "Share a moment", detail: "Photo or video", glyph: .feed, color: Ink.lilac) { nav.push(.publish) }
+                        DiscoveryShortcut(title: "Find the words", detail: "AI captions", glyph: .topics, color: Ink.accent) { nav.push(.topic(.captions)) }
+                    }
                     if let selected {
                         VStack(alignment: .leading, spacing: 0) {
                             FeaturedCarousel(posts: ranked, localMovies: localMovies, selection: $spotlightID,
@@ -137,25 +147,32 @@ struct VideoFeedPage: View {
                                 .padding(.horizontal, 10).padding(.vertical, 2)
                         }.paperCard(radius: 22, edge: Ink.rule.opacity(0.65))
                     }
+                    CommunityPosts(following: selection == "Following", revision: publicRevision)
                     DirectoryState()
                     if videos.isEmpty && !lineup.loading && lineup.issue == nil {
                         EmptyMessage(title: "No videos yet", detail: selection == "Following" ? "Follow a creator to see their videos here." : "Pull down to refresh.")
-                        ActionLink("Find people") { nav.push(.search) }
+                        ActionLink("Find people", icon: .search) { nav.push(.search) }
                     }
                     if !wall.isEmpty {
                         SectionName("More clips")
                         VideoWall(posts: wall, localMovies: localMovies) { moderation = VideoOptions(post: $0) }
                     }
-                    if library.mine.needsProfile == true { ActionLink("Set up your profile") { profileSetup = true } }
+                    if library.mine.needsProfile == true { ActionLink("Set up your profile", icon: .member) { profileSetup = true } }
                 }.frame(maxWidth: 760, alignment: .leading).pageMargins()
                     .frame(maxWidth: .infinity).padding(.top, 8).padding(.bottom, 20)
             }
             .coordinateSpace(name: "feedViewport")
-            .refreshable { await lineup.reload(); remix() }
+            .refreshable {
+                publicRevision += 1
+                await lineup.reload()
+                await library.refreshThreads(lineup.list.programs.map(\.id), details: false)
+                remix()
+            }
             .task(id: activeFeed && atTop && playback.active == nil && !voiceOver) {
                 guard activeFeed, atTop, playback.active == nil, !voiceOver else { return }
                 while !Task.isCancelled {
                     do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                    publicRevision += 1
                     await lineup.reload(background: true)
                     guard !Task.isCancelled else { return }
                     remix()
@@ -165,6 +182,7 @@ struct VideoFeedPage: View {
         .background { Ink.ground.ignoresSafeArea(.container) }
         .toolbar(.hidden, for: .navigationBar)
         .onChange(of: selection) { _, _ in remix() }
+        .onChange(of: activeFeed) { _, active in if active { publicRevision += 1 } }
         .studioSheet(item: $moderation) { VideoOptionsPanel(post: $0.post) }
         .studioSheet(isPresented: $profileSetup) { ProfileEditor(welcome: true) }
     }
@@ -192,9 +210,42 @@ struct VideoFeedPage: View {
             }.frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 3) {
                 GlyphButton(name: "search", label: "Search") { nav.push(.search) }
-                GlyphButton(name: "plus", label: "Create a post", selected: true) { nav.push(.publish) }
             }
         }
+    }
+}
+
+private struct DiscoveryShortcuts<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+        layout { content() }
+    }
+}
+
+private struct DiscoveryShortcut: View {
+    let title: String
+    let detail: String
+    let glyph: PaperGlyph
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                Glyph(name: glyph.rawValue, size: 29)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline.bold())
+                    Text(detail).font(.caption)
+                }
+            }
+            .multilineTextAlignment(.leading).foregroundStyle(Ink.onAccent)
+            .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+            .background(color, in: RoundedRectangle(cornerRadius: 17))
+        }.buttonStyle(PaperPress())
     }
 }
 
@@ -208,114 +259,88 @@ private struct VideoWall: View {
 
     var body: some View {
         let columns = typeSize.isAccessibilitySize ? 1 : max(1, min(3, Int((availableWidth + 12) / 151)))
-        let groupSize = columns + 1
-        LazyVStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(stride(from: 0, to: posts.count, by: groupSize)), id: \.self) { start in
-                let group = posts[start..<min(start + groupSize, posts.count)]
-                let hasWide = group.count > columns
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: columns), spacing: 14) {
-                    ForEach(hasWide ? group.dropLast() : group) { post in
-                        tile(post, wide: false, accent: group.first?.id == post.id)
-                    }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns), spacing: 20) {
+            ForEach(posts) { post in
+                if let url = localMovies[post.id] ?? lineup.object(post.video) {
+                    VideoTile(post: post, url: url) { options(post) }
                 }
-                if hasWide, let last = group.last { tile(last, wide: true) }
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
     }
-    @ViewBuilder private func tile(_ post: Program, wide: Bool, accent: Bool = false) -> some View {
-        if let url = localMovies[post.id] ?? lineup.object(post.video) {
-            VideoTile(post: post, url: url, wide: wide, accent: accent, options: { options(post) })
-        }
-    }
-
 }
 
 private struct VideoTile: View {
     let post: Program
     let url: URL
-    let wide: Bool
-    let accent: Bool
     let options: () -> Void
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var nav: DeskNavigation
     @EnvironmentObject private var playback: PlaybackDesk
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let spread = wide && !typeSize.isAccessibilitySize
-        let layout = spread ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-        layout {
-            Color.clear.aspectRatio(spread ? 0.87 : 0.78, contentMode: .fit)
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear.aspectRatio(0.78, contentMode: .fit)
                 .overlay {
-                    ZStack(alignment: .bottomLeading) {
-                        Button { nav.push(.video(post.id)) } label: {
-                            ZStack {
-                                ProgramArtwork(program: post, fit: true)
-                                if playback.active == url { FilmScreen(player: playback.player, revealFirstFrame: true) }
-                            }.contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityLabel("Open " + post.title)
-                        Button { playback.toggle(url) } label: {
-                            HStack(spacing: 4) {
-                                if playback.active == url && playback.playing { Text("Pause") }
-                                else { Glyph(name: "play", size: 13) }
-                                if let duration { Text(duration).monospacedDigit() }
-                            }.font(.caption.bold()).foregroundStyle(.white)
-                                .padding(6).background(Ink.ground.opacity(0.90), in: Capsule())
-                                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                        }.padding(.leading, 4).buttonStyle(.plain)
-                            .accessibilityLabel((playback.active == url && playback.playing ? "Pause " : "Play ") + post.title)
+                    Button { nav.push(.video(post.id)) } label: {
+                        ZStack {
+                            ProgramArtwork(program: post, feedCover: true)
+                            if playback.active == url {
+                                FeedFilm(player: playback.player)
+                            }
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel("Open " + post.title)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 15))
+                .overlay(alignment: .bottomLeading) { playButton.padding(.leading, 6) }
+                .overlay(alignment: .topTrailing) {
+                    if post.hostID != library.actorID {
+                        Button(action: options) {
+                            Text("More").font(.caption.bold()).foregroundStyle(.white)
+                                .padding(.horizontal, 7).padding(.vertical, 4)
+                                .background(Ink.mediaShade.opacity(0.85), in: Capsule())
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }.buttonStyle(PaperPress()).accessibilityLabel("Report or block")
                     }
                 }
-                .frame(maxWidth: spread ? 148 : .infinity)
-                .clipped()
-            VStack(alignment: .leading, spacing: 0) {
-                titleLink
+            HStack(spacing: 7) {
                 if let host = library.host(post.hostID, in: lineup.list) {
                     Button { nav.push(.host(host.id)) } label: {
-                        HStack(spacing: 6) {
-                            HostPortrait(host: host, size: 20)
-                            Text(host.name).font(.caption.weight(.semibold))
-                        }.frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(PaperPress())
+                        HostPortrait(host: host, size: 32).frame(minWidth: 44, minHeight: 44)
+                    }.buttonStyle(PaperPress()).accessibilityLabel("View " + host.name)
                 }
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 3) { reactions; optionsButton }.fixedSize(horizontal: true, vertical: false)
-                    VStack(alignment: .leading, spacing: 0) { reactions; optionsButton }
-                }
-            }.foregroundStyle(wide ? Ink.onAccent : Ink.text)
-                .padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading)
-        }.paperCard(fill: wide ? Ink.lilac : (accent ? Ink.selected : Ink.panel), radius: wide ? 20 : 14, edge: .clear)
+                Button { nav.push(.video(post.id)) } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(post.title).font(.system(.headline, design: .rounded).bold())
+                        if let host = library.host(post.hostID, in: lineup.list) {
+                            Text(host.name).font(.caption).foregroundStyle(Ink.subtle)
+                        }
+                    }.multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }.buttonStyle(PaperPress())
+            }.padding(.top, 7)
+            if !post.caption.isEmpty {
+                Text(post.caption).font(.subheadline).foregroundStyle(Ink.subtle)
+                    .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+            }
+            VideoReactions(post: post) { nav.push(.comments(post.id)) }
+        }.foregroundStyle(Ink.text)
             .onDisappear { if playback.active == url { playback.stop() } }
     }
 
-    private var reactions: some View {
-        VideoReactions(post: post) { nav.push(.comments(post.id)) }
-    }
-
-    @ViewBuilder private var optionsButton: some View {
-        if post.hostID != library.actorID {
-            Button(action: options) {
-                Text("More").font(.caption.weight(.semibold))
-                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-            }.buttonStyle(PaperPress()).accessibilityLabel("Report or block")
-        }
-    }
-
-    private var duration: String? {
-        guard let part = post.summary.components(separatedBy: " · ").last,
-              part.range(of: #"^\d+:\d{2}$"#, options: .regularExpression) != nil else { return nil }
-        return part
-    }
-
-    private var titleLink: some View {
-        Button { nav.push(.video(post.id)) } label: {
-            Text(post.title).font(.system(wide ? .title2 : .headline, design: .rounded).weight(.bold))
-                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 3)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
-        }.buttonStyle(PaperPress())
+    private var playButton: some View {
+        let playing = playback.active == url && playback.playing
+        return Button { playback.toggle(url) } label: {
+            HStack(spacing: 4) {
+                if playing { Text("Pause") } else { Glyph(name: "play", size: 13) }
+                if let part = post.durationLabel {
+                    Text(part).monospacedDigit()
+                }
+            }.font(.caption.bold()).foregroundStyle(.white).padding(6)
+                .background(Ink.mediaShade.opacity(0.86), in: Capsule())
+                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(PaperPress()).accessibilityLabel((playing ? "Pause " : "Play ") + post.title)
     }
 }
 
@@ -348,22 +373,22 @@ private struct FeaturedCarousel: View {
                     ForEach(posts) { page in
                         Button { nav.push(.video(page.id)) } label: {
                             ZStack {
-                                ProgramArtwork(program: page, fit: true, extendBackdrop: true)
+                                ProgramArtwork(program: page, feedCover: true)
                                 if moving && page.id == current, let preview {
-                                    FilmScreen(player: preview, revealFirstFrame: true).allowsHitTesting(false)
+                                    FeedFilm(player: preview)
                                 }
                             }.contentShape(Rectangle())
                         }.buttonStyle(.plain).tag(page.id).accessibilityLabel("Open " + page.title)
                     }
                 }.tabViewStyle(.page(indexDisplayMode: .never))
-                    .frame(height: typeSize.isAccessibilitySize ? 198 : 208).clipped()
+                    .aspectRatio(1.5, contentMode: .fit).clipped()
                     .simultaneousGesture(DragGesture(minimumDistance: 12).updating($dragging) { _, state, _ in state = true })
                     .overlay(alignment: .bottomTrailing) {
                         if !reduceMotion && !voiceOver {
                             Button { automatic.toggle() } label: {
                                 Text(automatic ? "Pause preview" : "Play preview").font(.caption.bold())
                                     .padding(.horizontal, 9).padding(.vertical, 5)
-                                    .background(Ink.ground.opacity(0.88), in: Capsule()).frame(minHeight: 44)
+                                    .background(Ink.mediaShade.opacity(0.88), in: Capsule()).frame(minHeight: 44)
                             }.accessibilityLabel(automatic ? "Pause preview and rotation" : "Resume preview and rotation")
                                 .foregroundStyle(.white).buttonStyle(.plain).padding(.trailing, 8)
                         }
@@ -382,7 +407,12 @@ private struct FeaturedCarousel: View {
                                 .frame(minHeight: 44)
                         }
                     }
-                }.padding(.horizontal, 13).padding(.vertical, 3).buttonStyle(PaperPress())
+                }.padding(.horizontal, 13).padding(.top, 4).buttonStyle(PaperPress())
+                if !post.caption.isEmpty {
+                    Text(post.caption).font(.subheadline).lineSpacing(2).foregroundStyle(Ink.text)
+                        .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.bottom, 12)
+                }
             }
             .background(Ink.selected)
             .task(id: moving ? movie : nil) {
@@ -439,13 +469,12 @@ private struct FeedActions: View {
         HStack(spacing: 12) {
             if let url {
                 ShareLink(item: url) {
-                    HStack(spacing: 5) {
-                        Glyph(name: "share", size: 19)
-                        Text("Share").font(.subheadline.weight(.semibold))
-                    }.frame(minHeight: 44)
-                }
+                    Glyph(name: "share", size: 22)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }.accessibilityLabel("Share clip")
             }
-            ActionLink(library.mine.follows.contains(post.hostID) ? "Following" : "Follow") { library.follow(post.hostID) }
+            ActionLink(library.mine.follows.contains(post.hostID) ? "Following" : "Follow", icon: .member) { library.follow(post.hostID) }
+                .fixedSize(horizontal: true, vertical: false)
                 .disabled(post.hostID == library.actorID)
         }
     }
@@ -454,26 +483,33 @@ private struct FeedActions: View {
 struct VideoReactions: View {
     let post: Program
     let comments: () -> Void
+    var body: some View { ThreadReactions(key: post.id, comments: comments) }
+}
+
+struct ThreadReactions: View {
+    let key: String
+    let comments: () -> Void
     @EnvironmentObject private var library: StudioLibrary
 
     var body: some View {
-        let liked = library.mine.likes.contains(post.id)
-        let likes = library.likeCount(for: post.id)
-        let count = library.notes(for: post.id).count
+        let liked = library.isLiked(key)
+        let likes = library.likeCount(for: key)
+        let count = library.commentCount(key)
+        let loaded = library.threads[key] != nil || library.isPrivateRoom(key)
         FlowChoices(spacing: 6, lineSpacing: 0) {
-            Button { library.toggleLike(post.id) } label: {
+            Button { library.toggleLike(key) } label: {
                 HStack(spacing: 4) {
                     Glyph(name: "heart", size: 17).saturation(liked ? 1 : 0)
-                    Text(likes.formatted()).monospacedDigit()
+                    Text(loaded ? likes.formatted() : "–").monospacedDigit()
                 }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-            }.accessibilityLabel(liked ? "Unlike" : "Like").accessibilityValue("\(likes) likes")
+            }.disabled(library.pendingHearts.contains(key)).accessibilityLabel(liked ? "Unlike" : "Like").accessibilityValue(loaded ? "\(likes) likes" : "Count unavailable")
                 .accessibilityAddTraits(liked ? .isSelected : [])
             Button(action: comments) {
                 HStack(spacing: 4) {
                     Glyph(name: "messages", size: 17)
-                    Text(count.formatted()).monospacedDigit()
+                    Text(loaded ? count.formatted() : "–").monospacedDigit()
                 }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-            }.accessibilityLabel("Comments").accessibilityValue(count.formatted())
+            }.accessibilityLabel("Comments").accessibilityValue(loaded ? count.formatted() : "Count unavailable")
         }.font(.subheadline.weight(.semibold)).buttonStyle(PaperPress())
     }
 }
@@ -506,99 +542,148 @@ struct RoomsPage: View {
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var nav: DeskNavigation
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var genre = "All"
+    @State private var scope = "All"
+    @State private var query = ""
+    @State private var searching = false
+    @FocusState private var searchFocus: Bool
+
     var body: some View {
-        let all = library.programs(in: lineup.list).filter { $0.kind == .booth && library.matchesDiscoveryHost($0, in: lineup.list) }
-        let rooms = all.filter { genre == "All" || (genre == "Following" ? library.mine.follows.contains($0.hostID) : $0.genre == genre) }
-        let categories = ["All", "Following"] + Set(all.map(\.genre)).sorted()
+        let available = library.programs(in: lineup.list).filter { $0.kind == .booth && library.matchesDiscoveryHost($0, in: lineup.list) }
+        let rooms = available.filter { room in
+            if !["All", "Following", "Saved"].contains(scope), scope != room.genre { return false }
+            if scope == "Saved", !library.mine.saves.contains(room.id) { return false }
+            if scope == "Following", !library.mine.follows.contains(room.hostID) { return false }
+            let fields = [room.title, room.roomTopic, room.genre, library.host(room.hostID, in: lineup.list)?.name ?? ""] + (room.tags ?? [])
+            return query.trimmed.isEmpty || fields.contains { $0.localizedCaseInsensitiveContains(query.trimmed) }
+        }
+        let genres = Set(available.map(\.genre))
+        let categories = ["All", "Following", "Saved"] + genres.subtracting(["All", "Following", "Saved", ""]).sorted()
         Page("Voice rooms", back: false) {
-            HStack(spacing: 10) {
-                Button { nav.push(.createRoom) } label: {
-                    HStack { Glyph(name: "mic", size: 20); Text("Host a room").font(.headline) }
-                        .padding(.horizontal, 14).frame(minHeight: 44)
-                        .foregroundStyle(Ink.onAccent).background(Ink.accent, in: Capsule())
-                }.buttonStyle(PaperPress())
-                Spacer(minLength: 0)
+            let visits = library.mine.roomVisits ?? [:]
+            let recent = available.filter { visits[$0.id] != nil }.max { (visits[$0.id] ?? .distantPast) < (visits[$1.id] ?? .distantPast) }
+            DiscoveryShortcuts {
+                DiscoveryShortcut(title: "Start a room", detail: "Pick a topic", glyph: .mic, color: Ink.coral) { nav.push(.createRoom) }
+                if let recent {
+                    DiscoveryShortcut(title: "Return to room", detail: recent.title, glyph: .messages, color: Ink.lilac) { nav.push(.room(recent.id)) }
+                } else {
+                    DiscoveryShortcut(title: "Find a room", detail: "Browse topics", glyph: .messages, color: Ink.lilac) { nav.push(.roomDirectory(nil)) }
+                }
+            }
+            HStack(spacing: 6) {
+                Text("Explore rooms").font(.system(.title2, design: .rounded).bold()).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 2)
                 ActionLink("Rankings") { nav.push(.rankings) }
-                GlyphButton(name: "search", label: "Search rooms and hosts") { nav.push(.search) }
+                GlyphButton(name: "search", label: searching ? "Close room search" : "Search rooms", selected: searching) {
+                    searching.toggle()
+                    if !searching { query = "" }
+                }
             }
-            ChoiceStrip(options: categories, choice: $genre)
+            if searching {
+                TextField("Room, topic or host", text: $query).entryStyle().focused($searchFocus)
+                    .onAppear { searchFocus = true }.submitLabel(.search)
+            }
+            ChoiceStrip(options: categories, choice: $scope)
             DirectoryState()
-            if lineup.extraRoomsUnavailable {
-                ActionLink("Reload additional rooms") { lineup.refresh() }
-            }
-            if rooms.isEmpty && !lineup.loading && lineup.issue == nil {
-                EmptyMessage(title: "No rooms here yet", detail: "Create a voice room or choose another category.")
-            }
-            if let first = rooms.first {
-                Button { nav.push(.room(first.id)) } label: {
-                    RoomCoverCard(room: first, featured: true)
-                }.buttonStyle(PaperPress()).accessibilityIdentifier("room.featured")
-            }
-            if rooms.count > 1 {
-                SectionName("More rooms")
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 300 : 280), spacing: 12)], spacing: 12) {
-                    ForEach(rooms.dropFirst()) { room in
-                        Button { nav.push(.room(room.id)) } label: { RoomCoverCard(room: room, featured: false) }
-                            .buttonStyle(PaperPress())
+            if lineup.extraRoomsUnavailable { ActionLink("Reload additional rooms") { lineup.refresh() } }
+            if !rooms.isEmpty {
+                LazyVGrid(columns: [GridItem(.flexible(minimum: 0), spacing: 12), GridItem(.flexible(minimum: 0))],
+                          alignment: .leading, spacing: 16) {
+                    ForEach(rooms) { room in
+                        Button { nav.push(.room(room.id)) } label: { RoomCoverCard(room: room) }
+                            .buttonStyle(PaperPress()).accessibilityIdentifier("room.card." + room.id)
                     }
                 }
+            } else if !lineup.loading && lineup.issue == nil {
+                Text(query.trimmed.isEmpty ? (scope == "Saved" ? "Rooms you save will appear here." : scope == "Following" ? "Follow a host to find their rooms here." : "There are no rooms to explore yet.") : "No rooms match your search.")
+                    .hint().padding(.vertical, 16)
             }
             RowAction(title: "Browse all rooms") { nav.push(.roomDirectory(nil)) }
         }.refreshable { await lineup.reload() }
-        .onChange(of: categories) { _, next in if !next.contains(genre) { genre = "All" } }
+            .onChange(of: categories) { _, next in if !next.contains(scope) { scope = "All" } }
     }
 }
 
-private struct RoomCoverCard: View {
+struct RoomCoverCard: View {
     let room: Program
-    let featured: Bool
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let host = library.host(room.hostID, in: lineup.list)
-        let guests = (room.creditedSeats ?? []).compactMap { library.host($0.hostID, in: lineup.list) }
-        VStack(alignment: .leading, spacing: featured ? 16 : 10) {
-            HStack(alignment: .top, spacing: 14) {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(room.genre).font(.caption.bold()).foregroundStyle(featured ? Ink.accent : Ink.lilac)
-                    Text(room.title).font(.system(featured ? .largeTitle : .title2, design: .rounded).bold())
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let host { Text("Hosted by " + host.name).font(.subheadline).foregroundStyle(Ink.subtle) }
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                if !featured && !typeSize.isAccessibilitySize {
-                    ProgramArtwork(program: room).frame(width: 66, height: 72)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .overlay(alignment: .bottomTrailing) {
-                            if let host { HostPortrait(host: host, size: 25).overlay { Circle().strokeBorder(Ink.panel, lineWidth: 2) } }
-                        }
-                }
+        let people = library.roomLineup(room, in: lineup.list)
+        let motionEnabled = !reduceMotion
+        return VStack(alignment: .leading, spacing: 0) {
+            Color.clear.aspectRatio(1.32, contentMode: .fit)
+                .overlay { ProgramArtwork(program: room, cropAlignment: .top) }
+                .overlay(alignment: .bottomLeading) {
+                    Text(room.genre).font(.caption2.bold()).foregroundStyle(.white)
+                        .padding(.horizontal, 7).padding(.vertical, 4)
+                        .background(Ink.mediaShade.opacity(0.88), in: Capsule()).padding(8)
+                }.clipped()
+            VStack(alignment: .leading, spacing: 8) {
+                Text(room.title).font(.system(.headline, design: .rounded).bold())
+                    .foregroundStyle(Ink.text).fixedSize(horizontal: false, vertical: true)
+                Text(room.roomTopic).font(.caption).foregroundStyle(Ink.subtle)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { portraits(people); total(people.count) }
+                    VStack(alignment: .leading, spacing: 4) { portraits(people); total(people.count) }
+                }.accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Hosts and guests: " + people.map(\.name).joined(separator: ", "))
+                Text(room.openSeatLabel).font(.caption).foregroundStyle(Ink.subtle)
+            }.padding(11).frame(maxWidth: .infinity, alignment: .leading)
+        }.multilineTextAlignment(.leading).paperCard(radius: 18, edge: Ink.rule.opacity(0.55))
+            .scrollTransition(.interactive, axis: .vertical) { card, phase in
+                card.scaleEffect(motionEnabled && !phase.isIdentity ? 0.98 : 1)
             }
-            if featured { Text(room.summary).font(.body).fixedSize(horizontal: false, vertical: true) }
-            HStack(spacing: 8) {
-                HStack(spacing: -6) {
-                    if featured, let host { HostPortrait(host: host, size: 32) }
-                    ForEach(Array(guests.prefix(3).enumerated()), id: \.offset) { _, guest in
-                        HostPortrait(host: guest, size: 28).overlay { Circle().strokeBorder(Ink.panel, lineWidth: 2) }
-                    }
-                }.accessibilityHidden(true)
-                Text("\(room.seats) seats").font(.caption.weight(.semibold))
-                Spacer()
-                if featured {
-                    Text("Enter room").font(.subheadline.bold()).foregroundStyle(Ink.onAccent)
-                        .padding(.horizontal, 13).padding(.vertical, 8).background(Ink.lilac, in: Capsule())
-                } else { Glyph(name: "back", size: 14).rotationEffect(.degrees(180)) }
+    }
+
+    private func total(_ count: Int) -> some View {
+        Text(count == 1 ? "1 host" : "\(count) on lineup")
+            .font(.caption.weight(.semibold)).foregroundStyle(Ink.link)
+    }
+
+    private func portraits(_ people: [HostCard]) -> some View {
+        HStack(spacing: -7) {
+            ForEach(people.prefix(3)) { person in
+                HostPortrait(host: person, size: 25)
+                    .overlay { Circle().strokeBorder(Ink.panel, lineWidth: 2) }
             }
-        }.multilineTextAlignment(.leading).padding(featured ? 19 : 15)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                if featured {
-                    StudioArt(name: "RoomPoster").overlay(LinearGradient(colors: [Ink.ground.opacity(0.96), Ink.ground.opacity(0.67)], startPoint: .leading, endPoint: .trailing))
-                }
-            }.paperCard(fill: Ink.panel, radius: featured ? 22 : 16, edge: Ink.rule.opacity(0.5))
+        }
+    }
+}
+
+/// Motion belongs to the printed stage, independently of the room roster.
+struct RoomPrintBackdrop: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var visible = true
+
+    var body: some View {
+        GeometryReader { bounds in
+            ZStack {
+                if !reduceMotion && visible && scenePhase == .active {
+                    PhaseAnimator([false, true]) { lifted in
+                        printArt.scaleEffect(lifted ? 1.10 : 1.04, anchor: .topTrailing)
+                            .offset(y: lifted ? -3 : 0)
+                    } animation: { _ in .easeInOut(duration: 3.6) }
+                } else { printArt.scaleEffect(1.04, anchor: .topTrailing) }
+                LinearGradient(stops: [.init(color: Ink.mediaShade.opacity(0.32), location: 0),
+                                       .init(color: .clear, location: 0.36),
+                                       .init(color: Ink.mediaShade.opacity(0.69), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }.frame(width: bounds.size.width, height: bounds.size.height).clipped()
+        }
+        .onGeometryChange(for: Bool.self) { geometry in
+            guard let viewport = geometry.bounds(of: .scrollView) else { return true }
+            return viewport.intersects(CGRect(origin: .zero, size: geometry.size))
+        } action: { visible = $0 }
+        .accessibilityHidden(true).allowsHitTesting(false)
+    }
+
+    private var printArt: some View {
+        Rectangle().fill(.clear).overlay { StudioArt(name: "RooftopRoom") }.clipped()
     }
 }
 
@@ -609,7 +694,7 @@ struct ListeningChart: View {
         let programs = library.programs(in: lineup.list).filter { (library.mine.orders[$0.id]?.history.count ?? 0) > 0 }
             .sorted { (library.mine.orders[$0.id]?.history.count ?? 0) > (library.mine.orders[$1.id]?.history.count ?? 0) }
         Page("Listening chart") {
-            if programs.isEmpty { EmptyMessage(title: "Your first rotation", detail: "Finish a running order in a room to see your most rehearsed programs here.") }
+            if programs.isEmpty { EmptyMessage(title: "Your first rotation", detail: "Finish a running order to see your rooms ranked by completed takes.") }
             ForEach(programs) { program in
                 ProgramRow(program: program)
                 Text("\(library.mine.orders[program.id]?.history.count ?? 0) completed takes").hint()

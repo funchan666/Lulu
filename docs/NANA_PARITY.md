@@ -63,19 +63,19 @@ Nana 参照：[首页](../../Nana/NanaHarbor/Features/Home/WaterlineWelcomeView.
 
 Nana 参照：[语音房目录及创建](../../Nana/NanaHarbor/Features/Gather/HarborGatheringView.swift)、[舞台创建](../../Nana/NanaHarbor/Features/Home/NanaLiveCreationView.swift)、[房内面板](../../Nana/NanaHarbor/Features/Home/NanaLiveRoomView.swift)、[连麦](../../Nana/NanaHarbor/Features/Home/NanaVoiceConnectionView.swift)、[伴奏](../../Nana/NanaHarbor/Features/Home/NanaRoomMusicView.swift)、[回放活动](../../Nana/NanaHarbor/Features/Home/NanaRoomReplayActivityView.swift)。Lulu 实现见 [创建与伴奏](../App/Sources/Booths/BoothStudio.swift)、[房间详情](../App/Sources/Booths/ProgramPage.swift)、[房内操作](../App/Sources/Booths/RoomDesk.swift) 和 [回放文字](../App/Sources/Booths/ReplayNotes.swift)。
 
-## 消息、通话与相册
+## 消息与相册
 
 | Nana 页面或操作 | Lulu 入口 | 对照结果 |
 | --- | --- | --- |
 | 消息首页、搜索和快捷入口 | Messages | 补齐按人名或正文搜索会话，直达发现、榜单、活动、通讯录和相册。Friends’ rooms 可进入互关者公开的房间。 |
 | 清理聊天列表、单个会话管理 | Messages → Manage | 补齐单选、多选、选择全部可见会话、标为已读和确认清理。仅隐藏本账号列表项，原消息和草稿保留；从资料重开可读历史，新消息使列表项再次出现。 |
 | 通知列表、正文、已读与清理 | Messages → Activity / Studio news | 补齐活动详情、单条或全部已读、确认清理，以及两篇可阅读的产品指南。活动记录有真实来源。 |
-| 好友与新关注者 | Connections → Friends / New | 补齐新关注者分类和本机通话准备次数。互关、已关注、关注者按本机关系读取。 |
+| 好友与新关注者 | Connections → Friends / New | 显示新关注者分类和互关人数。互关、已关注、关注者按本机关系读取。 |
 | 一对一聊天、附件、快捷回复 | 资料页或 Messages → 会话 | 补齐常用短语、表情文本、发送前附件预览、会话统计、举报和屏蔽。账号草稿、文字和媒体消息、互关校验已有。 |
-| 通话等待、摄像头与结束 | 会话 → Voice call / Video call | 补齐切换前后摄像头、开关预览和本机准备记录。保留权限提示、可拖动小窗、重试、取消、超时和后台清理。不会生成接通时长或未接来电。 |
+| 一对一音视频通话 | 已移除 | 按产品要求仅保留消息和附件。 |
 | 私人相册、管理与照片预览 | Messages → Photo album 或 Me → Photo album | 补齐按日期分组、多选/全选、确认批量移除和单张前后翻阅。旧照片归入 Earlier photos，仅移除当前账号选中的相册副本。 |
 
-Nana 参照：[消息、好友与相册](../../Nana/NanaHarbor/Features/Inbox/WarmThreadsView.swift)、[等待与摄像头](../../Nana/NanaHarbor/Features/Inbox/NanaVideoCallView.swift)。Lulu 实现见 [消息与会话](../App/Sources/Correspondence/Letters.swift)、[消息详情](../App/Sources/Correspondence/BulletinPage.swift)、[通话等待](../App/Sources/Correspondence/WaitingCall.swift) 和 [私人相册](../App/Sources/Studio/PrivateMediaPages.swift)。
+Nana 参照：[消息、好友与相册](../../Nana/NanaHarbor/Features/Inbox/WarmThreadsView.swift)、[等待与摄像头](../../Nana/NanaHarbor/Features/Inbox/NanaVideoCallView.swift)。Lulu 实现见 [消息与会话](../App/Sources/Correspondence/Letters.swift)、[消息详情](../App/Sources/Correspondence/BulletinPage.swift) 和 [私人相册](../App/Sources/Studio/PrivateMediaPages.swift)。
 
 ## 个人页、钱包与设置
 

@@ -27,6 +27,7 @@ struct SleevePost: Codable, Identifiable {
     var id = UUID()
     var caption: String
     var media: Attachment
+    var submittedCopy: Bool?
     var created = Date()
 }
 
@@ -68,6 +69,9 @@ struct RunningOrder: Codable, Identifiable {
 }
 
 struct MarginNote: Codable, Identifiable {
+    var publicName: String?
+    var editorial: Bool?
+    var cloudOwned: Bool?
     var id = UUID()
     var author: String
     var program: String
@@ -89,6 +93,11 @@ struct DeskEvent: Codable, Identifiable {
     var text: String
     var actor: String?
     var date = Date()
+    var displayText: String {
+        let oldEnding = " followed you on this device."
+        guard actor != nil, text.hasSuffix(oldEnding) else { return text }
+        return String(text.dropLast(oldEnding.count)) + " followed you."
+    }
     var read = false
 }
 
@@ -110,6 +119,7 @@ struct ListenerBook: Codable {
     var card: PersonalCard
     var follows: Set<String> = []
     var blocks: Set<String> = []
+    var blockedRooms: [String: String]?
     var likes: Set<String> = []
     var saves: Set<String> = []
     var hidden: Set<String> = []
@@ -134,6 +144,7 @@ struct ListenerBook: Codable {
     var roomVisits: [String: Date]?
     var likedPhotos: Set<String>?
     var setupMedia: [String: Attachment]?
+    // Retained for older archives and for cleanup when an account is deleted.
     var callAttempts: [LocalCallAttempt]?
     var reportedHosts: Set<String>?
     var directoryFilter: DiscoveryFilter?

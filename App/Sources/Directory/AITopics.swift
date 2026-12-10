@@ -102,21 +102,22 @@ struct AITopicsPage: View {
 
     var body: some View {
         Page("AI Topics", back: false) {
-            HStack {
-                SectionName("Create with AI")
-                Spacer()
-            }
+            SectionName("Create with AI")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 180 : 88), spacing: 8)], spacing: 10) {
                 ForEach(CreatorTopic.allCases) { tool in
                     Button { topic = tool } label: {
-                        VStack(spacing: 0) {
-                            StudioArt(name: "Print-" + tool.rawValue, fit: true)
-                                .frame(height: typeSize.isAccessibilitySize ? 68 : 93)
-                                .frame(maxWidth: .infinity).background(Ink.ground)
-                            Text(tool.toolName).font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 36)
-                                .foregroundStyle(tool == topic ? Ink.onAccent : Ink.text)
-                                .background(tool == topic ? Ink.lilac : Ink.panel)
-                        }.paperCard(radius: 14, edge: tool == topic ? Ink.lilac : Ink.rule.opacity(0.5))
+                        Color.clear.aspectRatio(0.78, contentMode: .fit)
+                            .overlay {
+                                StudioArt(name: "Print-" + tool.rawValue)
+                                    .accessibilityHidden(true)
+                            }.clipped()
+                            .overlay(alignment: .bottomLeading) {
+                                Text(tool.toolName).font(.subheadline.bold())
+                                    .foregroundStyle(tool == topic ? Ink.onAccent : .white)
+                                    .padding(.horizontal, 9).padding(.vertical, 4)
+                                    .background(tool == topic ? Ink.lilac : Ink.mediaShade.opacity(0.92), in: Capsule())
+                                    .padding(7)
+                            }.paperCard(radius: 16, edge: tool == topic ? Ink.lilac : Ink.rule.opacity(0.55))
                     }.buttonStyle(PaperPress()).accessibilityAddTraits(topic == tool ? .isSelected : [])
                 }
             }
@@ -131,7 +132,7 @@ struct AITopicsPage: View {
                         idea.wrappedValue = topic.example
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Use an example").font(.caption.bold()).foregroundStyle(Ink.lilac)
+                            Text("Use an example").font(.caption.bold()).foregroundStyle(Ink.link)
                             Text(topic.example).font(.subheadline)
                         }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }.multilineTextAlignment(.leading).buttonStyle(PaperPress())
@@ -142,9 +143,9 @@ struct AITopicsPage: View {
                 } label: {
                     HStack { Text("Review AI request"); Spacer(); Glyph(name: "topics", size: 20) }
                         .font(.headline).padding(.horizontal, 16).frame(minHeight: 48)
-                        .foregroundStyle(Ink.onAccent).background(Ink.accent, in: Capsule())
-                }.buttonStyle(PaperPress()).disabled(idea.wrappedValue.trimmed.isEmpty)
-                    .opacity(idea.wrappedValue.trimmed.isEmpty ? 0.55 : 1)
+                        .foregroundStyle(idea.wrappedValue.trimmed.isEmpty ? Ink.text : Ink.onAccent)
+                        .background(idea.wrappedValue.trimmed.isEmpty ? Ink.selected : Ink.accent, in: Capsule())
+                }.buttonStyle(.plain).disabled(idea.wrappedValue.trimmed.isEmpty)
             }.padding(17).paperCard(radius: 20, edge: .clear)
             RowAction(title: "Saved ideas", detail: String(CreatorTopic.allCases.filter { !(library.mine.drafts["topic." + $0.rawValue] ?? "").isEmpty }.count)) {
                 nav.push(.savedTopics)
@@ -175,7 +176,7 @@ struct TopicWorkshop: View {
                 StudioArt(name: "Print-" + topic.rawValue, fit: true)
                     .frame(width: 54, height: 72).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(topic.toolName).font(.caption.bold()).foregroundStyle(Ink.lilac)
+                    Text(topic.toolName).font(.caption.bold()).foregroundStyle(Ink.link)
                     Text(topic.prompt).font(.system(.title2, design: .rounded).bold())
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -183,7 +184,7 @@ struct TopicWorkshop: View {
             if let guide {
                 Text(guide.instruction).hint()
                 if idea.trimmed.isEmpty {
-                    ActionLink("Try an example") { idea = guide.example }
+                    ActionLink("Try an example", icon: .topics) { idea = guide.example }
                 }
             } else if guideFailed { ActionLink("Reload workshop guide") { guideAttempt += 1 } }
             TextField("Your idea", text: Binding(get: { idea }, set: { value in
@@ -221,7 +222,7 @@ struct TopicWorkshop: View {
                 }
                 if !idea.trimmed.isEmpty {
                     ShareLink(item: result.isEmpty ? idea : result) {
-                        Text("Share idea").font(.subheadline.bold()).foregroundStyle(Ink.accent).frame(minHeight: 44)
+                        Text("Share idea").font(.subheadline.bold()).foregroundStyle(Ink.link).frame(minHeight: 44)
                     }.buttonStyle(.plain)
                 }
             }
@@ -258,11 +259,11 @@ struct TopicWorkshop: View {
     @ViewBuilder private var generationControls: some View {
         if confirming {
             Text("Send this idea to Groq?").font(.headline)
-            Text("Supabase will forward the text above and the workshop task to Groq to generate one suggestion. Your profile, chats and photos stay on your device. You can keep writing here without sending.").hint()
+            Text("Supabase will forward the text above and the workshop task to Groq to generate one suggestion. Your profile, chats and photos are excluded. You can keep editing without sending the request.").hint()
             FlowChoices {
                 Button("Send this idea to Groq") { confirming = false; feedback = nil; request = UUID() }
                     .buttonStyle(ConsoleButton())
-                ActionLink("Keep on device") { confirming = false }
+                ActionLink("Continue editing") { confirming = false }
             }
         } else {
             Button(request == nil ? "Get an AI suggestion" : "Writing…") { confirming = true }

@@ -7,16 +7,20 @@ struct ProgramPage: View {
     @EnvironmentObject private var nav: DeskNavigation
     @EnvironmentObject private var playback: PlaybackDesk
     @State private var report: ReportTarget?
+    @State private var roomSafety = false
+    @State private var safetyRoom: Program?
     @State private var notesOpen = false
     @State private var fullImage = false
     @State private var roomPanel: RoomTool?
+    @State private var repliesLoaded: Bool?
+    @State private var replyFocusRequest = 0
     @StateObject private var line = RehearsalLine()
     @State private var afterPanel: DeskPage?
     @State private var leaving = false
     @State private var screening = false
     @State private var blocking: String?
     @Environment(\.scenePhase) private var appPhase
-    @State private var moreTools = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var seat: Int?
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -30,80 +34,26 @@ struct ProgramPage: View {
     }
 
     private func roomContent(_ program: Program?) -> some View {
-        Page(program?.kind.label ?? "Program", backAction: {
-            if program?.kind == .booth || program?.kind == .stage { roomPanel = .exit } else { nav.pop(.room(id)) }
-        }) {
-            if let program {
-                if program.kind == .booth {
-                    boothStage(program)
-                    roomConversation(program)
-                    ActionLink(moreTools ? "Hide room tools" : "More room tools") { moreTools.toggle() }
-                } else {
-                    stage(program)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(program.title).font(.system(.title, design: .rounded).bold())
-                        Text(program.summary).hint()
-                    }
-                }
-                if program.kind != .booth || moreTools {
-                    if let cues = program.replay, !cues.isEmpty { ReplayNotes(program: program, cues: cues) }
-                    if let host = library.host(program.hostID, in: lineup.list) { HostRow(host: host) }
-                    if program.kind == .booth || program.kind == .stage {
-                        if let tags = program.tags, !tags.isEmpty { Text(tags.joined(separator: " · ")).hint() }
-                        if let goal = program.goal { Text("Room goal · \(goal) visits").hint() }
-                        RoomConsole(program: program, panel: $roomPanel, expanded: program.kind == .booth)
-                        if program.kind == .stage {
-                            SectionName("Room seats")
-                            Text("Choose a seat for this rehearsal.").hint()
-                            seatGrid(program)
-                        }
-                        RoomMusic(programID: id)
-                    }
-                    FlowChoices(spacing: 8) {
-                        GlyphButton(name: "heart", label: library.mine.likes.contains(id) ? "Unlike" : "Like", selected: library.mine.likes.contains(id)) {
-                            library.edit { if !$0.likes.insert(id).inserted { $0.likes.remove(id) } }
-                        }
-                        Text("\(library.archive.members.values.filter { $0.likes.contains(id) }.count)").font(.subheadline.monospacedDigit())
-                        GlyphButton(name: "save", label: library.mine.saves.contains(id) ? "Remove from collection" : "Save to collection", selected: library.mine.saves.contains(id)) {
-                            library.edit { if !$0.saves.insert(id).inserted { $0.saves.remove(id) } }
-                        }
-                        if program.hostID != library.actorID {
-                            ActionLink("Report") { report = .program(id) }
-                            ActionLink("Block") { blocking = program.hostID }
-                        }
-                    }
-                    Button(library.mine.orders[id] == nil ? "Make a running order" : "Open running order") {
-                        if library.mine.orders[id] != nil || library.edit({ $0.orders[id] = .forRoom(program) }) { nav.push(.order(id)) }
-                    }.buttonStyle(ConsoleButton())
-                    ProgramStamps(id: id)
-                    let notes = library.notes(for: id)
-                    SectionName("Discussion · \(notes.count)")
-                    ForEach(notes.suffix(2)) { note in Text(note.text).font(.subheadline).lineLimit(2) }
-                    ActionLink(notes.isEmpty ? "Write the first note" : "Read or write a note") { notesOpen = true }
-                }
+        Group {
+            if let program, program.kind == .booth {
+                boothScene(program)
             } else {
-                DirectoryState()
-                EmptyMessage(title: "Program unavailable", detail: "This program may be hidden or the lineup may have changed.")
+                programDetails(program)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let program, program.kind == .booth {
-                let mySeat = selectedSeat
-                let freeSeat = seatNumbers(program).first { n in !(program.creditedSeats ?? []).contains { $0.number == n } }
-                HStack(spacing: 10) {
-                    GlyphButton(name: "messages", label: "Room chat") { roomPanel = .chat }
-                    GlyphButton(name: "mic", label: "Mic rehearsal") { roomPanel = .microphone }
-                    Button {
-                        changeSeat(mySeat == nil ? freeSeat : nil)
-                    } label: {
-                        Text(mySeat != nil ? "Leave seat" : (freeSeat == nil ? "Seats full" : "Take a seat"))
-                            .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
-                            .foregroundStyle(Ink.onAccent).background(Ink.accent, in: Capsule())
-                    }.buttonStyle(PaperPress()).disabled(mySeat == nil && freeSeat == nil)
-                        .accessibilityIdentifier("room.seatAction")
-                }.padding(.horizontal, 18).padding(.vertical, 7).frame(maxWidth: 780)
-                    .frame(maxWidth: .infinity).background(Ink.ground)
+        .task(id: [id, appPhase == .active ? "active" : "paused", program?.kind.rawValue ?? ""]) {
+            guard program?.kind == .booth, appPhase == .active, !library.isPrivateRoom(id) else { return }
+            while !Task.isCancelled {
+                let loaded = await library.refreshThreads([id], details: true)
+                guard !Task.isCancelled else { return }
+                repliesLoaded = loaded
+                do { try await Task.sleep(for: .seconds(5)) } catch { return }
             }
+        }
+        .studioSheet(isPresented: $roomSafety, onDismiss: {
+            if !library.programs(in: lineup.list).contains(where: { $0.id == id }) { nav.pop(.room(id)) }
+        }) {
+            if let room = safetyRoom { RoomSafetyActions(id: room.id, host: room.hostID, roomTitle: room.title) }
         }
         .refreshable { await lineup.reload() }
         .onChange(of: program?.id) { _, current in
@@ -142,6 +92,55 @@ struct ProgramPage: View {
         }
     }
 
+    private func programDetails(_ program: Program?) -> some View {
+        Page(program?.kind.label ?? "Program", backAction: {
+            if program?.kind == .stage { roomPanel = .exit } else { nav.pop(.room(id)) }
+        }) {
+            if let program {
+                stage(program)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(program.title).font(.system(.title, design: .rounded).bold())
+                    if !program.caption.isEmpty { Text(program.caption).font(.body).lineSpacing(3) }
+                }
+                if let cues = program.replay, !cues.isEmpty { ReplayNotes(program: program, cues: cues) }
+                if let host = library.host(program.hostID, in: lineup.list) { HostRow(host: host) }
+                if program.kind == .stage {
+                    if let tags = program.tags, !tags.isEmpty { Text(tags.joined(separator: " · ")).hint() }
+                    if let goal = program.goal { Text("Room goal · \(goal) visits").hint() }
+                    RoomConsole(program: program, panel: $roomPanel)
+                    SectionName("Room seats")
+                    Text("Choose an open seat.").hint()
+                    seatGrid(program)
+                    RoomMusic(programID: id)
+                }
+                FlowChoices(spacing: 8) {
+                    GlyphButton(name: "heart", label: library.isLiked(id) ? "Unlike" : "Like", selected: library.isLiked(id)) {
+                        library.toggleLike(id)
+                    }
+                    Text("\(library.likeCount(for: id))").font(.subheadline.monospacedDigit())
+                    GlyphButton(name: "save", label: library.mine.saves.contains(id) ? "Remove from collection" : "Save to collection", selected: library.mine.saves.contains(id)) {
+                        library.edit { if !$0.saves.insert(id).inserted { $0.saves.remove(id) } }
+                    }
+                    if program.hostID != library.actorID {
+                        ActionLink("Report") { report = .program(id) }
+                        ActionLink("Block") { blocking = program.hostID }
+                    }
+                }
+                Button(library.mine.orders[id] == nil ? "Make a running order" : "Open running order") {
+                    if library.mine.orders[id] != nil || library.edit({ $0.orders[id] = .forRoom(program) }) { nav.push(.order(id)) }
+                }.buttonStyle(ConsoleButton())
+                ProgramStamps(id: id)
+                let notes = library.notes(for: id)
+                SectionName("Discussion · \(notes.count)")
+                ForEach(notes.suffix(2)) { note in Text(note.text).font(.subheadline).lineLimit(2) }
+                ActionLink(notes.isEmpty ? "Write the first note" : "Read or write a note") { notesOpen = true }
+            } else {
+                DirectoryState()
+                EmptyMessage(title: "Program unavailable", detail: "This program may be hidden or the lineup may have changed.")
+            }
+        }
+    }
+
     private var selectedSeat: Int? {
         if let booth = library.mine.booths.first(where: { $0.id == id }) { return booth.seat }
         return seat
@@ -159,54 +158,120 @@ struct ProgramPage: View {
         } else { seat = next }
     }
 
-    @ViewBuilder private func boothStage(_ program: Program) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(program.genre + "  ·  Room preview").font(.subheadline.weight(.semibold)).foregroundStyle(Ink.lilac)
-            Text(program.title).font(.system(.largeTitle, design: .rounded).bold())
-            Text(program.summary).font(.body).foregroundStyle(Ink.subtle)
-        }
-        VStack(spacing: 18) {
-            if let host = library.host(program.hostID, in: lineup.list) {
-                Button { nav.push(.host(host.id)) } label: {
-                    VStack(spacing: 5) {
-                        HostPortrait(host: host, size: 72)
-                            .overlay(alignment: .bottomTrailing) {
-                                Glyph(name: "mic", size: 15).padding(4).background(Ink.lilac, in: Circle())
-                            }
-                        Text(host.name).font(.headline)
-                        Text("Host").font(.caption.bold()).foregroundStyle(Ink.lilac)
-                    }
-                }.buttonStyle(PaperPress())
+    private func boothScene(_ program: Program) -> some View {
+        return VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                GlyphButton(name: "back", label: "Leave room") { nav.pop(.room(id)) }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(program.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                    Text(program.genre).font(.caption.weight(.medium)).foregroundStyle(Ink.lilac)
+                }
+                Spacer(minLength: 0)
+                GlyphButton(name: "save", label: library.mine.saves.contains(id) ? "Unsave room" : "Save room",
+                            selected: library.mine.saves.contains(id)) {
+                    library.edit { if !$0.saves.insert(id).inserted { $0.saves.remove(id) } }
+                }
+                if program.hostID != library.actorID {
+                    ActionLink("Safety") { safetyRoom = program; roomSafety = true }
+                }
+            }.padding(.vertical, 4).frame(maxWidth: 680).pageMargins()
+
+            GeometryReader { viewport in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Room topic").font(.caption.bold()).foregroundStyle(Ink.accent)
+                            Text(program.roomTopic)
+                                .font(.system(.largeTitle, design: .rounded).weight(.heavy))
+                                .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                        }.padding(.top, 19).shadow(color: .black.opacity(0.65), radius: 4)
+
+                        roomSeatLayout(program)
+                            .padding(.top, 16).padding(.bottom, 12)
+                        Spacer(minLength: 32)
+                        RoomChatPreview(program: program, loaded: library.isPrivateRoom(id) ? true : repliesLoaded) { roomPanel = .chat }
+                    }.padding(.bottom, 12).frame(maxWidth: 680).pageMargins()
+                        .frame(maxWidth: .infinity, minHeight: viewport.size.height)
+                }.scrollDismissesKeyboard(.interactively)
             }
-            Divider().overlay(Ink.rule)
-            seatGrid(program)
-        }.padding(18).frame(maxWidth: .infinity)
-            .background { StudioArt(name: "RoomPoster").overlay(Ink.ground.opacity(0.83)) }
-            .paperCard(radius: 22, edge: Ink.rule.opacity(0.6))
+
+            let dock = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))
+            dock {
+                RoomReplyComposer(program: program, focusRequest: replyFocusRequest)
+                HStack(spacing: 4) {
+                    if program.hostID != library.actorID {
+                        GlyphButton(name: "heart", label: "Give a stamp") { roomPanel = .gifts }
+                    }
+                    GlyphButton(name: "radio", label: "Room options") { roomPanel = .options }
+                }
+            }.padding(.vertical, 7).frame(maxWidth: 680).pageMargins()
+        }
+        .foregroundStyle(.white).tint(Ink.lilac)
+        .background { RoomPrintBackdrop().ignoresSafeArea(.container) }
+        .environment(\.colorScheme, .dark)
+        .toolbar(.hidden, for: .navigationBar)
     }
 
-    private func roomConversation(_ program: Program) -> some View {
-        let latest = library.roomMessages(program.id).last
-        return Button { roomPanel = .chat } label: {
-            HStack(spacing: 12) {
-                Glyph(name: "messages", size: 24)
-                    .frame(width: 42, height: 42).background(Ink.selected, in: Circle())
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Room chat").font(.headline)
-                    if let latest {
-                        let author = latest.author == library.actorID ? "You" : library.host(latest.author, in: lineup.list)?.name ?? "Listener"
-                        Text(author + " · " + latest.text).font(.subheadline).lineLimit(2).foregroundStyle(Ink.subtle)
-                    } else {
-                        Text("Write the first message").font(.subheadline).foregroundStyle(Ink.lilac)
+    private func roomSeatLayout(_ program: Program) -> some View {
+        let guests = program.roomSeats.filter { $0.occupant != program.hostID }
+        let minimumWidth: CGFloat = typeSize.isAccessibilitySize ? 106 : 68
+        let columns = [GridItem(.adaptive(minimum: minimumWidth), spacing: 10, alignment: .top)]
+        return VStack(spacing: 12) {
+            if let host = library.host(program.hostID, in: lineup.list) {
+                stageSeat(host, role: "Host", lead: true)
+            }
+            if !guests.isEmpty {
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(guests) { seat in
+                        if let occupant = seat.occupant {
+                            if let person = library.host(occupant, in: lineup.list) {
+                                stageSeat(person, role: "Seat \(seat.number)", lead: false)
+                            } else {
+                                unfilledSeat(seat.number, reserved: true)
+                            }
+                        } else {
+                            unfilledSeat(seat.number, reserved: false)
+                        }
                     }
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                Glyph(name: "back", size: 12).rotationEffect(.degrees(180))
-            }.padding(13).paperCard(radius: 16, edge: .clear)
-        }.multilineTextAlignment(.leading).buttonStyle(PaperPress()).accessibilityIdentifier("room.conversation")
+                }
+                .frame(maxWidth: CGFloat(min(guests.count, 4)) * (minimumWidth + 14))
+            }
+            Text(program.openSeatLabel).font(.caption.weight(.semibold))
+                .foregroundStyle(.white).padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Ink.mediaShade.opacity(0.62), in: Capsule())
+        }.frame(maxWidth: .infinity)
+    }
+
+    private func unfilledSeat(_ number: Int, reserved: Bool) -> some View {
+        Button { replyFocusRequest += 1 } label: {
+            VStack(spacing: 5) {
+                StudioArt(name: "OpenRoomSeat", fit: true)
+                    .frame(width: 32, height: 32).frame(width: 48, height: 48)
+                    .background(Ink.mediaShade.opacity(0.64), in: Circle())
+                    .overlay { Circle().strokeBorder(Ink.lilac.opacity(0.68), lineWidth: 1) }
+                Text("Seat \(number)").font(.caption.weight(.semibold))
+                Text(reserved ? "Reserved" : "Open").font(.caption2).foregroundStyle(.white.opacity(0.86))
+            }.frame(maxWidth: .infinity).contentShape(Rectangle())
+        }.buttonStyle(PaperPress()).disabled(reserved)
+            .accessibilityLabel("Seat \(number), " + (reserved ? "reserved" : "open"))
+            .accessibilityHint(reserved ? "" : "Write a reply to the room topic.")
+    }
+
+    private func stageSeat(_ person: HostCard, role: String, lead: Bool) -> some View {
+        Button { nav.push(.host(person.id)) } label: {
+            VStack(spacing: 5) {
+                HostPortrait(host: person, size: lead ? 78 : 54)
+                    .padding(3).overlay { Circle().strokeBorder(lead ? Ink.accent : .white.opacity(0.85), lineWidth: 2) }
+                Text(person.name).font(.subheadline.bold())
+                Text(role).font(.caption2.bold()).foregroundStyle(lead ? Ink.onAccent : .white)
+                    .padding(.horizontal, 9).padding(.vertical, 3)
+                    .background(lead ? Ink.accent : Ink.mediaShade.opacity(0.8), in: Capsule())
+            }.shadow(color: .black.opacity(0.5), radius: 3)
+        }.buttonStyle(PaperPress()).accessibilityLabel(person.name + ", " + role)
     }
 
     private func seatGrid(_ program: Program) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 120 : 80), spacing: 8)], spacing: 16) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 112 : 61), spacing: 8)], spacing: 16) {
             ForEach(seatNumbers(program), id: \.self) { number in
                 let credit = program.creditedSeats?.first { $0.number == number }
                 let guest = credit.flatMap { library.host($0.hostID, in: lineup.list) }
@@ -221,14 +286,17 @@ struct ProgramPage: View {
                         else if mine {
                             MediaArtwork(url: library.mine.card.avatar.flatMap { MediaCabinet.url($0) }, plate: "PortraitPlate")
                                 .frame(width: 48, height: 48).clipShape(Circle())
+                                .overlay { Circle().strokeBorder(Ink.accent, lineWidth: 2) }
+                                .transition(reduceMotion ? .identity : .scale(scale: 0.86).combined(with: .opacity))
                         } else {
-                            Glyph(name: credit == nil ? "plus" : "mic", size: 17)
+                            Glyph(name: credit == nil ? "mic" : "member", size: 22)
                                 .frame(width: 48, height: 48).background(Ink.ground.opacity(0.7), in: Circle())
                                 .overlay { Circle().strokeBorder(Ink.rule) }
                         }
-                        Text(name).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
-                            .foregroundStyle(mine ? Ink.accent : Ink.text)
+                        Text(credit == nil && !mine ? "Seat " + String(number) : name).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
+                            .foregroundStyle(mine ? Ink.link : Ink.text)
                     }.frame(maxWidth: .infinity).contentShape(Rectangle())
+                        .animation(reduceMotion ? nil : .spring(duration: 0.32, bounce: 0.18), value: mine)
                 }.buttonStyle(PaperPress()).disabled(credit != nil && guest == nil)
                     .accessibilityLabel("Seat \(number), " + name)
             }
@@ -252,7 +320,7 @@ struct ProgramPage: View {
                     }
                     ActionLink("Full screen") { screening = true }
                 }
-                if movie == nil { Text("Video placeholder · No recording attached.").hint() }
+                if movie == nil { Text("No video attached.").hint() }
                 if let fault = playback.fault { Text(fault).hint() }
             } else if program.kind == .photo {
                 ActionLink("View full image") { fullImage = true }
@@ -265,8 +333,9 @@ struct ProgramPage: View {
     }
 }
 
-private struct ProgramStamps: View {
+struct ProgramStamps: View {
     let id: String
+    var openShop: (() -> Void)? = nil
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var nav: DeskNavigation
     @State private var showStamps = false
@@ -278,7 +347,7 @@ private struct ProgramStamps: View {
             ForEach(RoomStamp.allCases) { item in
                 let count = library.mine.stamps[item.id, default: 0]
                 RowAction(title: item.name, detail: count > 0 ? "Press one · \(count) owned" : "Shop") {
-                    if count > 0 { library.stamp(item, program: id) } else { nav.push(.shop) }
+                    if count > 0 { library.stamp(item, program: id) } else if let openShop { openShop() } else { nav.push(.shop) }
                 }
             }
             if let used = library.mine.impressions[id], !used.isEmpty {
@@ -318,7 +387,7 @@ struct VideoPostDetail: View {
                     Button("Post options") { options = VideoOptions(post: post) }
                         .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
                 }
-            }.buttonStyle(PaperPress()).foregroundStyle(Ink.lilac).pageMargins()
+            }.buttonStyle(PaperPress()).foregroundStyle(Ink.link).pageMargins()
                 .background(Ink.ground).zIndex(1)
             GeometryReader { bounds in
                 ScrollView {
@@ -328,7 +397,10 @@ struct VideoPostDetail: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(post.title).font(.system(.largeTitle, design: .rounded).weight(.bold))
                                     .fixedSize(horizontal: false, vertical: true)
-                                if !post.summary.isEmpty { Text(post.summary).hint() }
+                                if !post.caption.isEmpty {
+                                    Text(post.caption).font(.body).lineSpacing(3).textSelection(.enabled)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                             if let host = library.host(post.hostID, in: lineup.list) { HostRow(host: host) }
                             ViewThatFits(in: .horizontal) {
@@ -339,8 +411,8 @@ struct VideoPostDetail: View {
                             let notes = library.notes(for: id)
                             Button { nav.push(.comments(id)) } label: {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text("Comments · " + notes.count.formatted()).font(.headline)
-                                    Text(notes.last?.text ?? "Write the first comment")
+                                    Text("Comments · " + library.commentCount(id).formatted()).font(.headline)
+                                    Text(notes.last?.text ?? (library.commentCount(id) > 0 ? "Read the discussion" : "Write the first comment"))
                                         .font(.subheadline).foregroundStyle(Ink.subtle).lineLimit(3)
                                 }.padding(14).frame(maxWidth: .infinity, alignment: .leading).paperCard()
                             }.buttonStyle(PaperPress())
@@ -367,6 +439,7 @@ struct VideoPostDetail: View {
                 }
             }.clipped().contentShape(Rectangle())
         }.foregroundStyle(Ink.text).background { Ink.ground.ignoresSafeArea() }
+            .task(id: id) { await library.refreshThreads([id], details: true) }
             .toolbar(.hidden, for: .navigationBar)
             .onDisappear { if !screening, let recording, playback.active == recording { playback.stop() } }
             .onChange(of: phase) { _, value in if value != .active { playback.pause() } }
@@ -425,75 +498,139 @@ struct VideoPostDetail: View {
 }
 
 enum ReportTarget: Identifiable {
-    case program(String), note(UUID), host(String), conversation(String)
-    var id: String {
-        switch self { case .program(let x): return "program-" + x
-        case .note(let x): return "note-" + x.uuidString; case .host(let x): return "host-" + x
-        case .conversation(let x): return "chat-" + x }
+    case publicComment(MarginNote), roomMessage(MarginNote)
+    case program(String), note(UUID), host(String), conversation(String), message(UUID), post(CommunityPost)
+
+    var subject: String {
+        switch self {
+        case .program(let value), .host(let value), .conversation(let value): return value
+        case .note(let value), .message(let value): return value.uuidString
+        case .publicComment(let note), .roomMessage(let note): return note.id.uuidString
+        case .post(let value): return value.folder
+        }
     }
+    var kind: String {
+        switch self {
+        case .publicComment: return "note"
+        case .roomMessage: return "room_message"
+        case .program: return "program"
+        case .host: return "host"
+        case .conversation: return "conversation"
+        case .note: return "note"
+        case .message: return "message"
+        case .post: return "post"
+        }
+    }
+    var id: String { kind + "-" + subject }
 }
 
 struct ReportPanel: View {
     let target: ReportTarget
     var backAction: (() -> Void)? = nil
-    @Environment(\.openURL) private var openURL
-    private let support = "Lusenbolwww28256@outlook.com"
+    var context: String = ""
     @EnvironmentObject private var library: StudioLibrary
+    @EnvironmentObject private var lineup: LineupDesk
     @Environment(\.dismiss) private var dismiss
-    @State private var reason = "Harassment"
-    @State private var filed = false
+    @State private var category = ""
+    @State private var detail = ""
+    @State private var receipt: UUID?
+    @State private var sending = false
     @State private var issue: String?
-    var body: some View {
-        Page(filed ? "Report saved" : "Report", backAction: filed ? nil : backAction) {
-            if filed {
-                Text("Report saved for this account.").font(.headline)
-                contactSupport
-                Button("Done") { dismiss() }.buttonStyle(ConsoleButton())
-            } else {
-                Text("Choose the reason for this report.").hint()
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 123), spacing: 8)], spacing: 8) {
-                    ForEach(["Harassment", "Hate", "Sexual content", "Spam or scam", "Privacy", "Unsafe content", "Copyright", "Other"], id: \.self) { option in
-                        Button { reason = option } label: {
-                            Text(option).font(.subheadline.bold()).padding(.horizontal, 8).padding(.vertical, 6)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .foregroundStyle(reason == option ? Ink.onAccent : Ink.text)
-                                .paperCard(fill: reason == option ? Ink.lilac : Ink.panel, radius: 12)
-                        }.buttonStyle(PaperPress()).accessibilityAddTraits(reason == option ? .isSelected : [])
-                    }
-                }
-                Button("Save report locally") {
-                    let ok: Bool
-                    switch target {
-                    case .program(let id): ok = library.report(program: id, reason: reason)
-                    case .note(let id): ok = library.report(note: id, reason: reason)
-                    case .host(let id): ok = library.report(host: id, reason: reason)
-                    case .conversation(let id): ok = library.report(conversation: id, reason: reason)
-                    }
-                    filed = ok
-                    if !ok { issue = "The report could not be saved on this device. Try again." }
-                }.buttonStyle(ConsoleButton())
-                contactSupport
-            }
-            if let issue { Text(issue).hint().textSelection(.enabled) }
-        }.presentationDetents([.medium, .large])
+
+    private var evidence: String {
+        if !context.isEmpty { return context }
+        switch target {
+        case .post(let post): return post.display_name + " · " + post.caption
+        case .program(let id):
+            let p = library.programs(in: lineup.list).first { $0.id == id }
+            return [p?.title, p?.summary].compactMap { $0 }.joined(separator: " · ")
+        case .host(let id):
+            let host = library.host(id, in: lineup.list)
+            return [host?.name, host?.bio].compactMap { $0 }.joined(separator: " · ")
+        case .conversation(let peer): return library.host(peer, in: lineup.list)?.name ?? ""
+        case .roomMessage(let note):
+            return "Author: " + note.author + "\nRoom: " + note.program + "\n" + note.text
+        case .publicComment(let note):
+            return "Author: " + note.author + "\nPost: " + note.program + "\n" + note.text
+        case .note(let id):
+            let note = library.archive.notes.first { $0.id == id } ?? library.archive.airMessages?.first { $0.id == id }
+            return note.map { "Author: " + $0.author + "\nRoom or post: " + $0.program + "\n" + $0.text } ?? ""
+        case .message(let id):
+            guard let letter = library.archive.letters.first(where: { $0.id == id && $0.to == library.actorID }) else { return "" }
+            return "Sender: " + letter.from + "\n" + letter.body + (letter.attachment == nil ? "" : "\nIncludes a media attachment (file not sent).")
+        }
     }
 
-    private var contactSupport: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("For a review by support, email the item reference and your reason. You can edit the message before sending.").hint()
-            ActionLink("Email support") {
-                var message = URLComponents()
-                message.scheme = "mailto"
-                message.path = support
-                message.queryItems = [
-                    URLQueryItem(name: "subject", value: "Content report"),
-                    URLQueryItem(name: "body", value: "Item: " + target.id + "\nReason: " + reason)
-                ]
-                guard let url = message.url else { return }
-                openURL(url) { opened in
-                    if !opened { issue = "Email \(support) with reference \(target.id) and reason: \(reason)." }
+    var body: some View {
+        Page(receipt == nil ? "Report" : "Report received", backAction: receipt == nil ? backAction : nil) {
+            if let receipt {
+                Text("Your report is in the moderation queue.").font(.headline)
+                Text("Reference: " + receipt.uuidString).hint().textSelection(.enabled)
+                Text("Check progress in Settings → Safety and reports.").hint()
+                Button("Done") { dismiss() }.buttonStyle(ConsoleButton())
+            } else {
+                Text("Why are you reporting this?").font(.system(.title2, design: .rounded).bold())
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 124), spacing: 8)], spacing: 8) {
+                    ForEach(["Harassment", "Hate", "Sexual content", "Child safety", "Threats or violence", "Spam or scam", "Privacy", "Copyright", "Other"], id: \.self) { option in
+                        Button { category = option } label: {
+                            Text(option).font(.subheadline.bold()).padding(7)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .foregroundStyle(category == option ? Ink.onAccent : Ink.text)
+                                .paperCard(fill: category == option ? Ink.lilac : Ink.panel, radius: 12)
+                        }.buttonStyle(PaperPress()).accessibilityAddTraits(category == option ? .isSelected : [])
+                    }
                 }
+                TextField("Add details (optional)", text: $detail, axis: .vertical).lineLimit(2...5).entryStyle()
+                    .onChange(of: detail) { _, value in if value.count > 500 { detail = String(value.prefix(500)) } }
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("Included in your report").font(.headline)
+                    Text("The moderation team receives the account and item references, your reason and any details you add.").hint()
+                    if !evidence.isEmpty {
+                        Divider().overlay(Ink.rule)
+                        Text(String(evidence.prefix(1000))).font(.subheadline).textSelection(.enabled)
+                    }
+                }.padding(15).frame(maxWidth: .infinity, alignment: .leading).paperCard(radius: 16)
+                if let issue { Text(issue).hint() }
+                Button(sending ? "Sending…" : "Submit report") { submit() }.buttonStyle(ConsoleButton()).disabled(category.isEmpty)
             }
+            SafetyContact()
+        }.disabled(sending).interactiveDismissDisabled(sending).presentationDetents([.large])
+    }
+
+    private func submit() {
+        guard !sending, !category.isEmpty, let account = library.actorID else { return }
+        sending = true; issue = nil
+        let kind: String
+        if case .note(let id) = target, library.archive.airMessages?.contains(where: { $0.id == id }) == true { kind = "room_message" }
+        else { kind = target.kind }
+        let excerpt = String(evidence.prefix(1000))
+        Task { @MainActor in
+            defer { sending = false }
+            do {
+                let ticket = try await CommunityPublishing.submitReport(account: account, kind: kind, subject: target.subject,
+                    category: category, detail: detail.trimmed, excerpt: excerpt)
+                guard account == library.actorID else { return }
+                switch target {
+                case .program(let id): library.report(program: id, reason: category)
+                case .roomMessage(let note), .publicComment(let note): library.report(note: note.id, reason: category)
+                case .post(let post): library.report(program: post.folder, reason: category)
+                case .note(let id), .message(let id): library.report(note: id, reason: category)
+                case .host(let id): library.report(host: id, reason: category)
+                case .conversation(let id): library.report(conversation: id, reason: category)
+                }
+                receipt = ticket
+            } catch { issue = error.localizedDescription }
+        }
+    }
+}
+
+struct SafetyContact: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("Safety support").font(.headline)
+            Link("Lusenbolwww28256@outlook.com", destination: URL(string: "mailto:Lusenbolwww28256@outlook.com")!)
+                .font(.subheadline).foregroundStyle(Ink.link).frame(minHeight: 44)
+                .textSelection(.enabled)
         }
     }
 }

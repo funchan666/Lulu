@@ -9,7 +9,7 @@ struct PrivacyDesk: View {
         Page("Privacy controls") {
             preference("Hide balance", key: "hideBalance")
             preference("Conceal email in account security", key: "concealEmail", fallback: true)
-            ActionLink("Photo and device permissions") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+            ActionLink("Manage permissions") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
             RowAction(title: "Profile and search visibility") { nav.push(.editProfile) }
             RowAction(title: "Blocked people", detail: "\(library.mine.blocks.count)") { nav.push(.blocked) }
         }
@@ -59,9 +59,12 @@ struct AccountSwitcher: View {
     @EnvironmentObject private var library: StudioLibrary
     @State private var proposed: String?
     var body: some View {
-        Page("Accounts on this device") {
+        Page("Saved accounts") {
             ForEach(access.knownAccounts, id: \.id) { identity in
-                let name = library.archive.members[identity.key]?.card.name ?? identity.suggestedName
+                let builtIn = RehearsalAccounts.bundled.flatMap { pair in
+                    [pair.host, pair.producer].first { $0.id == identity.id }
+                }
+                let name = library.archive.members[identity.key]?.card.name ?? builtIn?.suggestedName ?? identity.suggestedName
                 if identity.id == access.member?.id { Text(name + " · Current").font(.headline) }
                 else { RowAction(title: name, detail: "Email sign-in") { proposed = identity.email } }
             }
@@ -88,7 +91,7 @@ struct StudioStorage: View {
     var body: some View {
         Page("Storage") {
             Text("This account’s saved media · " + size(media))
-            Text("Reusable rehearsal audio · " + size(cache))
+            Text("Cached backing tracks · " + size(cache))
             Text("Clearing the audio cache keeps your recordings, messages, wallet and drafts.").hint()
             Button(confirm ? "Confirm clear cache" : "Clear audio cache") {
                 if confirm {

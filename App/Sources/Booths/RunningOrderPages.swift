@@ -6,9 +6,9 @@ struct SavedOrders: View {
     var body: some View {
         let all = library.mine.orders.values.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
         Page("Running orders") {
-            if all.isEmpty { EmptyMessage(title: "No running orders yet", detail: "Open a program and make a running order for your first rehearsal.") }
+            if all.isEmpty { EmptyMessage(title: "No running orders yet", detail: "Open a room to put your cues in order.") }
             ForEach(all) { order in
-                RowAction(title: order.title, detail: order.started == nil ? "\(order.cues.count) cues" : "In rehearsal") { nav.push(.order(order.id)) }
+                RowAction(title: order.title, detail: order.started == nil ? "\(order.cues.count) cues" : "In progress") { nav.push(.order(order.id)) }
             }
         }
     }
@@ -46,7 +46,7 @@ struct RundownPage: View {
                         if stopPrompt { revise { $0.position = 0; $0.started = nil; $0.cueStarted = nil }; stopPrompt = false }
                         else { stopPrompt = true }
                     }
-                    if stopPrompt { ActionLink("Continue rehearsal") { stopPrompt = false } }
+                    if stopPrompt { ActionLink("Continue take") { stopPrompt = false } }
                 } else {
                     SectionName("Cues · \(order.cues.reduce(0) { $0 + $1.seconds }) s")
                     ForEach(Array(order.cues.enumerated()), id: \.element.id) { index, cue in
@@ -61,7 +61,7 @@ struct RundownPage: View {
                         Divider().overlay(Ink.rule)
                     }
                     ActionLink("Add cue") { editor = .init(label: "", seconds: 30) }
-                    Button("Start rehearsal") {
+                    Button("Start take") {
                         revise { guard !$0.cues.isEmpty, $0.started == nil else { return }; $0.started = Date(); $0.cueStarted = $0.started; $0.position = 0 }
                         stopPrompt = false
                     }.buttonStyle(ConsoleButton()).disabled(order.cues.isEmpty)

@@ -6,6 +6,7 @@ import SwiftUI
     @StateObject private var playback = PlaybackDesk()
     @StateObject private var library: StudioLibrary
     @StateObject private var coins: CoinCounter
+    @State private var showingLaunch = true
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -21,7 +22,7 @@ import SwiftUI
             Color.clear
                 .overlay {
                     Group {
-                        if access.restoring {
+                        if showingLaunch || access.restoring {
                             StudioLaunch()
                         } else if let id = access.member {
                             if library.actorID == id.key, library.storageIssue == nil {
@@ -42,19 +43,38 @@ import SwiftUI
                 .statusBarHidden(true)
             .environmentObject(access).environmentObject(lineup).environmentObject(playback)
             .environmentObject(library).environmentObject(coins)
-            .preferredColorScheme(.dark)
-            .foregroundStyle(Ink.text).tint(Ink.accent)
+            .preferredColorScheme(access.member == nil || showingLaunch ? .dark : .light)
+            .foregroundStyle(Ink.text).tint(Ink.link)
             .task {
+                let firstPass = ContinuousClock.now.advanced(by: .milliseconds(650))
                 await access.restore()
                 access.resumeDeletion(in: library)
                 library.open(access.member, rehearsal: access.activeRehearsal)
                 coins.listen()
+                if showingLaunch {
+                    do { try await Task.sleep(until: firstPass, clock: .continuous) } catch { return }
+                    showingLaunch = false
+                }
                 if access.member == nil, library.storageIssue == nil { await StudioReminder.reconcile(library) }
             }
             .onChange(of: access.member?.id) { _, _ in
                 playback.stop()
                 library.notice = nil
                 library.open(access.member, rehearsal: access.activeRehearsal)
+            }
+            .task(id: phase) {
+                guard phase == .active else { return }
+                while !Task.isCancelled {
+                    await library.refreshMasks()
+                    do { try await Task.sleep(for: .seconds(120)) } catch { return }
+                }
+            }
+            .task(id: [library.actorID ?? "", phase == .active ? "active" : "idle"] + lineup.list.programs.map(\.id)) {
+                guard phase == .active, library.actorID != nil else { return }
+                while !Task.isCancelled {
+                    await library.refreshThreads(lineup.list.programs.map(\.id), details: false)
+                    do { try await Task.sleep(for: .seconds(75)) } catch { return }
+                }
             }
             .task(id: library.actorID) {
                 guard !access.restoring, library.storageIssue == nil else { return }

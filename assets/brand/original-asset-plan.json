@@ -21,15 +21,17 @@
     {
       "id": "AppIcon",
       "role": "identity",
-      "screen": "home screen",
-      "source_file": "assets/brand/Sleeve-plates.png",
+      "screen": "Home screen and startup",
+      "source_file": "277.png",
       "runtime_asset": "App/Resources/Artwork.xcassets/AppIcon.appiconset/AppIcon.png",
-      "purpose": "Xcode project",
+      "purpose": "Application icon and source for the bundled LuluLaunchIcon",
       "interactive": false,
       "action_route": "",
-      "generated_with": "imagegen/gpt-image-2",
+      "generated_with": "user-supplied artwork",
       "referenced_by": [
-        "Lulu.xcodeproj/project.pbxproj"
+        "Lulu.xcodeproj/project.pbxproj",
+        "App/Resources/StudioLaunch.storyboard",
+        "App/Sources/Access/AccessCover.swift"
       ]
     },
     {
@@ -86,20 +88,6 @@
       "generated_with": "imagegen/gpt-image-2",
       "referenced_by": [
         "App/Sources/Application/RadioShell.swift"
-      ]
-    },
-    {
-      "id": "Dial-mic",
-      "role": "control",
-      "screen": "Chat",
-      "source_file": "assets/navigation/Dial-marks.png",
-      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-mic.imageset/mark.png",
-      "purpose": "Voice call",
-      "interactive": true,
-      "action_route": "Voice call",
-      "generated_with": "imagegen/gpt-image-2",
-      "referenced_by": [
-        "App/Sources/Correspondence/Letters.swift"
       ]
     },
     {
@@ -217,7 +205,7 @@
     {
       "id": "PortraitPlate",
       "role": "placeholder",
-      "screen": "host, member and camera waiting room",
+      "screen": "host and member profiles",
       "source_file": "assets/brand/Sleeve-plates.png",
       "runtime_asset": "App/Resources/Artwork.xcassets/PortraitPlate.imageset/PortraitPlate.jpg",
       "purpose": "portrait slot",

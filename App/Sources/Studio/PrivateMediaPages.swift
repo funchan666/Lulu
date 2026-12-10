@@ -26,42 +26,87 @@ struct PrivateMedia: View {
 struct NewSleevePost: View {
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var nav: DeskNavigation
+    @EnvironmentObject private var playback: PlaybackDesk
     @State private var caption = ""
     @State private var pick: PickedMedia?
     @State private var busy = false
+    @State private var savingPrivately = false
     @State private var problem: String?
     @State private var openedBy: String?
     @State private var writer: Task<Void, Never>?
     var body: some View {
         Page("New post") {
             if let pick {
-                MediaArtwork(url: pick.poster ?? pick.file, plate: "Sleeve-tape", fit: true).frame(height: 190)
-                ShareLink(item: pick.file, message: Text(caption)) {
-                    Text("Share media").font(.subheadline.bold()).foregroundStyle(Ink.accent).frame(minHeight: 44)
-                }.buttonStyle(.plain)
-                ActionLink("Remove attachment") { self.pick = nil }.disabled(busy)
+                VStack(alignment: .leading, spacing: 8) {
+                    ZStack {
+                        MediaArtwork(url: pick.poster ?? pick.file, plate: "Sleeve-tape", fit: true)
+                        if pick.kind == .movie && playback.active == pick.file { FilmScreen(player: playback.player) }
+                    }.frame(height: 200).clipped()
+                    HStack {
+                        if pick.kind == .movie {
+                            ActionLink(playback.active == pick.file && playback.playing ? "Pause" : "Preview video") { playback.toggle(pick.file) }
+                        }
+                        Spacer()
+                        ActionLink("Remove attachment") { self.pick = nil }
+                    }.padding(.horizontal, 12)
+                }.paperCard(radius: 14).disabled(busy)
             }
-            MediaPickerActions(movies: true) { pick = $0 }.disabled(busy)
-            if pick == nil { ActionLink("Create a listed video on this device") { nav.push(.videoStage) } }
-            TextField("Write a caption", text: $caption, axis: .vertical).lineLimit(2...6).entryStyle().disabled(busy)
-            Text("Saved posts go into your private review outbox on this device.").hint()
+            MediaPickerActions(movies: true, postComposer: true) { pick = $0; problem = nil }.disabled(busy)
+            HStack(alignment: .firstTextBaseline) {
+                SectionName("Post caption")
+                Spacer()
+                Text(caption.count.formatted() + "/1200").font(.caption.monospacedDigit()).foregroundStyle(Ink.subtle)
+            }
+            TextField("What’s the story behind this photo or clip?", text: $caption, axis: .vertical)
+                .lineLimit(2...6).entryStyle().accessibilityLabel("Post caption").disabled(busy)
+                .onChange(of: caption) { _, value in if value.count > 1200 { caption = String(value.prefix(1200)) } }
+            Text("Include a caption to publish. Your media, caption and display name are reviewed together. Up to 50 MB per post.").hint()
             if let problem { Text(problem).hint() }
-            Button(busy ? "Saving…" : "Save to outbox") {
-                guard !busy, let pick, !caption.trimmed.isEmpty else { problem = "Choose a photo or clip and add a caption."; return }
-                busy = true
-                let text = String(caption.trimmed.prefix(1200))
-                writer = Task {
-                    let ok = await library.attach(pick) { media in
-                        library.edit { $0.posts.insert(SleevePost(caption: text, media: media), at: 0); $0.drafts["post.caption"] = nil }
-                    }
-                    busy = false
-                    if ok { caption = ""; self.pick = nil; nav.replaceTop(with: .outbox) }
-                    else { problem = library.notice ?? "The post could not be saved." }
+            Button(busy && !savingPrivately ? "Submitting…" : "Submit for review") {
+                guard !busy, let pick, let owner = library.actorID, owner == openedBy else { return }
+                guard library.mayShare(caption) else { return }
+                let name = library.mine.card.name.trimmed
+                if playback.active == pick.file { playback.stop() }
+                busy = true; problem = nil
+                writer = Task { @MainActor in
+                    defer { busy = false }
+                    do {
+                        try await CommunityPublishing.publish(pick, name: name.isEmpty ? "Creator" : name, caption: caption.trimmed, account: owner)
+                        guard !Task.isCancelled, library.actorID == owner else { return }
+                        caption = ""; self.pick = nil
+                        library.edit { $0.drafts["post.caption"] = nil }
+                        library.notice = "Post submitted for review. Find its status in your outbox."
+                        nav.paths[nav.tab] = []; nav.paths[.feed] = []; nav.tab = .feed
+                    } catch { if !Task.isCancelled { problem = error.localizedDescription } }
                 }
-            }.buttonStyle(ConsoleButton()).disabled(busy)
+            }.buttonStyle(ConsoleButton()).disabled(busy || pick == nil || caption.trimmed.isEmpty)
+            ActionLink(savingPrivately ? "Saving…" : "Save privately") {
+                guard !busy, let pick, let owner = openedBy, owner == library.actorID else { return }
+                busy = true; savingPrivately = true; problem = nil
+                let text = caption.trimmed
+                writer = Task { @MainActor in
+                    defer { busy = false; savingPrivately = false }
+                    let saved = await library.attach(pick) { media in
+                        library.edit {
+                            $0.posts.insert(SleevePost(caption: text, media: media), at: 0)
+                            $0.drafts["post.caption"] = nil
+                        }
+                    }
+                    guard !Task.isCancelled, owner == library.actorID else { return }
+                    if saved {
+                        caption = ""
+                        self.pick = nil
+                        library.notice = "Saved to your private outbox."
+                        if nav.paths[nav.tab]?.dropLast().last == .outbox { nav.pop(.publish) }
+                        else { nav.replaceTop(with: .outbox) }
+                    } else { problem = "Could not save your post. Your selection is still here." }
+                }
+            }.disabled(busy || pick == nil)
         }
         .onAppear { if openedBy != library.actorID { openedBy = library.actorID; caption = library.mine.drafts["post.caption"] ?? "" } }
+        .onChange(of: pick?.file) { old, _ in if let old, playback.active == old { playback.stop() } }
         .onDisappear {
+            if let pick, playback.active == pick.file { playback.stop() }
             writer?.cancel()
             guard openedBy != nil, openedBy == library.actorID else { return }
             let draft = caption.trimmed.isEmpty ? nil : String(caption.prefix(1200))
@@ -74,16 +119,17 @@ struct OutboxPage: View {
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var nav: DeskNavigation
     var body: some View {
-        Page("Studio outbox") {
+        Page("My posts") {
             GlyphButton(name: "plus", label: "New post") { nav.push(.publish) }
         } content: {
-            if library.mine.posts.isEmpty { EmptyMessage(title: "No saved posts", detail: "Add a photo or record a clip to create your first private post.") }
+            CommunityPosts(own: true)
+            if !library.mine.posts.isEmpty { SectionName("Private outbox") }
             ForEach(library.mine.posts) { post in
                 Button { nav.push(.post(post.id)) } label: {
                     HStack(spacing: 13) {
                         MediaArtwork(url: MediaCabinet.url(post.media, poster: post.media.kind == .movie), plate: "Sleeve-tape", missing: true)
                             .frame(width: 58, height: 65).clipShape(RoundedRectangle(cornerRadius: 6))
-                        VStack(alignment: .leading, spacing: 4) { Text(post.caption).lineLimit(2); Text("Private post").hint() }
+                        VStack(alignment: .leading, spacing: 4) { Text(post.caption.isEmpty ? (post.media.kind == .movie ? "Video" : "Photo") : post.caption).lineLimit(2); Text("Private post").hint() }
                         Spacer()
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
@@ -100,6 +146,10 @@ struct PrivatePostPage: View {
     @State private var editing = false
     @State private var change = ""
     @State private var confirm = false
+    @State private var confirmingCopy = false
+    @State private var sendingCopy = false
+    @State private var copyError: String?
+    @State private var copyTask: Task<Void, Never>?
     var body: some View {
         Page("Your post") {
             if let post = library.mine.posts.first(where: { $0.id == id }) {
@@ -107,31 +157,62 @@ struct PrivatePostPage: View {
                 Text("Saved in your private outbox").hint()
                 if let file = MediaCabinet.url(post.media) {
                     ShareLink(item: file, message: Text(post.caption)) {
-                        Text("Share media").font(.subheadline.bold()).foregroundStyle(Ink.accent).frame(minHeight: 44)
+                        Text("Share media").font(.subheadline.bold()).foregroundStyle(Ink.link).frame(minHeight: 44)
                     }.buttonStyle(.plain)
+                }
+                if post.submittedCopy == true {
+                    Text("A copy was submitted. Check its status in My posts.").hint()
+                } else if confirmingCopy {
+                    Text("Send this media, caption and your display name for review? An approved copy will appear in the community feed.").hint()
+                    FlowChoices {
+                        Button(sendingCopy ? "Submitting…" : "Submit copy for review") {
+                            guard !sendingCopy, let owner = library.actorID, library.mayShare(post.caption) else { return }
+                            sendingCopy = true
+                            copyError = nil
+                            let name = library.mine.card.name
+                            copyTask = Task { @MainActor in
+                                defer { sendingCopy = false }
+                                do {
+                                    try await CommunityPublishing.submitCopy(of: post, name: name, account: owner)
+                                    guard library.actorID == owner else { return }
+                                    if library.edit({ book in
+                                        guard let index = book.posts.firstIndex(where: { $0.id == post.id }) else { return }
+                                        book.posts[index].submittedCopy = true
+                                    }) { confirmingCopy = false }
+                                } catch { if !Task.isCancelled, library.actorID == owner { copyError = error.localizedDescription } }
+                            }
+                        }.buttonStyle(ConsoleButton())
+                        ActionLink("Keep private") { confirmingCopy = false; copyError = nil }
+                    }.disabled(sendingCopy)
+                    if let copyError { Text(copyError).hint() }
+                } else if !editing {
+                    ActionLink(post.caption.trimmed.isEmpty ? "Add a caption to publish" : "Publish a copy") {
+                        if post.caption.trimmed.isEmpty { change = post.caption; editing = true }
+                        else { confirmingCopy = true; confirm = false }
+                    }
                 }
                 if editing {
                     TextField("Caption", text: $change, axis: .vertical).entryStyle()
                     ActionLink("Save caption") {
-                        guard !change.trimmed.isEmpty else { return }
                         if library.edit({ book in
                             guard let i = book.posts.firstIndex(where: { $0.id == id }) else { return }
                             book.posts[i].caption = String(change.trimmed.prefix(1200))
                         }) { editing = false }
-                    }.disabled(change.trimmed.isEmpty)
+                    }.disabled(change.trimmed == post.caption)
                     ActionLink("Cancel edit") { editing = false }
                 } else {
                     Text(post.caption)
-                    ActionLink("Edit caption") { change = post.caption; editing = true }
+                    ActionLink("Edit caption") { change = post.caption; editing = true; confirmingCopy = false }.disabled(sendingCopy)
                 }
                 ActionLink(confirm ? "Confirm deletion" : "Delete post") {
                     if confirm {
                         if library.edit({ $0.posts.removeAll { $0.id == id } }) { MediaCabinet.discard(post.media); dismiss() }
                     } else { confirm = true }
                 }
+                .disabled(sendingCopy)
                 if confirm { ActionLink("Keep post") { confirm = false } }
             } else { EmptyMessage(title: "Post unavailable", detail: "Return to your outbox to choose another post.") }
-        }
+        }.onDisappear { copyTask?.cancel() }
     }
 }
 

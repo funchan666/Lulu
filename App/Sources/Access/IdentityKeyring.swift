@@ -17,7 +17,7 @@ enum ProtectedRecord {
         var result: CFTypeRef?
         let code = SecItemCopyMatching(q as CFDictionary, &result)
         if code == errSecItemNotFound { return nil }
-        guard code == errSecSuccess, let data = result as? Data else { throw StudioIssue("Unlock your device to open your account.") }
+        guard code == errSecSuccess, let data = result as? Data else { throw StudioIssue("Unlock your phone to open your account.") }
         return data
     }
 
@@ -28,7 +28,7 @@ enum ProtectedRecord {
         if code == errSecItemNotFound {
             code = SecItemAdd(q.merging(attrs) { _, value in value } as CFDictionary, nil)
         }
-        guard code == errSecSuccess else { throw StudioIssue("Your account could not be saved. Unlock your device and try again.") }
+        guard code == errSecSuccess else { throw StudioIssue("Your account could not be saved. Unlock your phone and try again.") }
     }
 }
 
@@ -149,7 +149,7 @@ private enum PasswordProof {
         working = true
         defer { working = false }
         do {
-            guard readable else { throw StudioIssue("Your saved accounts are locked. Unlock this device and reopen the app.") }
+            guard readable else { throw StudioIssue("Your saved accounts are locked. Unlock your phone and reopen the app.") }
             let email = rawEmail.trimmed.lowercased()
             guard email.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil,
                   email.utf8.count <= 254, (8...128).contains(password.count)
@@ -159,14 +159,14 @@ private enum PasswordProof {
             if existing == nil && !matchingAccounts.isEmpty {
                 throw StudioIssue("This account doesn't support email sign-in.")
             }
-            if registering && existing != nil { throw StudioIssue("This email is already registered on this device. Choose Sign in.") }
+            if registering && existing != nil { throw StudioIssue("This email is already registered. Choose Sign in.") }
             let salt = try existing?.salt ?? PasswordProof.salt()
             let proof = try await Task.detached(priority: .userInitiated) {
                 try PasswordProof.derive(password, salt: salt)
             }.value
             let identity: MemberIdentity
             if let existing {
-                guard existing.verifier == proof else { throw StudioIssue("That password doesn’t match this local account.") }
+                guard existing.verifier == proof else { throw StudioIssue("That password doesn’t match. Try again.") }
                 identity = existing
             } else {
                 identity = MemberIdentity(id: UUID(), email: email,
@@ -187,6 +187,7 @@ private enum PasswordProof {
     }
 
     func signOut() {
+        guard !working else { return }
         do {
             var next = index
             next.active = nil
@@ -196,12 +197,16 @@ private enum PasswordProof {
     }
 
     func delete(_ id: UUID, from library: StudioLibrary) {
-        guard member?.id == id else { return }
-        do {
-            // Keep the deletion intent until both protected stores have committed.
-            try ProtectedRecord.save(Data(id.uuidString.utf8), as: "deleting-member")
-            try finishDeletion(id, library: library)
-        } catch { issue = error.localizedDescription }
+        guard member?.id == id, !working else { return }
+        working = true
+        Task { @MainActor in
+            defer { working = false }
+            do {
+                try await CommunityPublishing.close(id.uuidString)
+                try ProtectedRecord.save(Data(id.uuidString.utf8), as: "deleting-member")
+                try finishDeletion(id, library: library)
+            } catch { library.notice = "Account deletion is incomplete. " + error.localizedDescription }
+        }
     }
 
     func resumeDeletion(in library: StudioLibrary) {

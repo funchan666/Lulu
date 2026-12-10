@@ -104,7 +104,7 @@
       "primary_flow_types": [
         "DeskNavigation",
         "RundownPage",
-        "WaitingCall"
+        "ConversationPage"
       ],
       "theme_mapping": "每个房间使用节目 ID 连接串场单、印章、讨论和收藏。",
       "bundle_id": "com.funchan666.lulu",
@@ -151,7 +151,7 @@
   ],
   "backend": "supabase-storage",
   "login_mode": "email-login-or-register",
-  "call_mode": "waiting-only",
+  "call_mode": "none",
   "automatic_followers": false,
   "iap_price_policy": {
     "currency": "USD",

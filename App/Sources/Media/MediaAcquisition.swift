@@ -13,7 +13,7 @@ enum CaptureGate {
     }
 }
 
-private enum AcquisitionRoute { case library, camera, movie }
+private enum AcquisitionRoute { case library, photos, videos, camera, movie }
 
 private struct SourceRequest: Identifiable {
     let id = UUID()
@@ -23,6 +23,8 @@ private struct SourceRequest: Identifiable {
 
 struct MediaPickerActions: View {
     var movies = false
+    var postComposer = false
+    var profilePhoto = false
     let receive: (PickedMedia) -> Void
     @EnvironmentObject private var library: StudioLibrary
     @Environment(\.openURL) private var openURL
@@ -34,10 +36,22 @@ struct MediaPickerActions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            FlowChoices {
-                ActionLink("Photo library") { openLibrary() }
-                ActionLink("Take photo") { openCamera(movie: false) }
-                if movies { ActionLink("Record clip") { openCamera(movie: true) } }
+            if postComposer {
+                VStack(alignment: .leading, spacing: 12) {
+                    sourceGroup("From your library", photo: "Choose photo", video: "Choose video", camera: false)
+                    sourceGroup("Use the camera", photo: "Take photo", video: "Record video", camera: true)
+                }
+            } else if profilePhoto {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 144), spacing: 8)], spacing: 8) {
+                    sourceButton("Choose photo", glyph: "plus") { openLibrary(.photos) }
+                    sourceButton("Take photo", glyph: "member") { openCamera(movie: false) }
+                }
+            } else {
+                FlowChoices {
+                    ActionLink("Photo library") { openLibrary(.library) }
+                    ActionLink("Take photo") { openCamera(movie: false) }
+                    if movies { ActionLink("Record clip") { openCamera(movie: true) } }
+                }
             }
             if busy { Text("Preparing media…").hint() }
             if let message { Text(message).hint() }
@@ -45,27 +59,52 @@ struct MediaPickerActions: View {
         }
         .disabled(busy)
         .sheet(item: $route) { selected in
-            if selected.route == .library {
-                PhotoSource(movies: movies, picked: { accept($0, request: selected) }, cancel: { cancel(selected) })
+            if [.photos, .videos, .library].contains(selected.route) {
+                PhotoSource(filter: selected.route == .videos ? .videos : (selected.route == .library && movies ? .any(of: [.images, .videos]) : .images), allowsMovie: selected.route == .videos || (selected.route == .library && movies), picked: { accept($0, request: selected) }, cancel: { cancel(selected) })
             } else {
-                CameraSource(movie: selected.route == .movie, picked: { accept($0, request: selected) }, cancel: { cancel(selected) })
+                CameraSource(movie: selected.route == .movie, preferFrontCamera: profilePhoto, picked: { accept($0, request: selected) }, cancel: { cancel(selected) })
             }
         }
         .onDisappear { permission?.cancel() }
     }
 
-    private func openLibrary() {
+    private func sourceGroup(_ title: String, photo: String, video: String, camera: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.subtle)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 8)], spacing: 8) {
+                sourceButton(photo, glyph: "plus") { if camera { openCamera(movie: false) } else { openLibrary(.photos) } }
+                sourceButton(video, glyph: "feed") { if camera { openCamera(movie: true) } else { openLibrary(.videos) } }
+            }
+        }
+    }
+
+    private func sourceButton(_ title: String, glyph: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Glyph(name: glyph, size: 20)
+                Text(title).font(.subheadline.bold()).multilineTextAlignment(.leading)
+            }.padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                .paperCard(radius: 12)
+        }.buttonStyle(PaperPress())
+    }
+
+    private func openLibrary(_ source: AcquisitionRoute) {
         guard let owner = library.actorID else { return }
         message = nil
         needsSettings = false
-        route = SourceRequest(route: .library, owner: owner)
+        route = SourceRequest(route: source, owner: owner)
     }
 
     private func openCamera(movie: Bool) {
         guard !busy, let key = library.actorID else { return }
         message = nil
         needsSettings = false
-        guard UIImagePickerController.isSourceTypeAvailable(.camera) else { message = "Camera unavailable. Choose Photo library."; return }
+        let mediaType = movie ? UTType.movie.identifier : UTType.image.identifier
+        guard UIImagePickerController.isSourceTypeAvailable(.camera),
+              UIImagePickerController.availableMediaTypes(for: .camera)?.contains(mediaType) == true else {
+            message = "Camera unavailable. Choose media from your library instead."
+            return
+        }
         busy = true
         permission = Task { @MainActor in
             let camera = await CaptureGate.request(.video)
@@ -92,14 +131,15 @@ struct MediaPickerActions: View {
 }
 
 private struct PhotoSource: UIViewControllerRepresentable {
-    let movies: Bool
+    let filter: PHPickerFilter
+    let allowsMovie: Bool
     let picked: (Result<PickedMedia, Error>) -> Void
     let cancel: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIViewController(context: Context) -> PHPickerViewController {
         var options = PHPickerConfiguration(photoLibrary: .shared())
-        options.filter = movies ? .any(of: [.images, .videos]) : .images
+        options.filter = filter
         options.selectionLimit = 1
         let controller = PHPickerViewController(configuration: options)
         controller.delegate = context.coordinator
@@ -112,7 +152,7 @@ private struct PhotoSource: UIViewControllerRepresentable {
         init(_ parent: PhotoSource) { self.parent = parent }
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             guard let provider = results.first?.itemProvider else { parent.cancel(); return }
-            let isMovie = parent.movies && provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
+            let isMovie = parent.allowsMovie && provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
             let type = isMovie ? UTType.movie : .image
             provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { [parent] url, error in
                 let result = Result<PickedMedia, Error> {
@@ -129,6 +169,7 @@ private struct PhotoSource: UIViewControllerRepresentable {
 
 private struct CameraSource: UIViewControllerRepresentable {
     let movie: Bool
+    let preferFrontCamera: Bool
     let picked: (Result<PickedMedia, Error>) -> Void
     let cancel: () -> Void
 
@@ -137,6 +178,9 @@ private struct CameraSource: UIViewControllerRepresentable {
         let picker = UIImagePickerController()
         picker.sourceType = .camera
         picker.mediaTypes = [movie ? UTType.movie.identifier : UTType.image.identifier]
+        if preferFrontCamera, UIImagePickerController.isCameraDeviceAvailable(.front) {
+            picker.cameraDevice = .front
+        }
         picker.cameraCaptureMode = movie ? .video : .photo
         picker.videoMaximumDuration = 60
         picker.delegate = context.coordinator

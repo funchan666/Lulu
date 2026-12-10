@@ -127,8 +127,33 @@ struct SheetClose: View {
 }
 
 struct StudioLaunch: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        Ink.ground.ignoresSafeArea().accessibilityHidden(true)
+        ZStack {
+            Color("LaunchIndigo")
+            Image("LuluLaunchIcon")
+                .resizable().scaledToFit().frame(width: 112, height: 112)
+                .overlay(alignment: .bottom) {
+                    Color("LaunchTrack")
+                        .frame(width: 52, height: 3)
+                        .overlay(alignment: .leading) {
+                            let segment = Color("LaunchYellow").frame(width: 18, height: 3)
+                            if reduceMotion {
+                                segment
+                            } else {
+                                segment.phaseAnimator([false, true]) { line, atEnd in
+                                    line.offset(x: atEnd ? 34 : 0)
+                                } animation: { _ in .easeInOut(duration: 0.65) }
+                            }
+                        }
+                        .environment(\.layoutDirection, .leftToRight)
+                        .offset(y: 25)
+                }
+        }
+        .ignoresSafeArea()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Loading")
     }
 }
 
@@ -403,7 +428,7 @@ struct AccessCover: View {
         VStack(alignment: .leading, spacing: 9) {
             field("Email address", input: .email) {
                 HStack(spacing: 8) {
-                    TextField("you@example.com", text: $email)
+                    TextField("Your email", text: $email)
                         .keyboardType(.emailAddress).textContentType(.username)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .accessibilityLabel("Email address").focused($focus, equals: .email)

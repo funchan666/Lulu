@@ -80,14 +80,14 @@ struct ScreeningRoom: View {
                 if let host = library.host(program.hostID, in: lineup.list) {
                     RowAction(title: host.name, detail: "View profile") { choose(.host(host.id)) }
                 }
-                RowAction(title: "Comments", detail: library.notes(for: program.id).count.formatted()) { choose(.discussion) }
-                ActionLink(library.mine.likes.contains(program.id) ? "Unlike video" : "Like video") {
-                    library.edit { if !$0.likes.insert(program.id).inserted { $0.likes.remove(program.id) } }
+                RowAction(title: "Comments", detail: library.commentCount(program.id).formatted()) { choose(.discussion) }
+                ActionLink(library.isLiked(program.id) ? "Unlike video" : "Like video") {
+                    library.toggleLike(program.id)
                 }
                 if let movie {
                     ShareLink(item: movie) { Text("Share clip").frame(minHeight: 44) }.buttonStyle(PaperPress())
                 } else {
-                    ShareLink(item: program.title + "\n" + program.summary) { Text("Share description").frame(minHeight: 44) }.buttonStyle(PaperPress())
+                    ShareLink(item: program.title + "\n" + program.caption) { Text("Share description").frame(minHeight: 44) }.buttonStyle(PaperPress())
                 }
                 if program.hostID != library.actorID {
                     ActionLink("Report video") { choose(.report) }
@@ -142,13 +142,24 @@ struct BlockPerson: View {
     var backAction: (() -> Void)? = nil
     @EnvironmentObject private var library: StudioLibrary
     @Environment(\.dismiss) private var dismiss
+    @State private var saving = false
+    @State private var error: String?
     var body: some View {
         Page("Block this person?", backAction: backAction) {
             Text("Their programs and messages will be hidden for this account. You can unblock them in Settings.").hint()
+            if let error { Text(error).hint() }
             FlowChoices {
-                Button("Block person") { if library.block(id) { dismiss() } }.buttonStyle(ConsoleButton())
+                Button(saving ? "Blocking…" : "Block person") {
+                    guard !saving else { return }
+                    saving = true; error = nil
+                    Task {
+                        defer { saving = false }
+                        do { try await library.setSafetyBlock(id, blocked: true); dismiss() }
+                        catch { self.error = error.localizedDescription }
+                    }
+                }.buttonStyle(ConsoleButton())
                 ActionLink("Cancel") { if let backAction { backAction() } else { dismiss() } }
             }
-        }.presentationDetents([.medium, .large])
+        }.disabled(saving).interactiveDismissDisabled(saving).presentationDetents([.medium, .large])
     }
 }

@@ -4,6 +4,7 @@
     <dependencies>
         <deployment identifier="iOS"/>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23000"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
@@ -14,11 +15,56 @@
                     <view key="view" contentMode="scaleToFill" id="lulu-launch-view">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <color key="backgroundColor" red="0.047" green="0.067" blue="0.125" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <subviews>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="LuluLaunchIcon" translatesAutoresizingMaskIntoConstraints="NO" id="launch-icon">
+                                <rect key="frame" x="140.5" y="370" width="112" height="112"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="112" id="icon-width"/>
+                                    <constraint firstAttribute="height" constant="112" id="icon-height"/>
+                                </constraints>
+                            </imageView>
+                            <view userInteractionEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO" id="loading-track">
+                                <rect key="frame" x="170.5" y="504" width="52" height="3"/>
+                                <subviews>
+                                    <view userInteractionEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO" id="loading-segment">
+                                        <rect key="frame" x="0" y="0" width="18" height="3"/>
+                                        <color key="backgroundColor" name="LaunchYellow"/>
+                                    </view>
+                                </subviews>
+                                <color key="backgroundColor" name="LaunchTrack"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="52" id="track-width"/>
+                                    <constraint firstAttribute="height" constant="3" id="track-height"/>
+                                    <constraint firstItem="loading-segment" firstAttribute="left" secondItem="loading-track" secondAttribute="left" id="segment-start"/>
+                                    <constraint firstItem="loading-segment" firstAttribute="top" secondItem="loading-track" secondAttribute="top" id="segment-top"/>
+                                    <constraint firstAttribute="bottom" secondItem="loading-segment" secondAttribute="bottom" id="segment-bottom"/>
+                                    <constraint firstItem="loading-segment" firstAttribute="width" constant="18" id="segment-width"/>
+                                </constraints>
+                            </view>
+                        </subviews>
+                        <color key="backgroundColor" name="LaunchIndigo"/>
+                        <constraints>
+                            <constraint firstItem="launch-icon" firstAttribute="centerX" secondItem="lulu-launch-view" secondAttribute="centerX" id="icon-x"/>
+                            <constraint firstItem="launch-icon" firstAttribute="centerY" secondItem="lulu-launch-view" secondAttribute="centerY" id="icon-y"/>
+                            <constraint firstItem="loading-track" firstAttribute="centerX" secondItem="launch-icon" secondAttribute="centerX" id="track-x"/>
+                            <constraint firstItem="loading-track" firstAttribute="top" secondItem="launch-icon" secondAttribute="bottom" constant="22" id="track-y"/>
+                        </constraints>
                     </view>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="lulu-first-responder" sceneMemberID="firstResponder"/>
             </objects>
         </scene>
     </scenes>
+    <resources>
+        <image name="LuluLaunchIcon" width="336" height="336"/>
+        <namedColor name="LaunchIndigo">
+            <color red="0.07843137" green="0.10196078" blue="0.31372549" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="LaunchTrack">
+            <color red="0.29803922" green="0.31372549" blue="0.51372549" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="LaunchYellow">
+            <color red="1.00000000" green="0.93725490" blue="0.22352941" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+    </resources>
 </document>

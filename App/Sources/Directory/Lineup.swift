@@ -45,6 +45,12 @@ struct PublishedStanding: Codable, Hashable {
     let stamps: Int
 }
 
+struct RoomSeat: Identifiable {
+    let number: Int
+    var occupant: String?
+    var id: Int { number }
+}
+
 struct Program: Codable, Identifiable, Hashable {
     let id: String
     var hostID: String
@@ -60,6 +66,43 @@ struct Program: Codable, Identifiable, Hashable {
     var goal: Int?
     var replay: [ReplayCue]?
     var creditedSeats: [SeatCredit]?
+    var editorialCopy: String?
+
+    var caption: String {
+        if let editorialCopy, !editorialCopy.isEmpty { return editorialCopy }
+        return durationLabel == nil ? summary : ""
+    }
+
+    var durationLabel: String? {
+        guard let part = summary.components(separatedBy: " · ").last,
+              part.range(of: #"^\d+:\d{2}$"#, options: .regularExpression) != nil else { return nil }
+        return part
+    }
+
+    var roomTopic: String { editorialCopy ?? summary }
+
+    var roomSeats: [RoomSeat] {
+        var positions = (0..<max(0, min(12, seats))).map { RoomSeat(number: $0 + 1) }
+        for credit in creditedSeats ?? [] where credit.number > 0 && credit.number <= positions.count {
+            positions[credit.number - 1].occupant = credit.hostID
+        }
+        if !positions.contains(where: { $0.occupant == hostID }),
+           let firstOpen = positions.firstIndex(where: { $0.occupant == nil }) {
+            positions[firstOpen].occupant = hostID
+        }
+        return positions
+    }
+
+    var openSeatCount: Int { roomSeats.filter { $0.occupant == nil }.count }
+
+    var openSeatLabel: String {
+        switch openSeatCount {
+        case 0: return "No open seats"
+        case 1: return "1 open seat"
+        default: return "\(openSeatCount) open seats"
+        }
+    }
+
 }
 
 struct Lineup: Codable {
@@ -168,6 +211,7 @@ enum StudioHTTP {
     @Published private(set) var connected = true
     @Published private(set) var revision = 0
     private var request: Task<Void, Never>?
+    private var copyByProgram: [String: String] = [:]
     private let network = NWPathMonitor()
 
     init() {
@@ -199,8 +243,24 @@ enum StudioHTTP {
                 guard StudioConfiguration.readable else { throw StudioIssue("The studio configuration could not be read.") }
                 guard connected else { throw StudioIssue("The lineup is offline. Reconnect and retry.") }
                 guard let url = object("lineup.json") else { throw StudioIssue("The media address could not be read.") }
+                async let copyRequest = try? CommunityPublishing.catalogCopy()
                 let data = try await StudioHTTP.bytes(at: url)
-                let current = try JSONDecoder().decode(Lineup.self, from: data).checked()
+                var current = try JSONDecoder().decode(Lineup.self, from: data).checked()
+                let removals = try await CommunityPublishing.catalogRemovals()
+                let removedHosts = Set(removals.filter { $0.kind == "host" }.map(\.subject))
+                let removedPrograms = Set(removals.filter { $0.kind == "program" }.map(\.subject))
+                func allowed(_ program: Program) -> Bool { !removedPrograms.contains(program.id) && !removedHosts.contains(program.hostID) }
+                current.hosts.removeAll { removedHosts.contains($0.id) }
+                current.programs = current.programs.filter(allowed)
+                current.standings?.removeAll { removedHosts.contains($0.hostID) }
+                let copy = await copyRequest ?? copyByProgram
+                try Task.checkCancellation()
+                copyByProgram = copy
+                for i in current.programs.indices {
+                    current.programs[i].editorialCopy = copy[current.programs[i].id]
+                    current.programs[i].creditedSeats?.removeAll { removedHosts.contains($0.hostID) }
+                    current.programs[i].replay?.removeAll { removedHosts.contains($0.hostID) }
+                }
                 try Task.checkCancellation()
                 list = current
                 loading = false
@@ -210,7 +270,13 @@ enum StudioHTTP {
                         let rooms = try JSONDecoder().decode([Program].self, from: bytes)
                         var expanded = current
                         let published = Set(current.programs.map(\.id))
-                        expanded.programs += rooms.filter { $0.kind == .booth && !published.contains($0.id) }
+                        expanded.programs += rooms.filter { $0.kind == .booth && allowed($0) && !published.contains($0.id) }.map { room in
+                            var room = room
+                            room.editorialCopy = copy[room.id]
+                            room.creditedSeats?.removeAll { removedHosts.contains($0.hostID) }
+                            room.replay?.removeAll { removedHosts.contains($0.hostID) }
+                            return room
+                        }
                         let checked = try expanded.checked()
                         try Task.checkCancellation()
                         list = checked

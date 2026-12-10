@@ -11,10 +11,11 @@
 <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 <key>LSRequiresIPhoneOS</key><true/>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
 <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
 <key>UILaunchStoryboardName</key><string>StudioLaunch</string>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-<key>NSCameraUsageDescription</key><string>Use your camera for your portrait, a studio post, or your own video call preview.</string>
-<key>NSMicrophoneUsageDescription</key><string>Use your microphone to record clips and prepare voice or video calls.</string>
+<key>NSCameraUsageDescription</key><string>Use your camera to take a profile photo or capture photos and videos to share.</string>
+<key>NSMicrophoneUsageDescription</key><string>Use your microphone to record sound when you film a video.</string>
 <key>UIAppFonts</key><array><string>DMSerifText-Italic.ttf</string></array>
 </dict></plist>
