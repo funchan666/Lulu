@@ -1,6 +1,6 @@
 # Lulu 素材交接
 
-动态内容使用 Thingtill Org 的独立项目 [lulu-radio-studio](https://supabase.com/dashboard/project/gzgkpzsyyydwcyndxlyf)。App 从[在线节目目录](https://gzgkpzsyyydwcyndxlyf.supabase.co/storage/v1/object/public/lulu-media/lineup.json)读取四个栏目和 30 个节目。
+动态内容使用 Thingtill Org 的独立项目 [lulu-radio-studio](https://supabase.com/dashboard/project/gzgkpzsyyydwcyndxlyf)。App 从[在线节目目录](https://gzgkpzsyyydwcyndxlyf.supabase.co/storage/v1/object/public/lulu-media/lineup.json)读取四个栏目和 30 个节目，另从同桶的 voice-rooms-v1.json 读取 4 间主题语音房。
 
 | 素材 | App 入口 | 数量 |
 | --- | --- | ---: |

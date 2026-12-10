@@ -7,41 +7,61 @@ struct AccountPage: View {
     var body: some View {
         let book = library.mine
         Page("Me", back: false) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
                     MediaArtwork(url: book.card.avatar.flatMap { MediaCabinet.url($0) }, plate: "PortraitPlate")
-                        .frame(width: 74, height: 74).clipShape(Circle())
-                        .overlay(Circle().strokeBorder(Ink.lilac, lineWidth: 3))
+                        .frame(width: 72, height: 72).clipShape(Circle())
+                        .overlay { Circle().strokeBorder(.white.opacity(0.85), lineWidth: 2) }
                     Spacer()
                     Button("Settings") { nav.push(.settings) }
                         .font(.subheadline.bold()).padding(.horizontal, 12).frame(minHeight: 44)
-                        .background(.black.opacity(0.55), in: Capsule()).buttonStyle(.plain)
-                }
-                HStack(alignment: .firstTextBaseline) {
-                    Text(book.card.name).font(.system(.largeTitle, design: .rounded).weight(.bold))
-                    Spacer(minLength: 4)
-                    Button("Edit") { nav.push(.editProfile) }
-                        .font(.subheadline.bold()).frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
-                        .accessibilityLabel("Edit profile")
-                }
-                if !book.card.bio.isEmpty { Text(book.card.bio).font(.subheadline) }
-                if !book.card.interests.isEmpty { Text(book.card.interests.joined(separator: " · ")).font(.caption) }
-                Divider().overlay(.white.opacity(0.4))
-                HStack {
-                    metric("Following", book.follows.count, .relations("Following"))
-                    metric("Saved", book.saves.count, .collection)
-                    metric("Posts", book.posts.count, .outbox)
-                }
-            }.foregroundStyle(.white).padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                .background {
-                    StudioArt(name: "open-windows", collection: .welcome)
-                        .overlay(LinearGradient(colors: [Ink.ground.opacity(0.48), Ink.ground.opacity(0.88)], startPoint: .top, endPoint: .bottom))
-                }.paperCard(radius: 22)
+                        .background(Ink.ground.opacity(0.90), in: Capsule()).buttonStyle(PaperPress())
+                }.padding(16).frame(maxWidth: .infinity, minHeight: 108, alignment: .bottomLeading)
+                    .background { StudioArt(name: "open-windows", collection: .welcome) }.clipped()
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(book.card.name).font(.system(.title, design: .rounded).bold())
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        ActionLink("Edit profile") { nav.push(.editProfile) }
+                    }
+                    if !book.card.bio.isEmpty { Text(book.card.bio).font(.subheadline) }
+                    if !book.card.interests.isEmpty { Text(book.card.interests.joined(separator: " · ")).font(.caption).foregroundStyle(Ink.lilac) }
+                    Divider().overlay(Ink.rule)
+                    HStack {
+                        metric("Following", book.follows.count, .relations("Following"))
+                        metric("Saved", book.saves.count, .collection)
+                        metric("Posts", book.posts.count, .outbox)
+                    }.padding(.top, 5)
+                }.padding(.horizontal, 16).padding(.bottom, 15)
+            }.paperCard(radius: 20, edge: .clear)
             let shortcutsLayout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
-            shortcutsLayout {
-                shortcut("Wallet", book.balanceLabel, .wallet)
-                shortcut("Check-in journal", "Level " + String(book.listeningLevel), .checkIn)
+            if let post = book.posts.max(by: { $0.created < $1.created }) {
+                Button { nav.push(.post(post.id)) } label: {
+                    HStack(spacing: 12) {
+                        MediaArtwork(url: MediaCabinet.url(post.media, poster: post.media.kind == .movie), plate: "Sleeve-tape")
+                            .frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 9))
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Latest post").font(.caption.bold()).foregroundStyle(Ink.lilac)
+                            Text(post.caption.isEmpty ? "View post" : post.caption).font(.headline).lineLimit(2)
+                        }
+                        Spacer(minLength: 4)
+                        Glyph(name: "back", size: 12).rotationEffect(.degrees(180))
+                    }.padding(10).paperCard()
+                }.buttonStyle(PaperPress())
+            } else {
+                Button { nav.push(.publish) } label: {
+                    HStack(spacing: 12) {
+                        Glyph(name: "feed", size: 36)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Create your first post").font(.headline)
+                            Text("Choose a photo or a video").font(.subheadline).foregroundStyle(Ink.subtle)
+                        }
+                        Spacer(minLength: 4)
+                        Glyph(name: "plus", size: 18)
+                    }.padding(15).paperCard(fill: Ink.selected, edge: .clear)
+                }.buttonStyle(PaperPress())
             }
             shortcutsLayout {
                 profileTool(.topics, "Topic ideas", .savedTopics)
@@ -49,21 +69,36 @@ struct AccountPage: View {
                 profileTool(.messages, "Connections", .relations("Following"))
             }
             SectionName("Library")
-            VStack(spacing: 5) {
-                RowAction(title: "Listening chart") { nav.push(.chart) }
-                RowAction(title: "Running orders", detail: "\(book.orders.count)") { nav.push(.orders) }
-                RowAction(title: "Collection", detail: "\(book.saves.count)") { nav.push(.collection) }
-                RowAction(title: "Studio outbox", detail: "\(book.posts.count)") { nav.push(.outbox) }
-                RowAction(title: "Photo album", detail: "\(book.album.count)") { nav.push(.album) }
-            }
+            VStack(spacing: 0) {
+                libraryRow("Collection", book.saves.count, .collection)
+                libraryRow("Photo album", book.album.count, .album)
+                libraryRow("Studio outbox", book.posts.count, .outbox)
+                libraryRow("Running orders", book.orders.count, .orders)
+                libraryRow("Listening chart", nil, .chart)
+            }.padding(.horizontal, 14).paperCard(edge: .clear)
             SectionName("Wallet and rewards")
-            VStack(spacing: 5) {
-                RowAction(title: "Listening level", detail: "\(book.listeningLevel)") { nav.push(.level) }
-                RowAction(title: "Stamp bag", detail: "\(book.stamps.values.reduce(0, +)) owned") { nav.push(.bag) }
-                RowAction(title: "Stamp shop") { nav.push(.shop) }
+            shortcutsLayout {
+                shortcut("Wallet", book.balanceLabel, .wallet)
+                shortcut("Check-in journal", "Level " + String(book.listeningLevel), .checkIn)
             }
+            VStack(spacing: 0) {
+                libraryRow("Listening level", book.listeningLevel, .level)
+                libraryRow("Stamp bag", book.stamps.values.reduce(0, +), .bag)
+                libraryRow("Stamp shop", nil, .shop)
+            }.padding(.horizontal, 14).paperCard(edge: .clear)
         }
     }
+    private func libraryRow(_ title: String, _ count: Int?, _ route: DeskPage) -> some View {
+        Button { nav.push(route) } label: {
+            HStack(spacing: 10) {
+                Text(title).font(.body.weight(.medium))
+                Spacer()
+                if let count { Text(count.formatted()).font(.subheadline.monospacedDigit()).foregroundStyle(Ink.subtle) }
+                Glyph(name: "back", size: 11).rotationEffect(.degrees(180))
+            }.padding(.vertical, 7).frame(minHeight: 48).contentShape(Rectangle())
+        }.buttonStyle(PaperPress())
+    }
+
     private func profileTool(_ mark: PaperGlyph, _ label: String, _ route: DeskPage) -> some View {
         Button { nav.push(route) } label: {
             VStack(spacing: 8) {

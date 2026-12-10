@@ -101,40 +101,33 @@ struct VideoFeedPage: View {
         let featured = Array(videos.prefix(videos.count > 5 ? 4 : min(2, max(1, videos.count - 1))))
         let selected = featured.first(where: { $0.id == spotlightID }) ?? featured.first
         GeometryReader { viewport in
-            let top = viewport.safeAreaInsets.top
-            let height = max(160, min(viewport.size.width * 0.75, viewport.size.height * 0.42)) + top
+            let height = max(156, min(min(viewport.size.width, 760) * 0.57, viewport.size.height * 0.36))
             let separateCaption = typeSize.isAccessibilitySize || viewport.size.height < 420
             ScrollView {
-                VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 16) {
+                    feedHeader
                     if let selected {
-                        FeaturedCarousel(posts: featured, localMovies: localMovies, selection: $spotlightID, separateCaption: separateCaption)
-                            .frame(height: height)
-                            .overlay(alignment: .topTrailing) { feedHeader.padding(.top, top) }
-                        if separateCaption {
-                            FeaturedCaption(post: selected)
-                                .frame(maxWidth: .infinity, alignment: .leading).pageMargins().padding(.top, 10)
-                        }
-                        FeedActions(post: selected, url: localMovies[selected.id] ?? lineup.object(selected.video))
-                            .pageMargins().padding(.vertical, 4)
-                        Divider().overlay(Ink.rule)
-                    } else {
-                        feedHeader.padding(.top, top)
+                        VStack(alignment: .leading, spacing: 0) {
+                            FeaturedCarousel(posts: featured, localMovies: localMovies, selection: $spotlightID, separateCaption: separateCaption)
+                                .frame(height: height)
+                            if separateCaption { FeaturedCaption(post: selected).padding(12) }
+                            FeedActions(post: selected, url: localMovies[selected.id] ?? lineup.object(selected.video))
+                                .padding(.horizontal, 10).padding(.vertical, 2)
+                        }.paperCard(radius: 22, edge: Ink.rule.opacity(0.65))
                     }
-                    VStack(alignment: .leading, spacing: 10) {
-                        ChoiceStrip(options: ["For you", "Following"], choice: $selection)
-                        DirectoryState()
-                        if videos.isEmpty && !lineup.loading && lineup.issue == nil {
-                            EmptyMessage(title: "No videos yet", detail: selection == "Following" ? "Follow a creator to see their videos here." : "Pull down to refresh.")
-                            ActionLink("Find people") { nav.push(.search) }
-                        }
+                    DirectoryState()
+                    if videos.isEmpty && !lineup.loading && lineup.issue == nil {
+                        EmptyMessage(title: "No videos yet", detail: selection == "Following" ? "Follow a creator to see their videos here." : "Pull down to refresh.")
+                        ActionLink("Find people") { nav.push(.search) }
+                    }
+                    if videos.count > featured.count {
+                        SectionName("More clips")
                         VideoWall(posts: Array(videos.dropFirst(featured.count)), localMovies: localMovies)
-                        if library.mine.needsProfile == true { ActionLink("Set up your profile") { profileSetup = true } }
                     }
-                    .frame(maxWidth: 780, alignment: .leading)
-                    .pageMargins().padding(.top, 8).padding(.bottom, 18)
-                }
+                    if library.mine.needsProfile == true { ActionLink("Set up your profile") { profileSetup = true } }
+                }.frame(maxWidth: 760, alignment: .leading).pageMargins()
+                    .frame(maxWidth: .infinity).padding(.top, 8).padding(.bottom, 20)
             }
-            .ignoresSafeArea(.container, edges: .top)
             .refreshable { await lineup.reload() }
         }
         .background { Ink.ground.ignoresSafeArea(.container) }
@@ -143,11 +136,15 @@ struct VideoFeedPage: View {
     }
 
     private var feedHeader: some View {
-        HStack(spacing: 6) {
-            Spacer()
-            GlyphButton(name: "search", label: "Search") { nav.push(.search) }
-            GlyphButton(name: "plus", label: "Create a post", selected: true) { nav.push(.publish) }
-        }.pageMargins().padding(.top, 6)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3)) : AnyLayout(HStackLayout(spacing: 5))
+        return layout {
+            ChoiceStrip(options: ["For you", "Following"], choice: $selection)
+            HStack(spacing: 3) {
+                GlyphButton(name: "search", label: "Search") { nav.push(.search) }
+                GlyphButton(name: "plus", label: "Create a post", selected: true) { nav.push(.publish) }
+            }
+        }
     }
 }
 
@@ -159,64 +156,80 @@ private struct VideoWall: View {
     @State private var availableWidth: CGFloat = 360
 
     var body: some View {
-        let columns = max(1, min(4, posts.count, Int((availableWidth + 12) / 155)))
-        let count = typeSize.isAccessibilitySize ? 1 : columns
-        HStack(alignment: .top, spacing: 12) {
-            ForEach(0..<count, id: \.self) { column in
-                let offsets = Array(stride(from: column, to: posts.count, by: count))
-                LazyVStack(spacing: 14) {
-                    ForEach(offsets.map { posts[$0] }) { post in
-                        if let url = localMovies[post.id] ?? lineup.object(post.video) {
-                            VideoTile(post: post, url: url, ratio: column.isMultiple(of: 2) ? 0.82 : 1.08)
-                        }
+        let columns = typeSize.isAccessibilitySize ? 1 : max(1, min(3, Int((availableWidth + 12) / 151)))
+        let groupSize = columns + 1
+        LazyVStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(stride(from: 0, to: posts.count, by: groupSize)), id: \.self) { start in
+                let group = posts[start..<min(start + groupSize, posts.count)]
+                let hasWide = group.count > columns
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: columns), spacing: 14) {
+                    ForEach(hasWide ? group.dropLast() : group) { post in
+                        tile(post, wide: false, accent: group.first?.id == post.id)
                     }
-                }.frame(maxWidth: .infinity)
+                }
+                if hasWide, let last = group.last { tile(last, wide: true) }
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
     }
+    @ViewBuilder private func tile(_ post: Program, wide: Bool, accent: Bool = false) -> some View {
+        if let url = localMovies[post.id] ?? lineup.object(post.video) {
+            VideoTile(post: post, url: url, ratio: wide ? 2.4 : 0.96, wide: wide, accent: accent)
+        }
+    }
+
 }
 
 private struct VideoTile: View {
     let post: Program
     let url: URL
     let ratio: CGFloat
+    let wide: Bool
+    let accent: Bool
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var nav: DeskNavigation
 
     @EnvironmentObject private var playback: PlaybackDesk
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let titleOnCover = !typeSize.isAccessibilitySize && playback.active != url
         VStack(alignment: .leading, spacing: 0) {
             FeedCover(post: post, url: url, featured: false, tileRatio: ratio)
-                .overlay(alignment: .bottomLeading) {
-                    if titleOnCover {
-                        LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
-                            .allowsHitTesting(false).accessibilityHidden(true)
-                        titleLink.foregroundStyle(.white)
+                .overlay(alignment: .bottomTrailing) {
+                    if playback.active != url, let duration {
+                        Text(duration).font(.caption2.monospacedDigit().bold())
+                            .padding(.horizontal, 6).padding(.vertical, 3)
+                            .background(.black.opacity(0.75), in: Capsule()).foregroundStyle(.white)
+                            .padding(8).allowsHitTesting(false)
                     }
                 }
-            if !titleOnCover { titleLink }
-            if let host = library.host(post.hostID, in: lineup.list) {
-                Button { nav.push(.host(host.id)) } label: {
-                    HStack(spacing: 7) {
-                        HostPortrait(host: host, size: 23)
-                        Text(host.name).font(.caption.weight(.semibold)).lineLimit(2)
-                        Spacer(minLength: 0)
-                    }.padding(.horizontal, 10).frame(minHeight: 44).contentShape(Rectangle())
-                }.buttonStyle(PaperPress()).foregroundStyle(Ink.lilac)
-            }
-        }.paperCard(radius: 16)
+            VStack(alignment: .leading, spacing: 0) {
+                titleLink
+                if let host = library.host(post.hostID, in: lineup.list) {
+                    Button { nav.push(.host(host.id)) } label: {
+                        HStack(spacing: 6) {
+                            HostPortrait(host: host, size: 21)
+                            Text(host.name).font(.caption.weight(.medium))
+                            Spacer(minLength: 0)
+                        }.frame(minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(PaperPress())
+                }
+            }.foregroundStyle(wide ? Ink.onAccent : Ink.text)
+                .padding(.horizontal, 12).padding(.top, 4)
+        }.paperCard(fill: wide ? Ink.lilac : (accent ? Ink.selected : Ink.panel), radius: wide ? 20 : 14, edge: .clear)
+    }
+
+    private var duration: String? {
+        guard let part = post.summary.components(separatedBy: " · ").last,
+              part.range(of: #"^\d+:\d{2}$"#, options: .regularExpression) != nil else { return nil }
+        return part
     }
 
     private var titleLink: some View {
         Button { nav.push(.room(post.id)) } label: {
-            Text(post.title).font(.system(.headline, design: .rounded).weight(.bold))
+            Text(post.title).font(.system(wide ? .title2 : .headline, design: .rounded).weight(.bold))
                 .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 10).padding(.vertical, 5)
+                .padding(.vertical, 3)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
         }.buttonStyle(PaperPress())
     }
@@ -254,13 +267,13 @@ private struct FeaturedCarousel: View {
             }.tabViewStyle(.page(indexDisplayMode: .never))
         }
         .simultaneousGesture(DragGesture(minimumDistance: 8).updating($dragging) { _, state, _ in state = true })
-        .overlay(alignment: .bottomTrailing) {
+        .overlay(alignment: .topTrailing) {
             if posts.count > 1, let index = posts.firstIndex(where: { $0.id == current }) {
                 Button { automatic.toggle() } label: {
                     Text("\(index + 1) / \(posts.count)").monospacedDigit().font(.caption.bold())
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(.black.opacity(0.55), in: Capsule()).frame(minWidth: 44, minHeight: 44)
-                }.buttonStyle(.plain).foregroundStyle(.white).padding(.trailing, 10)
+                }.buttonStyle(.plain).foregroundStyle(.white).padding(.trailing, 6)
                     .accessibilityLabel(automatic ? "Pause banner rotation" : "Resume banner rotation")
                     .accessibilityValue("Slide \(index + 1) of \(posts.count)")
             }
@@ -409,33 +422,36 @@ struct RoomsPage: View {
         let categories = ["All", "Following"] + Set(all.map(\.genre)).sorted()
         Page("Voice rooms", back: false) {
             Button { nav.push(.createRoom) } label: {
-                HStack(spacing: 12) {
-                    Color.clear.frame(width: typeSize.isAccessibilitySize ? 56 : 76, height: 80).overlay {
-                        StudioArt(name: "string-phone", collection: .welcome)
-                    }.clipped().accessibilityHidden(true)
-                    Text("Create a voice room").font(.system(.title3, design: .rounded).bold())
-                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
-                        .padding(.vertical, 8)
-                    Spacer(minLength: 0)
-                    Glyph(name: "plus", size: 18).foregroundStyle(Ink.onAccent)
-                        .frame(width: 36, height: 36).background(Ink.ground, in: Circle())
-                }.padding(.trailing, 14).paperCard(fill: Ink.selected)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Host a\nvoice room").font(.system(.largeTitle, design: .rounded).weight(.heavy))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Glyph(name: "plus", size: 16)
+                        Text("Create room").font(.subheadline.bold())
+                    }.padding(.horizontal, 12).frame(minHeight: 36).background(Ink.ground, in: Capsule())
+                }.multilineTextAlignment(.leading).padding(18)
+                    .frame(maxWidth: .infinity, minHeight: 152, alignment: .leading)
+                    .foregroundStyle(.white)
+                    .background {
+                        StudioArt(name: "RoomPoster")
+                            .overlay(LinearGradient(colors: [Ink.ground.opacity(0.62), .clear], startPoint: .leading, endPoint: .trailing))
+                    }.paperCard(radius: 20, edge: .clear)
             }.buttonStyle(PaperPress())
-            Button { nav.push(.search) } label: {
-                HStack { Glyph(name: "search", size: 17); Text("Room or host"); Spacer() }
-                    .foregroundStyle(Ink.subtle).entryStyle()
-            }.buttonStyle(.plain)
-            ChoiceStrip(options: categories, choice: $genre)
             HStack {
-                Text(rooms.count.formatted() + (rooms.count == 1 ? " room" : " rooms")).font(.subheadline.weight(.semibold))
-                Spacer()
+                SectionName("Find a room")
+                Spacer(minLength: 2)
                 ActionLink("Rankings") { nav.push(.rankings) }
+                GlyphButton(name: "search", label: "Search rooms and hosts") { nav.push(.search) }
             }
+            ChoiceStrip(options: categories, choice: $genre)
             DirectoryState()
+            if lineup.extraRoomsUnavailable {
+                ActionLink("Reload additional rooms") { lineup.refresh() }
+            }
             if rooms.isEmpty && !lineup.loading && lineup.issue == nil {
                 EmptyMessage(title: "No rooms here yet", detail: "Create a voice room or choose another category.")
             }
-            LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 150, maximum: 300), spacing: 12)], alignment: .leading, spacing: 16) {
+            LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 295), spacing: 14, alignment: .top)], alignment: .leading, spacing: 16) {
                 ForEach(rooms) { room in
                     Button { nav.push(.room(room.id)) } label: {
                         RoomCoverCard(room: room)
@@ -449,47 +465,43 @@ struct RoomsPage: View {
 }
 
 private struct RoomCoverCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let room: Program
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
 
     var body: some View {
         let host = library.host(room.hostID, in: lineup.list)
-        let gallery = (host?.gallery ?? []).filter { $0 != room.cover && $0 != host?.portrait }
-        let portrait = [host?.portrait].compactMap { $0 }.filter { $0 != room.cover }
-        let photos = (portrait + gallery).prefix(2)
-        VStack(alignment: .leading, spacing: 0) {
-            Color.clear.aspectRatio(1.3, contentMode: .fit)
-                .overlay { ProgramArtwork(program: room, cropAlignment: .top) }
-                .clipped()
-                .overlay(alignment: .topTrailing) {
-                    HStack(spacing: 4) {
-                        Glyph(name: "mic", size: 14)
-                        Text(room.seats.formatted()).font(.caption.bold())
-                    }.padding(.horizontal, 8).padding(.vertical, 5)
-                        .foregroundStyle(.white).background(Ink.ground.opacity(0.92), in: Capsule())
-                        .padding(7).accessibilityLabel("\(room.seats) seats")
-                }
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 4) {
-                    Text(room.genre).font(.caption.weight(.semibold)).foregroundStyle(Ink.lilac)
-                    Spacer(minLength: 0)
-                    HStack(spacing: -5) {
-                        ForEach(Array(photos), id: \.self) { key in
-                            MediaArtwork(url: lineup.object(key), plate: "PortraitPlate", missing: true)
-                                .frame(width: 23, height: 23).clipShape(Circle())
-                                .overlay { Circle().strokeBorder(Ink.panel, lineWidth: 1.5) }
-                        }
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+        layout {
+            ProgramArtwork(program: room, cropAlignment: .center)
+                .frame(width: 76, height: 89).clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(alignment: .bottomTrailing) {
+                    if let host {
+                        HostPortrait(host: host, size: 28)
+                            .overlay { Circle().strokeBorder(Ink.panel, lineWidth: 2) }
+                            .offset(x: 4, y: 4)
                     }
                 }
-                Text(room.title).font(.system(.headline, design: .rounded).bold())
-                    .fixedSize(horizontal: false, vertical: true)
-                if let host {
-                    Text(host.name).font(.caption).foregroundStyle(Ink.subtle)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text(room.genre).font(.caption.weight(.bold)).foregroundStyle(Ink.lilac)
+                    Spacer(minLength: 4)
+                    HStack(spacing: 3) {
+                        Glyph(name: "mic", size: 13)
+                        Text(room.seats.formatted()).font(.caption.monospacedDigit())
+                    }.accessibilityLabel("\(room.seats) seats")
                 }
-            }.padding(11).frame(maxWidth: .infinity, alignment: .leading)
-        }.foregroundStyle(Ink.text).multilineTextAlignment(.leading)
-            .paperCard(radius: 17).contentShape(Rectangle())
+                Text(room.title).font(.system(.title3, design: .rounded).bold())
+                Text(room.summary).font(.subheadline).foregroundStyle(Ink.subtle)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                if let host { Text(host.name).font(.caption.weight(.semibold)).foregroundStyle(Ink.lilac) }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }.multilineTextAlignment(.leading).padding(13).paperCard(radius: 16, edge: Ink.rule.opacity(0.45))
+            .contentShape(Rectangle())
+
     }
 }
 

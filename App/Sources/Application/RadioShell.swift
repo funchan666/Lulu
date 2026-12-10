@@ -14,7 +14,7 @@ enum DeskTab: String, CaseIterable {
 }
 
 enum DeskPage: Hashable {
-    case topic(CreatorTopic), savedTopics, comments(String)
+    case topic(CreatorTopic), composeTopic(CreatorTopic, String), savedTopics, comments(String)
     case search, chart, room(String), host(String), chat(String), order(String), createRoom
     case create, videoStage, publish, outbox, post(UUID), editProfile, wallet, ledger, collection, relations(String)
     case rankings, roomDirectory(String?), publicPhotos(String), level, bag
@@ -55,7 +55,7 @@ struct RadioShell: View {
             HStack(spacing: 0) {
                 if atRoot, edge == .leading { DialDock(vertical: true) }
                 VStack(spacing: 0) {
-                    tabs
+                    tabs.clipped()
                     if atRoot, edge == nil { DialDock(vertical: false) }
                 }
                 if atRoot, edge == .trailing { DialDock(vertical: true) }
@@ -85,6 +85,7 @@ struct RadioShell: View {
         switch route {
         case .savedTopics: SavedTopicIdeas()
         case .topic(let topic): TopicWorkshop(topic: topic)
+        case .composeTopic(let topic, let idea): TopicWorkshop(topic: topic, initialIdea: idea)
         case .comments(let id): ProgramDiscussion(id: id, openHost: { nav.push(.host($0)) })
         case .rankings: StudioRankings()
         case .roomDirectory(let excluding): RoomDirectory(excluding: excluding)
@@ -176,7 +177,6 @@ private struct DialDock: View {
                 .position(x: band.midX, y: geo.size.height / 2)
             }
             .frame(height: 56)
-            .background { Ink.ground.ignoresSafeArea(.container, edges: .bottom) }
         }
     }
     @ViewBuilder private var items: some View {

@@ -65,71 +65,108 @@ private enum CloudWorkshop {
     }
 }
 
+private extension CreatorTopic {
+    var toolName: String {
+        switch self { case .captions: "Caption"; case .shots: "Shot list"; case .questions: "Opener" }
+    }
+    var prompt: String {
+        switch self {
+        case .captions: "What happened in your clip?"
+        case .shots: "What would you like to film?"
+        case .questions: "What will your room talk about?"
+        }
+    }
+    var example: String {
+        switch self {
+        case .captions: "The last ferry pulling away at sunset"
+        case .shots: "A morning at the neighborhood bakery"
+        case .questions: "Unexpected finds on a weekend walk"
+        }
+    }
+}
+
 struct AITopicsPage: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .title2) private var minimumCopyWidth: CGFloat = 200
     @EnvironmentObject private var nav: DeskNavigation
+    @EnvironmentObject private var library: StudioLibrary
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var topic = CreatorTopic.captions
+    @State private var notes: [CreatorTopic: String] = [:]
+    @FocusState private var editing: Bool
+
+    private var idea: Binding<String> {
+        let selected = topic
+        return Binding(get: { notes[selected] ?? "" }, set: {
+            notes[selected] = String(String.UnicodeScalarView($0.unicodeScalars.prefix(1200)))
+        })
+    }
+
     var body: some View {
         Page("AI Topics", back: false) {
-            HStack {
-                Spacer()
-                Button { nav.push(.savedTopics) } label: {
-                    HStack(spacing: 7) { Glyph(name: "save", size: 16); Text("Saved ideas").font(.subheadline.bold()) }
-                        .padding(.horizontal, 12).frame(minHeight: 44).background(Ink.selected, in: Capsule())
-                }.buttonStyle(PaperPress())
-            }
-            Button { nav.push(.topic(.captions)) } label: {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 0) {
-                        workshopIntro.frame(minWidth: minimumCopyWidth, maxWidth: .infinity, alignment: .leading)
-                        workshopArt(.captions).frame(width: 124)
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        workshopArt(.captions, fit: true).frame(height: 140)
-                        workshopIntro
+            VStack(alignment: .leading, spacing: 15) {
+                HStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("AI writing tools").font(.caption.bold()).foregroundStyle(Ink.onAccent.opacity(0.8))
+                        Text(topic.prompt).font(.system(.title, design: .rounded).weight(.bold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    if !typeSize.isAccessibilitySize {
+                        StudioArt(name: "Print-" + topic.rawValue).frame(width: 60, height: 76)
+                            .clipShape(RoundedRectangle(cornerRadius: 12)).accessibilityHidden(true)
                     }
                 }
-                .foregroundStyle(.white)
-                .paperCard(fill: Ink.selected, radius: 20)
-            }.buttonStyle(PaperPress())
-            LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 145), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
-                ForEach([CreatorTopic.shots, .questions]) { topic in
-                    Button { nav.push(.topic(topic)) } label: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            workshopArt(topic, fit: true).aspectRatio(typeSize.isAccessibilitySize ? 1.8 : 1.1, contentMode: .fit)
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(topic.title).font(.headline).fixedSize(horizontal: false, vertical: true)
-                                Text(topic == .shots ? "Plan three shots." : "Find an opening question.")
-                                    .font(.caption).foregroundStyle(Ink.subtle).fixedSize(horizontal: false, vertical: true)
-                            }.multilineTextAlignment(.leading).padding(12)
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                            .paperCard()
-                    }.buttonStyle(PaperPress())
+                FlowChoices(spacing: 6, lineSpacing: 0) {
+                    ForEach(CreatorTopic.allCases) { tool in
+                        Button { topic = tool } label: {
+                            Text(tool.toolName).font(.subheadline.bold())
+                                .foregroundStyle(topic == tool ? .white : Ink.onAccent)
+                                .padding(.horizontal, 11).padding(.vertical, 6)
+                                .background(topic == tool ? Ink.ground : Color.white.opacity(0.40), in: Capsule())
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                        }.buttonStyle(PaperPress()).accessibilityAddTraits(topic == tool ? .isSelected : [])
+                    }
                 }
+                TextField("Describe your idea…", text: idea, axis: .vertical)
+                    .lineLimit(2...5).focused($editing).tint(Ink.text)
+                    .accessibilityLabel(topic.prompt).padding(13).foregroundStyle(Ink.text)
+                    .background(Ink.ground, in: RoundedRectangle(cornerRadius: 12))
+                Button {
+                    editing = false
+                    nav.push(.composeTopic(topic, idea.wrappedValue.trimmed))
+                } label: {
+                    HStack { Text("Review AI request"); Spacer(); Glyph(name: "topics", size: 21) }
+                        .font(.headline).padding(.horizontal, 14).frame(minHeight: 47)
+                        .foregroundStyle(.white).background(Ink.ground, in: Capsule())
+                }.buttonStyle(PaperPress()).disabled(idea.wrappedValue.trimmed.isEmpty)
+            }.padding(18).foregroundStyle(Ink.onAccent).paperCard(fill: Ink.lilac, radius: 22, edge: .clear)
+            SectionName("Try a starting point")
+            ForEach(CreatorTopic.allCases) { tool in
+                Button {
+                    editing = false
+                    nav.push(.composeTopic(tool, tool.example))
+                } label: {
+                    HStack(spacing: 12) {
+                        StudioArt(name: "Print-" + tool.rawValue)
+                            .frame(width: 50, height: 54).clipShape(RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(tool.toolName).font(.caption.weight(.bold)).foregroundStyle(Ink.lilac)
+                            Text(tool.example).font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 2)
+                        Glyph(name: "back", size: 12).rotationEffect(.degrees(180))
+                    }.padding(.vertical, 4).contentShape(Rectangle())
+                }.buttonStyle(PaperPress()).multilineTextAlignment(.leading)
+            }
+            RowAction(title: "Saved ideas", detail: String(CreatorTopic.allCases.filter { !(library.mine.drafts["topic." + $0.rawValue] ?? "").isEmpty }.count)) {
+                nav.push(.savedTopics)
             }
         }
-    }
-
-    private var workshopIntro: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(CreatorTopic.captions.title).font(.system(.title2, design: .rounded).bold())
-            Text("Turn a detail from your clip into a caption.").font(.subheadline)
-            Glyph(name: "back", size: 15).rotationEffect(.degrees(180))
-                .foregroundStyle(Ink.onAccent).frame(width: 36, height: 36).background(Ink.accent, in: Circle())
-        }
-        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func workshopArt(_ topic: CreatorTopic, fit: Bool = false) -> some View {
-        Ink.ground.overlay {
-            StudioArt(name: "Print-" + topic.rawValue, fit: fit)
-        }.clipped().accessibilityHidden(true)
     }
 }
 
 struct TopicWorkshop: View {
     let topic: CreatorTopic
+    var initialIdea: String? = nil
+    @State private var opened = false
     @EnvironmentObject private var library: StudioLibrary
     @State private var idea = ""
     @State private var result = ""
@@ -178,8 +215,11 @@ struct TopicWorkshop: View {
             if let feedback { Text(feedback).hint() }
         }
         .onAppear {
-            idea = library.mine.drafts[key] ?? ""
-            result = library.mine.drafts[key + ".result"] ?? ""
+            guard !opened else { return }
+            opened = true
+            idea = initialIdea ?? library.mine.drafts[key] ?? ""
+            confirming = initialIdea?.trimmed.isEmpty == false
+            result = initialIdea == nil ? (library.mine.drafts[key + ".result"] ?? "") : ""
         }
         .task(id: request) {
             guard let current = request else { return }

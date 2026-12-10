@@ -164,6 +164,7 @@ enum StudioHTTP {
     @Published private(set) var list = Lineup.empty
     @Published private(set) var loading = true
     @Published private(set) var issue: String?
+    @Published private(set) var extraRoomsUnavailable = false
     @Published private(set) var connected = true
     @Published private(set) var revision = 0
     private var request: Task<Void, Never>?
@@ -191,6 +192,7 @@ enum StudioHTTP {
         request?.cancel()
         loading = true
         issue = nil
+        extraRoomsUnavailable = false
         revision += 1
         request = Task {
             do {
@@ -202,6 +204,21 @@ enum StudioHTTP {
                 try Task.checkCancellation()
                 list = current
                 loading = false
+                if let roomsURL = object("voice-rooms-v1.json") {
+                    do {
+                        let bytes = try await StudioHTTP.bytes(at: roomsURL)
+                        let rooms = try JSONDecoder().decode([Program].self, from: bytes)
+                        var expanded = current
+                        let published = Set(current.programs.map(\.id))
+                        expanded.programs += rooms.filter { $0.kind == .booth && !published.contains($0.id) }
+                        let checked = try expanded.checked()
+                        try Task.checkCancellation()
+                        list = checked
+                    } catch {
+                        guard !Task.isCancelled else { return }
+                        extraRoomsUnavailable = true
+                    }
+                }
             } catch {
                 guard !Task.isCancelled else { return }
                 list = .empty

@@ -30,12 +30,6 @@ struct LettersPage: View {
                 }.entryStyle()
                 ActionLink("Activity" + (unread > 0 ? " (\(unread))" : "")) { nav.push(.notices) }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 10) {
-                shortcut("search", "People", .search, color: Ink.selected)
-                shortcut("rooms", "Rankings", .rankings, color: Ink.accent)
-                shortcut("radio", "News", .bulletin("index"), color: Ink.coral)
-                shortcut("save", "Album", .album, color: Ink.selected)
-            }.padding(.vertical, 4)
             HStack {
                 SectionName("Conversations")
                 Spacer()
@@ -59,7 +53,7 @@ struct LettersPage: View {
                 }
                 if confirming { Text("Hide these conversations from your list? You can reopen their history from the person’s profile. New messages bring them back.").hint() }
             }
-            if peers.isEmpty { EmptyMessage(title: "No conversations yet", detail: "Open a host’s profile to write a draft. Two local listeners can exchange messages after they follow each other.") }
+            if peers.isEmpty { emptyInbox(people) }
             ForEach(peers, id: \.0.id) { host, last in
                 Button {
                     if managing {
@@ -83,9 +77,18 @@ struct LettersPage: View {
                                     .accessibilityLabel("\(count) unread")
                             }
                         }
-                    }.padding(14).paperCard(edge: managing && chosen.contains(host.id) ? Ink.accent : Ink.rule).contentShape(Rectangle())
+                    }.padding(.vertical, 8).padding(.horizontal, 5)
+                        .background(managing && chosen.contains(host.id) ? Ink.selected : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(alignment: .bottom) { Divider().overlay(Ink.rule.opacity(0.55)) }
+                        .contentShape(Rectangle())
                 }.buttonStyle(PaperPress())
             }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 10) {
+                shortcut("search", "People", .search, color: Ink.selected)
+                shortcut("rooms", "Rankings", .rankings, color: Ink.accent)
+                shortcut("radio", "News", .bulletin("index"), color: Ink.coral)
+                shortcut("save", "Album", .album, color: Ink.selected)
+            }.padding(.vertical, 4)
             RowAction(title: "Connections", detail: "\(friends.count) mutual") { nav.push(.relations("Friends")) }
             if !friends.isEmpty {
                 ScrollView(.horizontal) {
@@ -107,6 +110,42 @@ struct LettersPage: View {
 
         }
     }
+    @ViewBuilder private func emptyInbox(_ people: [HostCard]) -> some View {
+        if query.trimmed.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 14) {
+                    Glyph(name: "messages", size: 36)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Start a conversation").font(.system(.title3, design: .rounded).bold())
+                        Text("Visit a profile to write your first message.")
+                            .font(.subheadline).foregroundStyle(Ink.subtle)
+                    }
+                }
+                Button("Find people") { nav.push(.search) }.buttonStyle(ConsoleButton())
+            }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                .paperCard(fill: Ink.selected, edge: .clear)
+            let suggested = people.filter { $0.id != library.actorID && !library.hasBlock($0.id) }
+            if !suggested.isEmpty {
+                SectionName("People to explore")
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(suggested.prefix(8)) { person in
+                            Button { nav.push(.host(person.id)) } label: {
+                                VStack(spacing: 7) {
+                                    HostPortrait(host: person, size: 52)
+                                    Text(person.name).font(.caption.weight(.semibold)).lineLimit(2)
+                                }.frame(width: typeSize.isAccessibilitySize ? 116 : 76)
+                            }.buttonStyle(PaperPress())
+                        }
+                    }
+                }.scrollIndicators(.hidden)
+            }
+        } else {
+            EmptyMessage(title: "No matches", detail: "Try another name or a word from a message.")
+            ActionLink("Clear search") { query = "" }
+        }
+    }
+
     private func shortcut(_ icon: String, _ title: String, _ page: DeskPage, color: Color) -> some View {
         Button { nav.push(page) } label: {
             VStack(spacing: 7) {
