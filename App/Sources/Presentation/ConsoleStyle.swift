@@ -65,12 +65,21 @@ struct ActionLink: View {
     }
 }
 
+enum PaperGlyph: String {
+    case feed, mic, topics, messages, member, search, plus, heart, save, play, back, share
+}
+
 struct Glyph: View {
     let name: String
     var size: CGFloat = 21
     var body: some View {
-        StudioArt(name: "Dial-" + name, template: true, fit: true, fallback: name == "back" ? "Back" : name.capitalized)
-            .frame(width: size, height: size).accessibilityHidden(true)
+        Group {
+            if let mark = PaperGlyph(rawValue: name) {
+                StudioArt(name: mark.rawValue, collection: .controls, fit: true)
+            } else {
+                StudioArt(name: "Dial-" + name, template: true, fit: true)
+            }
+        }.frame(width: size, height: size).accessibilityHidden(true)
     }
 }
 
@@ -81,9 +90,11 @@ struct GlyphButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Glyph(name: name).foregroundStyle(selected ? Ink.onAccent : Ink.lilac)
+            Glyph(name: name, size: 24).foregroundStyle(Ink.text)
+                .saturation(name == "heart" && !selected ? 0 : 1)
                 .frame(width: 38, height: 38)
-                .paperCard(fill: selected ? Ink.accent : Ink.panel, radius: 12, edge: selected ? Ink.accent : Ink.rule)
+                .background(selected ? Ink.selected : Ink.ground, in: Circle())
+                .overlay { Circle().strokeBorder(selected ? Ink.lilac : Ink.rule, lineWidth: selected ? 2 : 1).allowsHitTesting(false) }
                 .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(PaperPress()).accessibilityLabel(label)
     }
@@ -150,8 +161,7 @@ extension View {
 
     func studioViewport() -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Ink.ground)
-            .ignoresSafeArea(.container, edges: .all)
+            .background { Ink.ground.ignoresSafeArea(.container) }
             .statusBarHidden(true)
     }
 
@@ -203,7 +213,6 @@ struct Page<Actions: View, Content: View>: View {
             .padding(.top, 16).padding(.bottom, 22)
             .pageMargins().frame(maxWidth: .infinity)
         }
-        .ignoresSafeArea(.container)
         .scrollDismissesKeyboard(.interactively)
         .accessibilityIdentifier("screen." + title)
         .onPreferenceChange(ArtworkReadFailure.self) { artworkFailed = $0 }

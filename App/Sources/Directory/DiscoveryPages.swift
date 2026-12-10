@@ -86,6 +86,7 @@ struct VideoFeedPage: View {
     @State private var selection = "For you"
     @State private var profileSetup = false
     @State private var spotlightID: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let localMovies = Dictionary(uniqueKeysWithValues: library.visibleBooths().compactMap { booth -> (String, URL)? in
@@ -99,39 +100,54 @@ struct VideoFeedPage: View {
         }
         let featured = Array(videos.prefix(videos.count > 5 ? 4 : min(2, max(1, videos.count - 1))))
         let selected = featured.first(where: { $0.id == spotlightID }) ?? featured.first
-        ScrollView {
-            VStack(spacing: 0) {
-                if let selected {
-                    FeaturedCarousel(posts: featured, localMovies: localMovies, selection: $spotlightID)
-                        .overlay(alignment: .topTrailing) { feedHeader.foregroundStyle(.white) }
-                    FeedActions(post: selected, url: localMovies[selected.id] ?? lineup.object(selected.video))
-                        .padding(.horizontal, 18)
-                } else { feedHeader }
-                VStack(alignment: .leading, spacing: 12) {
-                    modes
-                    DirectoryState()
-                    if videos.isEmpty && !lineup.loading && lineup.issue == nil {
-                        EmptyMessage(title: "No videos yet", detail: selection == "Following" ? "Follow a creator to see their videos here." : "Pull down to refresh.")
-                        ActionLink("Find people") { nav.push(.search) }
+        GeometryReader { viewport in
+            let top = viewport.safeAreaInsets.top
+            let height = max(160, min(viewport.size.width * 0.75, viewport.size.height * 0.42)) + top
+            let separateCaption = typeSize.isAccessibilitySize || viewport.size.height < 420
+            ScrollView {
+                VStack(spacing: 0) {
+                    if let selected {
+                        FeaturedCarousel(posts: featured, localMovies: localMovies, selection: $spotlightID, separateCaption: separateCaption)
+                            .frame(height: height)
+                            .overlay(alignment: .topTrailing) { feedHeader.padding(.top, top) }
+                        if separateCaption {
+                            FeaturedCaption(post: selected)
+                                .frame(maxWidth: .infinity, alignment: .leading).pageMargins().padding(.top, 10)
+                        }
+                        FeedActions(post: selected, url: localMovies[selected.id] ?? lineup.object(selected.video))
+                            .pageMargins().padding(.vertical, 4)
+                        Divider().overlay(Ink.rule)
+                    } else {
+                        feedHeader.padding(.top, top)
                     }
-                    VideoWall(posts: Array(videos.dropFirst(featured.count)), localMovies: localMovies)
-                    if library.mine.needsProfile == true { ActionLink("Set up your profile") { profileSetup = true } }
-                }.padding(.horizontal, 16).padding(.bottom, 18)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ChoiceStrip(options: ["For you", "Following"], choice: $selection)
+                        DirectoryState()
+                        if videos.isEmpty && !lineup.loading && lineup.issue == nil {
+                            EmptyMessage(title: "No videos yet", detail: selection == "Following" ? "Follow a creator to see their videos here." : "Pull down to refresh.")
+                            ActionLink("Find people") { nav.push(.search) }
+                        }
+                        VideoWall(posts: Array(videos.dropFirst(featured.count)), localMovies: localMovies)
+                        if library.mine.needsProfile == true { ActionLink("Set up your profile") { profileSetup = true } }
+                    }
+                    .frame(maxWidth: 780, alignment: .leading)
+                    .pageMargins().padding(.top, 8).padding(.bottom, 18)
+                }
             }
-        }.background(Ink.ground).ignoresSafeArea(.container)
+            .ignoresSafeArea(.container, edges: .top)
+            .refreshable { await lineup.reload() }
+        }
+        .background { Ink.ground.ignoresSafeArea(.container) }
         .toolbar(.hidden, for: .navigationBar)
-        .refreshable { await lineup.reload() }
         .studioSheet(isPresented: $profileSetup) { ProfileEditor(welcome: true) }
     }
-
-    private var modes: some View { ChoiceStrip(options: ["For you", "Following"], choice: $selection).fixedSize(horizontal: true, vertical: false) }
 
     private var feedHeader: some View {
         HStack(spacing: 6) {
             Spacer()
             GlyphButton(name: "search", label: "Search") { nav.push(.search) }
             GlyphButton(name: "plus", label: "Create a post", selected: true) { nav.push(.publish) }
-        }.padding(.horizontal, 16).padding(.top, 12)
+        }.pageMargins().padding(.top, 6)
     }
 }
 
@@ -169,26 +185,40 @@ private struct VideoTile: View {
     @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var nav: DeskNavigation
 
+    @EnvironmentObject private var playback: PlaybackDesk
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
+        let titleOnCover = !typeSize.isAccessibilitySize && playback.active != url
         VStack(alignment: .leading, spacing: 0) {
             FeedCover(post: post, url: url, featured: false, tileRatio: ratio)
-                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .padding([.top, .horizontal], 5)
-            VStack(alignment: .leading, spacing: 5) {
-                Button { nav.push(.room(post.id)) } label: {
-                    Text(post.title).font(.system(.headline, design: .rounded).weight(.bold)).lineLimit(2)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(PaperPress())
-                if let host = library.host(post.hostID, in: lineup.list) {
-                    Button { nav.push(.host(host.id)) } label: {
-                        HStack(spacing: 6) {
-                            HostPortrait(host: host, size: 20)
-                            Text(host.name).font(.caption.weight(.semibold)).lineLimit(1)
-                        }.frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(PaperPress()).foregroundStyle(Ink.lilac)
+                .overlay(alignment: .bottomLeading) {
+                    if titleOnCover {
+                        LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                        titleLink.foregroundStyle(.white)
+                    }
                 }
-            }.padding(12)
-        }.paperCard()
+            if !titleOnCover { titleLink }
+            if let host = library.host(post.hostID, in: lineup.list) {
+                Button { nav.push(.host(host.id)) } label: {
+                    HStack(spacing: 7) {
+                        HostPortrait(host: host, size: 23)
+                        Text(host.name).font(.caption.weight(.semibold)).lineLimit(2)
+                        Spacer(minLength: 0)
+                    }.padding(.horizontal, 10).frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(PaperPress()).foregroundStyle(Ink.lilac)
+            }
+        }.paperCard(radius: 16)
+    }
+
+    private var titleLink: some View {
+        Button { nav.push(.room(post.id)) } label: {
+            Text(post.title).font(.system(.headline, design: .rounded).weight(.bold))
+                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+        }.buttonStyle(PaperPress())
     }
 }
 
@@ -196,6 +226,7 @@ private struct FeaturedCarousel: View {
     let posts: [Program]
     let localMovies: [String: URL]
     @Binding var selection: String?
+    let separateCaption: Bool
     @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var playback: PlaybackDesk
     @EnvironmentObject private var nav: DeskNavigation
@@ -213,11 +244,11 @@ private struct FeaturedCarousel: View {
     }
 
     var body: some View {
-        Color.clear.aspectRatio(1.23, contentMode: .fit).overlay {
+        Color.clear.overlay {
             TabView(selection: Binding<String>(get: { current }, set: { selection = $0 })) {
                 ForEach(posts) { post in
                     if let url = localMovies[post.id] ?? lineup.object(post.video) {
-                        FeedCover(post: post, url: url, featured: true).tag(post.id)
+                        FeedCover(post: post, url: url, featured: true, separateCaption: separateCaption).tag(post.id)
                     }
                 }
             }.tabViewStyle(.page(indexDisplayMode: .never))
@@ -253,11 +284,14 @@ private struct FeedCover: View {
     let url: URL
     let featured: Bool
     var tileRatio: CGFloat = 0.84
-    @EnvironmentObject private var library: StudioLibrary
-    @EnvironmentObject private var lineup: LineupDesk
-    @EnvironmentObject private var nav: DeskNavigation
+    var separateCaption = false
     @EnvironmentObject private var playback: PlaybackDesk
     @State private var attempted = false
+
+    @ViewBuilder private var coverSurface: some View {
+        if featured { Color.black }
+        else { Color.black.aspectRatio(tileRatio, contentMode: .fit) }
+    }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -265,7 +299,7 @@ private struct FeedCover: View {
                 attempted = true
                 playback.toggle(url)
             } label: {
-                Color.black.aspectRatio(featured ? 1.23 : tileRatio, contentMode: .fit)
+                coverSurface
                     .overlay {
                         if playback.active == url { FilmScreen(player: playback.player) }
                         else { ProgramArtwork(program: post, cropAlignment: featured ? .top : .center) }
@@ -278,24 +312,42 @@ private struct FeedCover: View {
                     }
                     .overlay(alignment: featured ? .center : .topTrailing) {
                         if playback.active != url || !playback.playing {
-                            Glyph(name: "play", size: featured ? 25 : 13).foregroundStyle(.white)
-                                .padding(featured ? 13 : 8).background(Ink.cobalt, in: Circle()).padding(8)
+                            Glyph(name: "play", size: featured ? 27 : 16)
+                                .padding(featured ? 13 : 8).background(Ink.ground.opacity(0.9), in: Circle()).padding(8)
                         }
                     }.clipped().contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel((playback.active == url && playback.playing ? "Pause " : "Play ") + post.title)
-            if featured && !(playback.active == url && playback.playing) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Button { nav.push(.room(post.id)) } label: { Text(post.title).font(.system(.largeTitle, design: .rounded).bold()).lineLimit(2) }
-                    if let host = library.host(post.hostID, in: lineup.list) {
-                        Button { nav.push(.host(host.id)) } label: {
-                            HStack(spacing: 8) { HostPortrait(host: host, size: 26); Text(host.name).font(.subheadline.weight(.semibold)) }
-                        }
-                    }
-                }.buttonStyle(.plain).foregroundStyle(.white).padding(.trailing, 65).padding(18)
+            if featured && !separateCaption && !(playback.active == url && playback.playing) {
+                FeaturedCaption(post: post).foregroundStyle(.white)
+                    .padding(.trailing, 65).padding(18)
             }
             if attempted, let fault = playback.fault { Text(fault).font(.caption).foregroundStyle(.white).padding(6).background(.black) }
         }.onDisappear { if playback.active == url { playback.stop() } }
         .onChange(of: playback.active) { _, next in if let next, next != url { attempted = false } }
+    }
+}
+
+private struct FeaturedCaption: View {
+    let post: Program
+    @EnvironmentObject private var nav: DeskNavigation
+    @EnvironmentObject private var library: StudioLibrary
+    @EnvironmentObject private var lineup: LineupDesk
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Button { nav.push(.room(post.id)) } label: {
+                Text(post.title).font(.system(.title, design: .rounded).bold())
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let host = library.host(post.hostID, in: lineup.list) {
+                Button { nav.push(.host(host.id)) } label: {
+                    HStack(spacing: 8) {
+                        HostPortrait(host: host, size: 26)
+                        Text(host.name).font(.subheadline.weight(.semibold))
+                    }
+                }
+            }
+        }.buttonStyle(.plain).multilineTextAlignment(.leading)
     }
 }
 
@@ -305,6 +357,20 @@ private struct FeedActions: View {
     @EnvironmentObject private var nav: DeskNavigation
     @EnvironmentObject private var library: StudioLibrary
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                reactions
+                Spacer(minLength: 12)
+                sharing
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                reactions
+                sharing
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }.buttonStyle(.plain).foregroundStyle(Ink.text)
+    }
+
+    private var reactions: some View {
         HStack(spacing: 10) {
             GlyphButton(name: "heart", label: "Like", selected: library.mine.likes.contains(post.id)) {
                 library.edit { if !$0.likes.insert(post.id).inserted { $0.likes.remove(post.id) } }
@@ -312,11 +378,22 @@ private struct FeedActions: View {
             Button { nav.push(.comments(post.id)) } label: {
                 HStack(spacing: 5) { Glyph(name: "messages", size: 19); Text(String(library.notes(for: post.id).count)).font(.subheadline) }.frame(minHeight: 44)
             }.accessibilityLabel("Comments")
-            Spacer()
-            if let url { ShareLink(item: url) { Text("Share").font(.subheadline.weight(.semibold)).frame(minHeight: 44) } }
+        }
+    }
+
+    private var sharing: some View {
+        HStack(spacing: 12) {
+            if let url {
+                ShareLink(item: url) {
+                    HStack(spacing: 5) {
+                        Glyph(name: "share", size: 19)
+                        Text("Share").font(.subheadline.weight(.semibold))
+                    }.frame(minHeight: 44)
+                }
+            }
             ActionLink(library.mine.follows.contains(post.hostID) ? "Following" : "Follow") { library.follow(post.hostID) }
                 .disabled(post.hostID == library.actorID)
-        }.buttonStyle(.plain).foregroundStyle(Ink.text)
+        }
     }
 }
 
@@ -333,14 +410,15 @@ struct RoomsPage: View {
         Page("Voice rooms", back: false) {
             Button { nav.push(.createRoom) } label: {
                 HStack(spacing: 12) {
-                    Color.clear.frame(width: 92, height: 92).overlay {
+                    Color.clear.frame(width: typeSize.isAccessibilitySize ? 56 : 76, height: 80).overlay {
                         StudioArt(name: "string-phone", collection: .welcome)
                     }.clipped().accessibilityHidden(true)
                     Text("Create a voice room").font(.system(.title3, design: .rounded).bold())
-                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                        .padding(.vertical, 8)
                     Spacer(minLength: 0)
                     Glyph(name: "plus", size: 18).foregroundStyle(Ink.onAccent)
-                        .frame(width: 36, height: 36).background(Ink.accent, in: Circle())
+                        .frame(width: 36, height: 36).background(Ink.ground, in: Circle())
                 }.padding(.trailing, 14).paperCard(fill: Ink.selected)
             }.buttonStyle(PaperPress())
             Button { nav.push(.search) } label: {
@@ -381,42 +459,37 @@ private struct RoomCoverCard: View {
         let portrait = [host?.portrait].compactMap { $0 }.filter { $0 != room.cover }
         let photos = (portrait + gallery).prefix(2)
         VStack(alignment: .leading, spacing: 0) {
-            Color.clear.aspectRatio(1.12, contentMode: .fit)
-                .overlay {
-                    GeometryReader { proxy in
-                        HStack(spacing: 2) {
-                            ProgramArtwork(program: room, cropAlignment: .top)
-                            if !photos.isEmpty {
-                                VStack(spacing: 2) {
-                                    ForEach(Array(photos.enumerated()), id: \.offset) { _, key in
-                                        MediaArtwork(url: lineup.object(key), plate: "PortraitPlate", missing: true)
-                                    }
-                                }.frame(width: proxy.size.width * 0.32)
-                            }
+            Color.clear.aspectRatio(1.3, contentMode: .fit)
+                .overlay { ProgramArtwork(program: room, cropAlignment: .top) }
+                .clipped()
+                .overlay(alignment: .topTrailing) {
+                    HStack(spacing: 4) {
+                        Glyph(name: "mic", size: 14)
+                        Text(room.seats.formatted()).font(.caption.bold())
+                    }.padding(.horizontal, 8).padding(.vertical, 5)
+                        .foregroundStyle(.white).background(Ink.ground.opacity(0.92), in: Capsule())
+                        .padding(7).accessibilityLabel("\(room.seats) seats")
+                }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 4) {
+                    Text(room.genre).font(.caption.weight(.semibold)).foregroundStyle(Ink.lilac)
+                    Spacer(minLength: 0)
+                    HStack(spacing: -5) {
+                        ForEach(Array(photos), id: \.self) { key in
+                            MediaArtwork(url: lineup.object(key), plate: "PortraitPlate", missing: true)
+                                .frame(width: 23, height: 23).clipShape(Circle())
+                                .overlay { Circle().strokeBorder(Ink.panel, lineWidth: 1.5) }
                         }
                     }
                 }
-                .overlay(alignment: .topLeading) {
-                    HStack(spacing: 4) {
-                        Glyph(name: "mic", size: 12)
-                        Text("\(room.seats)").font(.caption.bold())
-                    }.padding(.horizontal, 7).padding(.vertical, 4).foregroundStyle(Ink.onAccent).background(Ink.lilac, in: Capsule()).padding(8)
-                        .accessibilityLabel("\(room.seats) seats")
-                }.clipped()
-            VStack(alignment: .leading, spacing: 6) {
-                Text(room.genre).font(.caption.weight(.semibold))
-                Text(room.title).font(.system(.headline, design: .rounded).bold()).lineLimit(2)
+                Text(room.title).font(.system(.headline, design: .rounded).bold())
+                    .fixedSize(horizontal: false, vertical: true)
                 if let host {
-                    HStack(spacing: 6) {
-                        HostPortrait(host: host, size: 22)
-                        Text(host.name).font(.caption).lineLimit(1)
-                        Spacer(minLength: 4)
-                        Glyph(name: "back", size: 12).rotationEffect(.degrees(180))
-                    }
+                    Text(host.name).font(.caption).foregroundStyle(Ink.subtle)
                 }
-            }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                .foregroundStyle(Ink.onAccent).background(Ink.lilac)
-        }.paperCard(radius: 16, edge: Ink.lilac).contentShape(Rectangle())
+            }.padding(11).frame(maxWidth: .infinity, alignment: .leading)
+        }.foregroundStyle(Ink.text).multilineTextAlignment(.leading)
+            .paperCard(radius: 17).contentShape(Rectangle())
     }
 }
 

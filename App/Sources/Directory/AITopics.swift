@@ -66,6 +66,8 @@ private enum CloudWorkshop {
 }
 
 struct AITopicsPage: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .title2) private var minimumCopyWidth: CGFloat = 200
     @EnvironmentObject private var nav: DeskNavigation
     var body: some View {
         Page("AI Topics", back: false) {
@@ -77,27 +79,29 @@ struct AITopicsPage: View {
                 }.buttonStyle(PaperPress())
             }
             Button { nav.push(.topic(.captions)) } label: {
-                HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Caption workshop").font(.system(.largeTitle, design: .rounded).weight(.bold))
-                        Text("Turn a detail from your clip into a caption.").font(.subheadline)
-                        Glyph(name: "back", size: 15).rotationEffect(.degrees(180))
-                            .foregroundStyle(Ink.onAccent).frame(width: 36, height: 36).background(Ink.accent, in: Circle())
-                    }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                    workshopArt(.captions).frame(maxWidth: .infinity)
-                }.frame(minHeight: 204).foregroundStyle(.white)
-                    .paperCard(fill: Ink.selected, radius: 20)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        workshopIntro.frame(minWidth: minimumCopyWidth, maxWidth: .infinity, alignment: .leading)
+                        workshopArt(.captions).frame(width: 124)
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        workshopArt(.captions, fit: true).frame(height: 140)
+                        workshopIntro
+                    }
+                }
+                .foregroundStyle(.white)
+                .paperCard(fill: Ink.selected, radius: 20)
             }.buttonStyle(PaperPress())
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 12)], alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 145), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
                 ForEach([CreatorTopic.shots, .questions]) { topic in
                     Button { nav.push(.topic(topic)) } label: {
                         VStack(alignment: .leading, spacing: 0) {
-                            workshopArt(topic).aspectRatio(0.74, contentMode: .fit)
+                            workshopArt(topic, fit: true).aspectRatio(typeSize.isAccessibilitySize ? 1.8 : 1.1, contentMode: .fit)
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(topic.title).font(.headline)
+                                Text(topic.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                                 Text(topic == .shots ? "Plan three shots." : "Find an opening question.")
-                                    .font(.caption).foregroundStyle(Ink.subtle)
-                            }.padding(12)
+                                    .font(.caption).foregroundStyle(Ink.subtle).fixedSize(horizontal: false, vertical: true)
+                            }.multilineTextAlignment(.leading).padding(12)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                             .paperCard()
                     }.buttonStyle(PaperPress())
@@ -106,9 +110,20 @@ struct AITopicsPage: View {
         }
     }
 
-    private func workshopArt(_ topic: CreatorTopic) -> some View {
-        Color.clear.overlay {
-            StudioArt(name: "Print-" + topic.rawValue)
+    private var workshopIntro: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(CreatorTopic.captions.title).font(.system(.title2, design: .rounded).bold())
+            Text("Turn a detail from your clip into a caption.").font(.subheadline)
+            Glyph(name: "back", size: 15).rotationEffect(.degrees(180))
+                .foregroundStyle(Ink.onAccent).frame(width: 36, height: 36).background(Ink.accent, in: Circle())
+        }
+        .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func workshopArt(_ topic: CreatorTopic, fit: Bool = false) -> some View {
+        Ink.ground.overlay {
+            StudioArt(name: "Print-" + topic.rawValue, fit: fit)
         }.clipped().accessibilityHidden(true)
     }
 }

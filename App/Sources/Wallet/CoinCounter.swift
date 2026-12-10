@@ -26,7 +26,7 @@ import StoreKit
     }
 
     private func loadOffers() async throws -> [CoinOffer] {
-        let data = try await StudioHTTP.bytes(at: StudioConfiguration.artRoot.appendingPathComponent("offers-v1.json"))
+        let data = try await StudioHTTP.bytes(at: StudioConfiguration.offersURL)
         let packs = try JSONDecoder().decode([CoinOffer].self, from: data)
         guard !packs.isEmpty, Set(packs.map(\.id)).count == packs.count,
               Set(packs.map(\.productID)).count == packs.count,

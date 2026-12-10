@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AccountPage: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var nav: DeskNavigation
     var body: some View {
@@ -36,14 +37,16 @@ struct AccountPage: View {
                     StudioArt(name: "open-windows", collection: .welcome)
                         .overlay(LinearGradient(colors: [Ink.ground.opacity(0.48), Ink.ground.opacity(0.88)], startPoint: .top, endPoint: .bottom))
                 }.paperCard(radius: 22)
-            HStack(spacing: 10) {
+            let shortcutsLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+            shortcutsLayout {
                 shortcut("Wallet", book.balanceLabel, .wallet)
                 shortcut("Check-in journal", "Level " + String(book.listeningLevel), .checkIn)
             }
-            HStack(spacing: 12) {
-                profileTool("DockTopics", "Topic ideas", .savedTopics)
-                profileTool("DockFeed", "Create", .create)
-                profileTool("DockInbox", "Connections", .relations("Following"))
+            shortcutsLayout {
+                profileTool(.topics, "Topic ideas", .savedTopics)
+                profileTool(.plus, "Create", .create)
+                profileTool(.messages, "Connections", .relations("Following"))
             }
             SectionName("Library")
             VStack(spacing: 5) {
@@ -61,11 +64,10 @@ struct AccountPage: View {
             }
         }
     }
-    private func profileTool(_ image: String, _ label: String, _ route: DeskPage) -> some View {
+    private func profileTool(_ mark: PaperGlyph, _ label: String, _ route: DeskPage) -> some View {
         Button { nav.push(route) } label: {
             VStack(spacing: 8) {
-                StudioArt(name: image, template: true, fit: true).frame(width: 22, height: 22)
-                    .foregroundStyle(Ink.accent).accessibilityHidden(true)
+                Glyph(name: mark.rawValue, size: 28)
                 Text(label).font(.caption.weight(.semibold))
             }.frame(maxWidth: .infinity, minHeight: 68).paperCard(radius: 14)
         }.buttonStyle(PaperPress())

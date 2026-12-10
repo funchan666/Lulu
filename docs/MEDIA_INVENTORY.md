@@ -6,4 +6,4 @@
 
 逐项记录见[部署清单](media-deployment.json)。assets 按来源列出原文件与发布键，objects 记录每个回读对象，nativeSources 对应固定界面资源和设计文件。原生资源体积见[资源体积](SIZE_BUDGET.md)。
 
-当前版本从 Supabase 的 studio-ui-v1 在线读取 26 张固定界面图片和 1 份金币商品配置。上述 27 个对象已用公开读取权限逐项回读并按 SHA-256 校验，清单列于 media-deployment.json 的 runtimeUIAndOffers。App 仅在内存中复用下载的界面图片。
+固定界面图片在 App/Resources/Artwork.xcassets 中随版本发布，包括按钮与导航图标、欢迎插画、AI 专题图和默认封面。金币商品配置仍从 Supabase 获取。清单中的 runtimeUIAndOffers 保留旧版远端部署记录。

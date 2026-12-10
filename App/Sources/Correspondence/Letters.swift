@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LettersPage: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var nav: DeskNavigation
@@ -19,18 +20,21 @@ struct LettersPage: View {
             return (host, last)
         }.sorted { $0.1.sent > $1.1.sent }
         Page("Chat", back: false) {
-            HStack(spacing: 8) {
+            let searchLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(spacing: 8))
+            searchLayout {
                 HStack(spacing: 8) {
                     Glyph(name: "search", size: 18).foregroundStyle(Ink.subtle)
                     TextField("Search conversations", text: $query)
                 }.entryStyle()
                 ActionLink("Activity" + (unread > 0 ? " (\(unread))" : "")) { nav.push(.notices) }
             }
-            HStack(spacing: 3) {
-                shortcut("search", "People", .search, color: Ink.lilac)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 10) {
+                shortcut("search", "People", .search, color: Ink.selected)
                 shortcut("rooms", "Rankings", .rankings, color: Ink.accent)
                 shortcut("radio", "News", .bulletin("index"), color: Ink.coral)
-                shortcut("save", "Album", .album, color: Ink.lilac)
+                shortcut("save", "Album", .album, color: Ink.selected)
             }.padding(.vertical, 4)
             HStack {
                 SectionName("Conversations")

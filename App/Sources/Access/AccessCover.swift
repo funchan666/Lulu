@@ -1,4 +1,4 @@
-import ImageIO
+import Accessibility
 import SwiftUI
 import WebKit
 
@@ -127,19 +127,6 @@ struct StudioLaunch: View {
     }
 }
 
-// Welcome artwork has its own public manifest, separate from the community feed.
-private struct WelcomeStory: Decodable {
-    let filename: String
-    let headline: String
-    let caption: String
-}
-
-private struct WelcomeMoment: Identifiable {
-    var id: String { story.filename }
-    let story: WelcomeStory
-    let image: UIImage
-}
-
 private struct WelcomeReveal: ViewModifier {
     let visible: Bool
     let quiet: Bool
@@ -155,50 +142,15 @@ private struct WelcomeReveal: ViewModifier {
     }
 }
 
-private let welcomePhotoDuration: TimeInterval = 5
-
-private struct WelcomePhoto: View {
-    let image: UIImage
-    let size: CGSize
-    let running: Bool
-    let reduceMotion: Bool
-    @State private var started: Date?
-    @State private var elapsed: TimeInterval = 0
-
-    private func elapsedTime(at date: Date) -> TimeInterval {
-        min(welcomePhotoDuration, elapsed + (started.map { max(0, date.timeIntervalSince($0)) } ?? 0))
-    }
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !running)) { frame in
-            let fraction = reduceMotion ? 0 : elapsedTime(at: frame.date) / welcomePhotoDuration
-            Image(uiImage: image).resizable().scaledToFill()
-                .frame(width: size.width, height: size.height)
-                .scaleEffect(1 + 0.045 * fraction, anchor: UnitPoint(x: 0.5, y: 0.42))
-                .clipped()
-        }
-        .onChange(of: running, initial: true) { _, moving in
-            let now = Date.now
-            elapsed = elapsedTime(at: now)
-            started = moving ? now : nil
-        }
-    }
-}
-
 private struct WelcomeBackdrop: View {
-    let moment: WelcomeMoment?
-    let reduceMotion: Bool
-    let advancing: Bool
-
     var body: some View {
         GeometryReader { geometry in
             ZStack {
                 LinearGradient(colors: [Color(red: 0.18, green: 0.25, blue: 0.39), Ink.ground],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
-                if let moment {
-                    WelcomePhoto(image: moment.image, size: geometry.size, running: advancing, reduceMotion: reduceMotion)
-                        .id(moment.id).transition(.opacity)
-                }
+                StudioArt(name: "string-phone", collection: .welcome)
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
                 LinearGradient(stops: [
                     .init(color: .clear, location: 0.43),
                     .init(color: Ink.ground.opacity(0.20), location: 0.57),
@@ -206,16 +158,56 @@ private struct WelcomeBackdrop: View {
                     .init(color: Ink.ground.opacity(0.98), location: 1)
                 ], startPoint: .top, endPoint: .bottom)
             }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.55), value: moment?.id)
         }
         .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
+private struct AccessProgress: View {
+    let title: String
+    let quiet: Bool
+    @Environment(\.scenePhase) private var scenePhase
+    private let inks = [Ink.coral, Ink.lilac, Ink.accent]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title).font(.system(.headline, design: .rounded).bold())
+                .foregroundStyle(Ink.text)
+            if quiet || scenePhase != .active {
+                marks(active: nil)
+            } else {
+                PhaseAnimator([0, 1, 2, 3]) { phase in
+                    marks(active: phase)
+                } animation: { _ in .easeInOut(duration: 0.24) }
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background(Ink.selected, in: Capsule())
+        .overlay { Capsule().strokeBorder(Ink.lilac, lineWidth: 1) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .onAppear {
+            if UIAccessibility.isVoiceOverRunning {
+                AccessibilityNotification.Announcement(title).post()
+            }
+        }
+    }
+
+    private func marks(active: Int?) -> some View {
+        HStack(spacing: 2) {
+            ForEach(inks.indices, id: \.self) { index in
+                Text("•").font(.system(.headline, design: .rounded).bold())
+                    .foregroundStyle(inks[index])
+                    .offset(y: active == index ? -3 : 0)
+            }
+        }
+        .fixedSize().accessibilityHidden(true)
+    }
+}
+
 struct AccessCover: View {
     @EnvironmentObject private var access: AccessDesk
-    @EnvironmentObject private var lineup: LineupDesk
-    @State private var moments: [WelcomeMoment] = []
     @State private var email = ""
     @State private var registering = false
     @State private var confirmation = ""
@@ -228,8 +220,6 @@ struct AccessCover: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var selectedID: String?
     @State private var showsForm = false
     @State private var entered = false
     @ScaledMetric(relativeTo: .largeTitle) private var headlineSize: CGFloat = 50
@@ -237,19 +227,9 @@ struct AccessCover: View {
 
     private var prefersQuiet: Bool { reduceMotion || voiceOver }
 
-    private var current: WelcomeMoment? {
-        moments.first { $0.id == selectedID } ?? moments.first
-    }
-
-    private var rotatingID: String? {
-        guard moments.count > 1, !showsForm, !prefersQuiet,
-              scenePhase == .active else { return nil }
-        return current?.id
-    }
-
     var body: some View {
         ZStack {
-            WelcomeBackdrop(moment: current, reduceMotion: prefersQuiet, advancing: rotatingID != nil)
+            WelcomeBackdrop()
             GeometryReader { bounds in
                 let area = formArea(in: bounds)
                 ScrollView {
@@ -266,11 +246,6 @@ struct AccessCover: View {
                     .padding(.bottom, focus == nil ? 32 : 12)
                     .frame(maxWidth: .infinity, minHeight: area.height, alignment: .bottom)
                     .contentShape(Rectangle())
-                    .simultaneousGesture(DragGesture(minimumDistance: 32).onEnded { value in
-                        let delta = value.translation
-                        guard !showsForm, abs(delta.width) > abs(delta.height) * 1.5 else { return }
-                        step(delta.width < 0 ? 1 : -1)
-                    })
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .scrollIndicators(.hidden)
@@ -286,44 +261,24 @@ struct AccessCover: View {
             if email.isEmpty, let suggested = access.entryEmail { email = suggested }
             entered = true
         }
-        .task(id: lineup.connected) { await loadMoments() }
-        .task(id: rotatingID) {
-            guard let id = rotatingID else { return }
-            do { try await Task.sleep(for: .seconds(welcomePhotoDuration)) } catch { return }
-            guard !Task.isCancelled, rotatingID == id else { return }
-            step(1)
-        }
         .studioSheet(item: $policy) { PolicyView(leaf: $0) }
-    }
-
-    private func step(_ delta: Int) {
-        guard moments.count > 1 else { return }
-        let index = moments.firstIndex { $0.id == current?.id } ?? 0
-        selectedID = moments[(index + delta + moments.count) % moments.count].id
     }
 
     private var invitation: some View {
         VStack(alignment: .leading, spacing: 30) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(current?.story.headline ?? "Share your day.")
-                .font(.system(size: headlineSize, weight: .bold, design: .rounded))
-                .tracking(-0.9)
-                .modifier(WelcomeReveal(visible: entered, quiet: prefersQuiet, delay: 0))
+                Text("Pass it on.")
+                    .font(.system(size: headlineSize, weight: .bold, design: .rounded))
+                    .tracking(-0.9)
+                    .modifier(WelcomeReveal(visible: entered, quiet: prefersQuiet, delay: 0))
 
-                Text(current?.story.caption ?? "One small moment makes a clip worth sharing.")
+                Text("Share the clip you keep replaying.")
                     .font(.system(size: supportingSize, weight: .medium))
                     .modifier(WelcomeReveal(visible: entered, quiet: prefersQuiet, delay: 0.08))
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            .accessibilityActions {
-                if moments.count > 1 {
-                    Button("Previous illustration") { step(-1) }
-                    Button("Next illustration") { step(1) }
-                }
-            }
-
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
                     loginButton
@@ -377,8 +332,11 @@ struct AccessCover: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             consent
-            primaryButton(access.working ? (registering ? "Creating account…" : "Signing in…") :
-                            (registering ? "Create account" : "Sign in"), action: enter)
+            if access.working {
+                AccessProgress(title: registering ? "Creating account" : "Signing in", quiet: prefersQuiet)
+            } else {
+                primaryButton(registering ? "Create account" : "Sign in", action: enter)
+            }
         }
         .padding(18)
         .background(Ink.ground.opacity(0.96), in: RoundedRectangle(cornerRadius: 24))
@@ -402,44 +360,6 @@ struct AccessCover: View {
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .foregroundStyle(Ink.ground).background(Ink.accent, in: Capsule())
         }.buttonStyle(.plain)
-    }
-
-    @MainActor private func loadMoments() async {
-        let folder = "welcome-art-v1/"
-        guard lineup.connected, let manifest = lineup.object(folder + "share-stories.json"),
-              let data = try? await StudioHTTP.bytes(at: manifest),
-              let entries = try? JSONDecoder().decode([WelcomeStory].self, from: data),
-              !Task.isCancelled else { return }
-
-        let stories = entries.filter {
-            $0.filename.hasSuffix(".webp") && !$0.filename.contains("/") &&
-            !$0.headline.trimmed.isEmpty && !$0.caption.trimmed.isEmpty
-        }
-        let cached = moments
-        var loaded: [WelcomeMoment] = []
-        for story in stories where !loaded.contains(where: { $0.id == story.filename }) {
-            guard !Task.isCancelled else { return }
-            if let previous = cached.first(where: { $0.id == story.filename }) {
-                loaded.append(WelcomeMoment(story: story, image: previous.image))
-            } else if let url = lineup.object(folder + story.filename),
-                      let bytes = try? await StudioHTTP.bytes(at: url),
-                      !Task.isCancelled, let image = Self.thumbnail(bytes, maxPixels: 1752) {
-                loaded.append(WelcomeMoment(story: story, image: image))
-            }
-            if cached.isEmpty && !Task.isCancelled { moments = loaded }
-        }
-        guard !Task.isCancelled else { return }
-        moments = loaded
-    }
-
-    private static func thumbnail(_ data: Data, maxPixels: Int) -> UIImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixels
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) }
     }
 
     private func formArea(in bounds: GeometryProxy) -> CGRect {

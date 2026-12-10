@@ -2,13 +2,13 @@ import SwiftUI
 
 enum DeskTab: String, CaseIterable {
     case feed = "Feed", rooms = "Rooms", topics = "AI Topics", inbox = "Chat", me = "Me"
-    var artwork: String {
+    var artwork: PaperGlyph {
         switch self {
-        case .feed: return "DockFeed"
-        case .rooms: return "DockRooms"
-        case .topics: return "DockTopics"
-        case .inbox: return "DockInbox"
-        case .me: return "DockMe"
+        case .feed: return .feed
+        case .rooms: return .mic
+        case .topics: return .topics
+        case .inbox: return .messages
+        case .me: return .member
         }
     }
 }
@@ -61,7 +61,6 @@ struct RadioShell: View {
                 if atRoot, edge == .trailing { DialDock(vertical: true) }
             }
         }
-        .ignoresSafeArea(.container)
         .environmentObject(nav)
         .onChange(of: nav.tab) { _, _ in playback.stop() }
     }
@@ -151,8 +150,9 @@ private struct SystemDockPreference<Content: View>: View {
 
 private struct DialDock: View {
     let vertical: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var selection
     @EnvironmentObject private var nav: DeskNavigation
-    @ScaledMetric(relativeTo: .caption) private var barHeight: CGFloat = 57
     var body: some View {
         if vertical {
             GeometryReader { geo in
@@ -164,25 +164,39 @@ private struct DialDock: View {
         } else {
             GeometryReader { geo in
                 let band = FoldGeometry.availableBand(geo)
+                let width = min(432, max(0, band.width - 16))
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 0) { items }.frame(minWidth: 220)
-                    ScrollView(.horizontal) { HStack { items } }.scrollIndicators(.hidden)
-                }.frame(width: band.width, height: geo.size.height)
+                    ScrollView(.horizontal) { HStack(spacing: 0) { items } }.scrollIndicators(.hidden)
+                }
+                .padding(.horizontal, 4)
+                .frame(width: width, height: 48)
+                .background(Ink.panel, in: Capsule())
+                .overlay { Capsule().strokeBorder(Ink.rule.opacity(0.65), lineWidth: 1).allowsHitTesting(false) }
                 .position(x: band.midX, y: geo.size.height / 2)
             }
-            .frame(height: barHeight).padding(.bottom, 8).background(Ink.panel)
-            .overlay(alignment: .top) { Divider().overlay(Ink.rule).allowsHitTesting(false) }
+            .frame(height: 56)
+            .background { Ink.ground.ignoresSafeArea(.container, edges: .bottom) }
         }
     }
     @ViewBuilder private var items: some View {
         ForEach(DeskTab.allCases, id: \.self) { tab in
+            let selected = nav.tab == tab
             Button { nav.tab = tab } label: {
-                StudioArt(name: tab.artwork, template: true, fit: true, fallback: tab.rawValue)
-                    .frame(width: 25, height: 25)
-                    .foregroundStyle(nav.tab == tab ? Ink.onAccent : Ink.lilac)
-                    .frame(width: 50, height: 38)
-                    .background(nav.tab == tab ? Ink.accent : .clear, in: RoundedRectangle(cornerRadius: 13))
-                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 48)
+                StudioArt(name: tab.artwork.rawValue, collection: .controls, fit: true)
+                    .frame(width: 29, height: 29)
+                    .saturation(selected ? 1 : 0.55)
+                    .scaleEffect(selected ? 1.07 : 0.94)
+                    .frame(width: 44, height: 38)
+                    .background {
+                        if selected {
+                            Capsule().fill(Ink.selected)
+                                .overlay { Capsule().strokeBorder(Ink.lilac, lineWidth: 1.5) }
+                                .matchedGeometryEffect(id: "dock-selection", in: selection)
+                        }
+                    }
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: nav.tab)
+                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
             }.buttonStyle(PaperPress()).accessibilityLabel(tab.rawValue)
                 .accessibilityAddTraits(nav.tab == tab ? .isSelected : [])

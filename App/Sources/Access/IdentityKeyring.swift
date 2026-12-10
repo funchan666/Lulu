@@ -145,6 +145,7 @@ private enum PasswordProof {
 
     func enter(email rawEmail: String, password: String, registering: Bool) async {
         guard !working else { return }
+        issue = nil
         working = true
         defer { working = false }
         do {

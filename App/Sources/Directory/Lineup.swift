@@ -113,7 +113,7 @@ struct StudioConfiguration: Decodable {
     let websiteURL: String
     let termsURL: String
     let privacyURL: String
-    static let artRoot = projectURL.appendingPathComponent("storage/v1/object/public/lulu-media/studio-ui-v1")
+    static let offersURL = projectURL.appendingPathComponent("storage/v1/object/public/lulu-media/studio-ui-v1/offers-v1.json")
 
     private static let bundled: StudioConfiguration? = {
         guard let url = Bundle.main.url(forResource: "StudioConfiguration", withExtension: "json"),
