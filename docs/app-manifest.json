@@ -1,0 +1,140 @@
+{
+  "schema_version": 20,
+  "workspace_root": "/Users/chengdupengyuyan/Fun",
+  "framework": "native-ios",
+  "language": "swift",
+  "platforms": [
+    "ios"
+  ],
+  "minimum_ios": "17.0",
+  "codex": {
+    "register_project_folders": true,
+    "create_thread_per_app": false,
+    "environment": "local"
+  },
+  "github": {
+    "owner": "funchan666",
+    "visibility": "private",
+    "default_branch": "main"
+  },
+  "delivery_mode": "local-business-supabase-media",
+  "iap_mode": "local-storekit",
+  "bundle_id_prefix": "com.funchan666",
+  "apps": [
+    {
+      "source_mode": "new-native",
+      "ui_stack": "swiftui",
+      "ui_stack_rationale": "原生导航、媒体、认证和交易均由系统框架承载。房间排练需要在容器变化时保留状态。",
+      "app_name": "Lulu",
+      "name_meaning_zh": "沿用用户当前项目名称 Lulu。",
+      "name_theme_rationale": "简短名称用于夜间电台和小型聆听房间。",
+      "name_social_rationale": "听众通过房间、作者和关注关系找到熟悉的人。",
+      "repo_name": "Lulu",
+      "local_path": "/Users/chengdupengyuyan/Fun/Lulu",
+      "ios_display_name": "Lulu",
+      "ios_host_project": "Lulu.xcodeproj",
+      "ios_target": "Lulu",
+      "ios_scheme": "Lulu",
+      "source_root": "App/Sources",
+      "theme": "夜间电台与语音房",
+      "audience": "喜欢听节目、交流音乐与排练主持的听众",
+      "product_promise": "在同一份节目单里发现作者，编排并重访自己的节目。",
+      "main_loop": "浏览节目，打开房间，保存串场单，排练后回看记录。",
+      "primary_content": "视频舞台、语音房、短片、封面照片",
+      "currency_name": "Studio coins",
+      "unique_features": [
+        "可编辑的节目串场单与逐段排练记录",
+        "个人封套印章与房间伴奏"
+      ],
+      "tab_labels": [
+        "Live",
+        "Rooms",
+        "Messages",
+        "Me"
+      ],
+      "home_primary_task": "选一个节目进入房间或作者主页。",
+      "community_content_location": "Live 的节目详情展示房间讨论。",
+      "user_discovery_location": "Live 搜索和节目作者主页。",
+      "message_location": "Messages 显示会话、互关和活动。",
+      "creation_entry": "Live 加号选择舞台、语音房或投稿；Rooms 加号直达建房。",
+      "profile_structure": "资料、关系、串场单、收藏、相册、作品、签到、钱包与设置。",
+      "showcase_tab": "Live",
+      "showcase_media_direction": "一张主封面搭配节目缩图。",
+      "showcase_page_composition": "单张横封面加纵向节目清单。",
+      "showcase_supporting_sections": [
+        "For you",
+        "Following",
+        "On the dial"
+      ],
+      "visual_style": "炭梅色底、暖白字、单一杏色操作色与原创平面线图。",
+      "cyberpunk_intensity": 0,
+      "palette": [
+        "#130E15",
+        "#252126",
+        "#F6F2ED",
+        "#C1B9BC",
+        "#F6B893"
+      ],
+      "asset_direction": "节目物件与纯色人像占位，原创透明线形导航标记。",
+      "tab_background_directions": [
+        "深梅底与单张主节目封面",
+        "纯色底与左图右文房间行",
+        "纯色底与真实会话列表",
+        "纯色底与账户分区列表"
+      ],
+      "seed_data_direction": "四个预览作者、六个节目槽位；占位作者没有互关、粉丝或历史消息。",
+      "architecture_direction": "按身份、目录、工作室、排练、通信、媒体、交易拆分；账号写入通过受保护的原子归档。",
+      "domain_modules": [
+        "Directory",
+        "Booths",
+        "Studio",
+        "Correspondence",
+        "Wallet"
+      ],
+      "domain_model_types": [
+        "Program",
+        "BoothDraft",
+        "RunningOrder",
+        "MarginNote",
+        "DeskLetter",
+        "RoomStamp"
+      ],
+      "primary_flow_types": [
+        "DeskNavigation",
+        "RundownPage",
+        "WaitingCall"
+      ],
+      "theme_mapping": "每个房间使用节目 ID 连接串场单、印章、讨论和收藏。",
+      "bundle_id": "com.funchan666.lulu",
+      "bundle_id_status": "proposed",
+      "iap_sku_prefix": "",
+      "iap_products": [],
+      "requirements_file": "docs/DEVELOPMENT_REQUIREMENTS.md",
+      "provided_iap_products": [],
+      "additional_iap_products": [],
+      "iap_price_plan": {},
+      "swift_module_name": "Lulu",
+      "resource_roots": [
+        "App/Resources"
+      ]
+    }
+  ],
+  "backend": "supabase-storage",
+  "login_mode": "email-login-or-register-and-native-apple",
+  "call_mode": "waiting-only",
+  "automatic_followers": false,
+  "iap_price_policy": {
+    "currency": "USD",
+    "scope": "base-storefront",
+    "maximum": "99.99"
+  },
+  "toolchain_notes": "Xcode 27.2 / iPhoneOS 27.2 SDK declarations inspected; XcodeGen 2.44.1. Static delivery. Seven IAP IDs intentionally deferred by the user. Bundled placement preview until a public media root is supplied.",
+  "media_delivery": "remote-only",
+  "size_policy": {
+    "target_bytes": 50000000,
+    "mode": "quality-first-soft-target",
+    "report": "docs/SIZE_BUDGET.md"
+  },
+  "swift_version": "Swift 5 language mode, SDK interface built with Apple Swift 6.4.2",
+  "offline_fallback": false
+}

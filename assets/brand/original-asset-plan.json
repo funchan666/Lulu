@@ -1,0 +1,289 @@
+{
+  "schema_version": 6,
+  "generator": "imagegen/gpt-image-2",
+  "required_tabs": [
+    "Live",
+    "Rooms",
+    "Messages",
+    "Me"
+  ],
+  "required_screens": [
+    "Entry",
+    "Dial",
+    "Rooms",
+    "Stage",
+    "Profile",
+    "Conversation",
+    "Wallet",
+    "Running order"
+  ],
+  "assets": [
+    {
+      "id": "AppIcon",
+      "role": "identity",
+      "screen": "home screen",
+      "source_file": "assets/brand/Sleeve-plates.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/AppIcon.appiconset/AppIcon.png",
+      "purpose": "Xcode project",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "Lulu.xcodeproj/project.pbxproj"
+      ]
+    },
+    {
+      "id": "Dial-back",
+      "role": "control",
+      "screen": "Detail pages",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-back.imageset/mark.png",
+      "purpose": "Back or open row",
+      "interactive": true,
+      "action_route": "Back or open row",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Presentation/ConsoleStyle.swift"
+      ]
+    },
+    {
+      "id": "Dial-heart",
+      "role": "control",
+      "screen": "Program",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-heart.imageset/mark.png",
+      "purpose": "Like",
+      "interactive": true,
+      "action_route": "Like",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Booths/ProgramPage.swift"
+      ]
+    },
+    {
+      "id": "Dial-member",
+      "role": "control",
+      "screen": "Me",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-member.imageset/mark.png",
+      "purpose": "Me tab",
+      "interactive": true,
+      "action_route": "Me tab",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Application/RadioShell.swift"
+      ]
+    },
+    {
+      "id": "Dial-messages",
+      "role": "control",
+      "screen": "Messages",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-messages.imageset/mark.png",
+      "purpose": "Messages tab",
+      "interactive": true,
+      "action_route": "Messages tab",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Application/RadioShell.swift"
+      ]
+    },
+    {
+      "id": "Dial-mic",
+      "role": "control",
+      "screen": "Chat",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-mic.imageset/mark.png",
+      "purpose": "Voice call",
+      "interactive": true,
+      "action_route": "Voice call",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Correspondence/Letters.swift"
+      ]
+    },
+    {
+      "id": "Dial-phones",
+      "role": "control",
+      "screen": "Room",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-phones.imageset/mark.png",
+      "purpose": "Booth music",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Booths/BoothStudio.swift"
+      ]
+    },
+    {
+      "id": "Dial-play",
+      "role": "control",
+      "screen": "Video stage",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-play.imageset/mark.png",
+      "purpose": "Play recording",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Booths/ProgramPage.swift"
+      ]
+    },
+    {
+      "id": "Dial-plus",
+      "role": "control",
+      "screen": "Live, Rooms, Outbox, Chat",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-plus.imageset/mark.png",
+      "purpose": "Create or attach",
+      "interactive": true,
+      "action_route": "Create or attach",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Correspondence/Letters.swift"
+      ]
+    },
+    {
+      "id": "Dial-radio",
+      "role": "control",
+      "screen": "Live",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-radio.imageset/mark.png",
+      "purpose": "Live tab",
+      "interactive": true,
+      "action_route": "Live tab",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Application/RadioShell.swift"
+      ]
+    },
+    {
+      "id": "Dial-rooms",
+      "role": "control",
+      "screen": "Rooms",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-rooms.imageset/mark.png",
+      "purpose": "Rooms tab",
+      "interactive": true,
+      "action_route": "Rooms tab",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Application/RadioShell.swift"
+      ]
+    },
+    {
+      "id": "Dial-save",
+      "role": "control",
+      "screen": "Program",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-save.imageset/mark.png",
+      "purpose": "Collection",
+      "interactive": true,
+      "action_route": "Collection",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Booths/ProgramPage.swift"
+      ]
+    },
+    {
+      "id": "Dial-search",
+      "role": "control",
+      "screen": "Live, Rooms",
+      "source_file": "assets/navigation/Dial-marks.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Dial-search.imageset/mark.png",
+      "purpose": "Search",
+      "interactive": true,
+      "action_route": "Search",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Directory/DiscoveryPages.swift"
+      ]
+    },
+    {
+      "id": "LaunchEmblem",
+      "role": "identity",
+      "screen": "launch and account",
+      "source_file": "assets/brand/Sleeve-plates.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/LaunchEmblem.imageset/LaunchEmblem.jpg",
+      "purpose": "account entry",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Support/Info.plist"
+      ]
+    },
+    {
+      "id": "PortraitPlate",
+      "role": "placeholder",
+      "screen": "host, member and camera waiting room",
+      "source_file": "assets/brand/Sleeve-plates.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/PortraitPlate.imageset/PortraitPlate.jpg",
+      "purpose": "portrait slot",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Sources/Directory/DiscoveryPages.swift"
+      ]
+    },
+    {
+      "id": "Sleeve-headphones",
+      "role": "placeholder",
+      "screen": "main program and night owl stamp",
+      "source_file": "assets/brand/Sleeve-plates.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Sleeve-headphones.imageset/Sleeve-headphones.jpg",
+      "purpose": "stage",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Resources/LineupPreview.json"
+      ]
+    },
+    {
+      "id": "Sleeve-microphone",
+      "role": "placeholder",
+      "screen": "voice room and encore stamp",
+      "source_file": "assets/brand/Sleeve-plates.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Sleeve-microphone.imageset/Sleeve-microphone.jpg",
+      "purpose": "room",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Resources/LineupPreview.json"
+      ]
+    },
+    {
+      "id": "Sleeve-tape",
+      "role": "placeholder",
+      "screen": "clip and cassette stamp",
+      "source_file": "assets/brand/Sleeve-plates.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Sleeve-tape.imageset/Sleeve-tape.jpg",
+      "purpose": "recording",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Resources/LineupPreview.json"
+      ]
+    },
+    {
+      "id": "Sleeve-vinyl",
+      "role": "placeholder",
+      "screen": "clip and photo sleeve",
+      "source_file": "assets/brand/Sleeve-plates.png",
+      "runtime_asset": "App/Resources/Artwork.xcassets/Sleeve-vinyl.imageset/Sleeve-vinyl.jpg",
+      "purpose": "recording or photo",
+      "interactive": false,
+      "action_route": "",
+      "generated_with": "imagegen/gpt-image-2",
+      "referenced_by": [
+        "App/Resources/LineupPreview.json"
+      ]
+    }
+  ],
+  "coverage_policy": "actual-screen-and-action-needs"
+}

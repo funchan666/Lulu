@@ -1,0 +1,49 @@
+{
+  "mediaRoot": "",
+  "termsURL": "",
+  "privacyURL": "",
+  "offers": [
+    {
+      "id": "pack-1",
+      "productID": "",
+      "coins": 120,
+      "plannedUSD": "0.99"
+    },
+    {
+      "id": "pack-2",
+      "productID": "",
+      "coins": 280,
+      "plannedUSD": "1.99"
+    },
+    {
+      "id": "pack-3",
+      "productID": "",
+      "coins": 620,
+      "plannedUSD": "3.99"
+    },
+    {
+      "id": "pack-4",
+      "productID": "",
+      "coins": 1350,
+      "plannedUSD": "7.99"
+    },
+    {
+      "id": "pack-5",
+      "productID": "",
+      "coins": 3000,
+      "plannedUSD": "14.99"
+    },
+    {
+      "id": "pack-6",
+      "productID": "",
+      "coins": 8000,
+      "plannedUSD": "39.99"
+    },
+    {
+      "id": "pack-7",
+      "productID": "",
+      "coins": 18000,
+      "plannedUSD": "79.99"
+    }
+  ]
+}

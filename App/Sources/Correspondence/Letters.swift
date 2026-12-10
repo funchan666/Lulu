@@ -1,0 +1,273 @@
+import SwiftUI
+
+struct LettersPage: View {
+    @EnvironmentObject private var library: StudioLibrary
+    @EnvironmentObject private var lineup: LineupDesk
+    @EnvironmentObject private var nav: DeskNavigation
+    @State private var query = ""
+    @State private var managing = false
+    @State private var chosen: Set<String> = []
+    @State private var confirming = false
+    var body: some View {
+        let people = library.hosts(in: lineup.list)
+        let friends = people.filter { library.mutual($0.id) && (query.trimmed.isEmpty || $0.name.localizedCaseInsensitiveContains(query.trimmed)) }
+        let unread = library.mine.events.filter { !$0.read && ($0.actor.map { !library.hasBlock($0) } ?? true) }.count
+        let peers = people.compactMap { host -> (HostCard, DeskLetter)? in
+            let letters = library.visibleLetters(with: host.id)
+            guard let last = letters.last, last.sent > (library.mine.clearedThrough?[host.id] ?? .distantPast), query.trimmed.isEmpty || host.name.localizedCaseInsensitiveContains(query.trimmed) ||
+                    letters.contains(where: { $0.body.localizedCaseInsensitiveContains(query.trimmed) }) else { return nil }
+            return (host, last)
+        }.sorted { $0.1.sent > $1.1.sent }
+        Page("Messages", back: false) {
+            ActionLink("Activity" + (unread > 0 ? " (\(unread))" : "")) { nav.push(.notices) }
+        } content: {
+            TextField("Search people or conversations", text: $query).entryStyle()
+            FlowChoices {
+                ActionLink("Find people or rooms") { nav.push(.search) }
+                ActionLink("Rankings") { nav.push(.rankings) }
+                ActionLink("Studio news") { nav.push(.bulletin("index")) }
+                ActionLink("Photo album") { nav.push(.album) }
+            }
+            RowAction(title: "Connections", detail: "\(friends.count) mutual") { nav.push(.relations("Friends")) }
+            if !friends.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 15) {
+                        ForEach(friends) { person in
+                            Button { nav.push(.chat(person.id)) } label: {
+                                VStack { HostPortrait(host: person); Text(person.name).font(.caption) }
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }.scrollIndicators(.hidden)
+            }
+            let friendIDs = Set(friends.map(\.id))
+            let friendRooms = library.programs(in: lineup.list).filter { friendIDs.contains($0.hostID) && ($0.kind == .stage || $0.kind == .booth) }
+            if !friendRooms.isEmpty {
+                SectionName("Friends’ rooms")
+                ForEach(friendRooms) { ProgramRow(program: $0) }
+            }
+            HStack {
+                SectionName("Conversations")
+                Spacer()
+                if !peers.isEmpty || managing {
+                    ActionLink(managing ? "Done" : "Manage") { managing.toggle(); chosen = []; confirming = false }
+                }
+            }
+            if managing {
+                let visible = Set(peers.map { $0.0.id })
+                FlowChoices {
+                    ActionLink("Select visible") { chosen.formUnion(visible); confirming = false }
+                    ActionLink("Mark read") {
+                        let ids = chosen.flatMap { library.visibleLetters(with: $0) }.filter { $0.to == library.actorID }.map(\.id)
+                        library.edit { $0.lettersRead.formUnion(ids) }
+                    }.disabled(chosen.isEmpty)
+                    ActionLink(confirming ? "Confirm clear" : "Clear selected") {
+                        if confirming {
+                            if library.clearConversations(chosen) { chosen = []; confirming = false; managing = false }
+                        } else { confirming = true }
+                    }.disabled(chosen.isEmpty)
+                }
+                if confirming { Text("Hide these conversations from your list? You can reopen their history from the person’s profile. New messages bring them back.").hint() }
+            }
+            if peers.isEmpty { EmptyMessage(title: "No conversations yet", detail: "Open a host’s profile to write a draft. Two local listeners can exchange messages after they follow each other.") }
+            ForEach(peers, id: \.0.id) { host, last in
+                Button {
+                    if managing {
+                        if !chosen.insert(host.id).inserted { chosen.remove(host.id) }; confirming = false
+                    } else { nav.push(.chat(host.id)) }
+                } label: {
+                    HStack(spacing: 12) {
+                        if managing { Text(chosen.contains(host.id) ? "Selected" : "Select").font(.caption).foregroundStyle(Ink.apricot) }
+                        HostPortrait(host: host)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(host.name).font(.headline)
+                            Text(last.body.isEmpty ? "Media attachment" : last.body).font(.subheadline).foregroundStyle(Ink.subtle).lineLimit(2)
+                        }
+                        Spacer()
+                        let count = library.visibleLetters(with: host.id).filter { $0.to == library.actorID && !library.mine.lettersRead.contains($0.id) }.count
+                        if count > 0 { Text("\(count) new").font(.caption).foregroundStyle(Ink.apricot) }
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+struct StudioNotices: View {
+    @EnvironmentObject private var library: StudioLibrary
+    @EnvironmentObject private var nav: DeskNavigation
+    @State private var clearing = false
+    var body: some View {
+        let events = library.mine.events.filter { $0.actor.map { !library.hasBlock($0) } ?? true }
+        Page("Activity") {
+            RowAction(title: "Studio news") { nav.push(.bulletin("index")) }
+            if events.isEmpty { EmptyMessage(title: "Nothing new", detail: "Your studio check-ins and local follow activity appear here.") }
+            if events.contains(where: { !$0.read }) {
+                ActionLink("Mark all as read") {
+                    library.edit { book in for i in book.events.indices { book.events[i].read = true } }
+                }
+            }
+            if !events.isEmpty {
+                ActionLink(clearing ? "Confirm clear activity" : "Clear activity") {
+                    if clearing { library.edit { $0.events.removeAll() }; clearing = false } else { clearing = true }
+                }
+                if clearing { ActionLink("Cancel") { clearing = false } }
+            }
+            ForEach(events.reversed()) { event in
+                Button {
+                    if !event.read { library.edit { book in if let i = book.events.firstIndex(where: { $0.id == event.id }) { book.events[i].read = true } } }
+                    nav.push(.bulletin(event.id.uuidString))
+                } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(event.text).font(event.read ? .body : .headline)
+                    Text(event.date.formatted(date: .abbreviated, time: .shortened)).hint()
+                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                Divider().overlay(Ink.rule)
+            }
+        }
+    }
+}
+
+enum CallKind: String, Identifiable {
+    case voice, video
+    var id: String { rawValue }
+}
+
+struct ConversationPage: View {
+    let peer: String
+    @EnvironmentObject private var library: StudioLibrary
+    @EnvironmentObject private var lineup: LineupDesk
+    @EnvironmentObject private var nav: DeskNavigation
+    @State private var draft = ""
+    @State private var incoming = false
+    @State private var openedBy: String?
+    @State private var writer: Task<Void, Never>?
+    @State private var picked: PickedMedia?
+    @State private var expanded = false
+    @State private var phrases = false
+    @State private var emoji = false
+    @State private var reporting: ReportTarget?
+    @State private var blocking = false
+    @State private var sending = false
+    @State private var call: CallKind?
+    @EnvironmentObject private var playback: PlaybackDesk
+    @Environment(\.scenePhase) private var phase
+    var body: some View {
+        let host = library.host(peer, in: lineup.list)
+        let letters = library.visibleLetters(with: peer)
+        Page(host?.name ?? "Conversation") {
+            if let host {
+                Button { nav.push(.host(peer)) } label: {
+                    HStack(spacing: 12) { HostPortrait(host: host); Text("View profile").foregroundStyle(Ink.apricot); Spacer() }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                Text(library.mutual(peer) ? "Mutual listeners · Messages on this device" : "Both listeners must follow each other to send messages or prepare a call.").hint()
+                FlowChoices {
+                    Button { begin(.voice) } label: {
+                        HStack(spacing: 6) { Glyph(name: "mic", size: 16); Text("Voice call") }
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Ink.apricot).frame(minHeight: 44)
+                    }.buttonStyle(.plain)
+                    ActionLink("Video call") { begin(.video) }
+                }
+                let attempts = (library.mine.callAttempts ?? []).filter { $0.peer == peer }
+                Text("\(letters.count) messages · \(letters.filter { $0.attachment != nil }.count) attachments · \(attempts.count) call preparations").hint()
+                FlowChoices {
+                    ActionLink("Report conversation") { reporting = .conversation(peer) }
+                    ActionLink("Block person") { blocking = true }
+                }
+                if letters.isEmpty { EmptyMessage(title: "Start a conversation", detail: "Write a note below. Your unsent text stays in this chat.") }
+                ForEach(letters) { letter in
+                    let mine = letter.from == library.actorID
+                    VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
+                        if let media = letter.attachment { PrivateMedia(attachment: media, height: 170) }
+                        if !letter.body.isEmpty {
+                            Text(letter.body).padding(11)
+                                .foregroundStyle(mine ? Ink.ground : Ink.paper)
+                                .background(mine ? Ink.apricot : Ink.panel, in: RoundedRectangle(cornerRadius: 11))
+                        }
+                        Text(letter.sent.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundStyle(Ink.subtle)
+                    }.frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
+                }
+            } else { EmptyMessage(title: "Conversation unavailable", detail: "This profile is no longer available to your account.") }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if host != nil {
+                VStack(alignment: .leading, spacing: 2) {
+                    if expanded {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 2) {
+                                MediaPickerActions(movies: true) { picked = $0 }
+                                FlowChoices {
+                                    ActionLink("Quick replies") { phrases.toggle(); emoji = false }
+                                    ActionLink("Emoji") { emoji.toggle(); phrases = false }
+                                }
+                                if phrases || emoji {
+                                    FlowChoices {
+                                        ForEach(phrases ? ["What are you listening to?", "See you in the room.", "Thanks for the recommendation!"] : ["🎧", "🎵", "💛", "👏", "😊", "✨"], id: \.self) { value in
+                                            ActionLink(value) { draft += (draft.isEmpty ? "" : " ") + value }
+                                        }
+                                    }
+                                }
+                            }
+                        }.frame(maxHeight: 165)
+                    }
+                    if let picked {
+                        MediaArtwork(url: picked.poster ?? picked.file, plate: "Sleeve-tape", fit: true).frame(height: 56)
+                        HStack { Text(picked.kind == .movie ? "Clip attached" : "Photo attached").hint(); ActionLink("Remove") { self.picked = nil } }
+                    }
+                    HStack {
+                        GlyphButton(name: "plus", label: "Attachments and quick phrases") { expanded.toggle() }
+                        TextField("Message", text: $draft, axis: .vertical).lineLimit(1...4).entryStyle()
+                        ActionLink(sending ? "Saving…" : "Send") { send() }.disabled(sending)
+                    }
+                }.pageMargins().padding(.vertical, 4).background(Ink.ground)
+            }
+        }
+        .onAppear {
+            openedBy = library.actorID
+            draft = library.mine.drafts[peer] ?? ""
+            incoming = true
+            markRead(letters)
+        }
+        .onChange(of: letters.map(\.id)) { _, _ in markRead(library.visibleLetters(with: peer)) }
+        .task(id: draft) {
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+            persistDraft()
+        }
+        .onChange(of: phase) { _, next in if next == .background { persistDraft() } }
+        .onDisappear { persistDraft(); incoming = false; writer?.cancel(); playback.stop() }
+        .sheet(item: $call) { kind in WaitingCall(peer: peer, kind: kind) }
+        .sheet(item: $reporting) { ReportPanel(target: $0) }
+        .sheet(isPresented: $blocking) { BlockPerson(id: peer) }
+    }
+
+    private func persistDraft() {
+        guard incoming, openedBy == library.actorID else { return }
+        let value: String? = draft.isEmpty ? nil : String(draft.prefix(2000))
+        if library.mine.drafts[peer] != value { library.edit { $0.drafts[peer] = value } }
+    }
+
+    private func markRead(_ letters: [DeskLetter]) {
+        let new = letters.filter { $0.to == library.actorID && !library.mine.lettersRead.contains($0.id) }.map(\.id)
+        if !new.isEmpty { library.edit { $0.lettersRead.formUnion(new) } }
+    }
+    private func begin(_ kind: CallKind) {
+        guard library.mutual(peer) else { library.notice = "Calls require two listeners who follow each other."; return }
+        playback.stop(); call = kind
+    }
+    private func send() {
+        guard !sending else { return }
+        guard library.mutual(peer) else { library.notice = "Both listeners must follow each other. Your draft is saved."; return }
+        let text = draft
+        guard !text.trimmed.isEmpty || picked != nil else { return }
+        sending = true
+        writer = Task {
+            guard !Task.isCancelled, openedBy == library.actorID else { sending = false; return }
+            let ok: Bool
+            if let picked { ok = await library.attach(picked) { library.send(to: peer, text: text, attachment: $0) } }
+            else { ok = library.send(to: peer, text: text, attachment: nil) }
+            sending = false
+            if ok { draft = ""; picked = nil; expanded = false }
+        }
+    }
+}

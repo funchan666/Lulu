@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "hosts": [
+    {
+      "id": "ren",
+      "name": "Ren Vale",
+      "bio": "Selects the last record for the ride home.",
+      "region": "London",
+      "age": 34,
+      "gender": "Nonbinary",
+      "language": "English",
+      "avatar": null,
+      "portrait": null
+    },
+    {
+      "id": "indi",
+      "name": "Indi Moon",
+      "bio": "Collects tape hiss and short B-sides.",
+      "region": "Montreal",
+      "age": 27,
+      "gender": "Woman",
+      "language": "English",
+      "avatar": null,
+      "portrait": null
+    },
+    {
+      "id": "sol",
+      "name": "Sol Vega",
+      "bio": "Collects small stories for the late set.",
+      "region": "Madrid",
+      "age": 46,
+      "gender": "Man",
+      "language": "Spanish",
+      "avatar": null,
+      "portrait": null
+    },
+    {
+      "id": "kit",
+      "name": "Kit Lane",
+      "bio": "A listening booth for the space between tracks.",
+      "region": "Berlin",
+      "language": "English",
+      "avatar": null,
+      "portrait": null
+    }
+  ],
+  "programs": [
+    {
+      "id": "velvet-hour",
+      "hostID": "ren",
+      "title": "The velvet hour",
+      "kind": "stage",
+      "genre": "Late talk",
+      "summary": "A listening room for the last record of the evening.",
+      "sleeve": "headphones",
+      "cover": null,
+      "video": null,
+      "seats": 4
+    },
+    {
+      "id": "tape-exchange",
+      "hostID": "indi",
+      "title": "Tape exchange",
+      "kind": "clip",
+      "genre": "Mixtapes",
+      "summary": "A cassette-side selection, ready for a second listen.",
+      "sleeve": "tape",
+      "cover": null,
+      "video": null,
+      "seats": 4
+    },
+    {
+      "id": "small-hours",
+      "hostID": "sol",
+      "title": "Small hours",
+      "kind": "booth",
+      "genre": "Open mic",
+      "summary": "Set the microphone for a short story after dark.",
+      "sleeve": "microphone",
+      "cover": null,
+      "video": null,
+      "seats": 6
+    },
+    {
+      "id": "needle-drop",
+      "hostID": "kit",
+      "title": "The needle drop",
+      "kind": "clip",
+      "genre": "Listening",
+      "summary": "A close listen to the opening bars of a record.",
+      "sleeve": "vinyl",
+      "cover": null,
+      "video": null,
+      "seats": 4
+    },
+    {
+      "id": "request-line",
+      "hostID": "indi",
+      "title": "The request line",
+      "kind": "booth",
+      "genre": "Mixtapes",
+      "summary": "A room to plan a side of music around one request.",
+      "sleeve": "tape",
+      "cover": null,
+      "video": null,
+      "seats": 4
+    },
+    {
+      "id": "last-sleeve",
+      "hostID": "ren",
+      "title": "Sleeve notes",
+      "kind": "photo",
+      "genre": "Listening",
+      "summary": "A quiet corner for the details on a record sleeve.",
+      "sleeve": "vinyl",
+      "cover": null,
+      "video": null,
+      "seats": 2
+    }
+  ]
+}
