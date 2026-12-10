@@ -1,0 +1,16 @@
+{
+  "host": {
+    "id": "97993E47-9D73-4B4D-8736-148E9E866C20",
+    "email": "demo@lulu.test",
+    "suggestedName": "Demo Creator",
+    "salt": "EIz8J0vJb3YQuWsrHY/K1+kSZCaKLpwl",
+    "verifier": "X+SMeez+DlnM3S8PYP3gHqkheuhv17FMQA0jnOe83Ps="
+  },
+  "producer": {
+    "id": "A9963D14-580E-40FB-994B-056C440F1730",
+    "email": "producer@rehearsal.lulu.invalid",
+    "suggestedName": "Mara · Demo Producer",
+    "salt": "Pyc1DE1jZVyhHYS/PfDBri7jQw8qNuUK",
+    "verifier": "D3eEvSzSMREluLrn5/pwX16JqyeL4OLek4WJRD+76vA="
+  }
+}

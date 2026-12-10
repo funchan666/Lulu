@@ -149,6 +149,8 @@ struct ListenerBook: Codable {
 
 struct StudioArchive: Codable {
     var members: [String: ListenerBook] = [:]
+    var rehearsalPrepared: Bool?
+    var sampleConversationVersion: Int?
     var airMessages: [MarginNote]?
     var deliveries: [StampDelivery]?
     var notes: [MarginNote] = []

@@ -85,7 +85,7 @@ struct PublicPictures: View {
                     }
                 }
             } else { Text("Profile unavailable.").hint() }
-        }.sheet(item: $report) { ReportPanel(target: $0) }
-        .sheet(isPresented: $block) { BlockPerson(id: hostID) }
+        }.studioSheet(item: $report) { ReportPanel(target: $0) }
+        .studioSheet(isPresented: $block) { BlockPerson(id: hostID) }
     }
 }

@@ -40,23 +40,23 @@ struct ScreeningRoom: View {
                     ActionLink(playback.active == movie && playback.playing ? "Pause" : "Play") { toggle(movie) }
                     ActionLink(muted ? "Unmute" : "Mute") { muted.toggle(); if playback.active == movie { playback.player.isMuted = muted } }
                     ActionLink(fill ? "Fit image" : "Fill screen") { fill.toggle() }
-                    ShareLink(item: movie) { Text("Share clip").font(.subheadline.bold()).frame(minHeight: 44).foregroundStyle(Ink.apricot) }.buttonStyle(.plain)
+                    ShareLink(item: movie) { Text("Share clip").font(.subheadline.bold()).frame(minHeight: 44).foregroundStyle(Ink.accent) }.buttonStyle(.plain)
                 }
                 if playback.active == movie { FilmTimeline() }
                 if let issue = playback.fault { Text(issue).hint() }
             } else {
                 Text("Reserved for the program recording.").hint()
-                ShareLink(item: program.title + "\n" + program.summary) { Text("Share program description").foregroundStyle(Ink.apricot).frame(minHeight: 44) }.buttonStyle(.plain)
+                ShareLink(item: program.title + "\n" + program.summary) { Text("Share program description").foregroundStyle(Ink.accent).frame(minHeight: 44) }.buttonStyle(.plain)
             }
         }.onAppear { if let movie, playback.active == movie { muted = playback.player.isMuted } }
         .onChange(of: library.programs(in: lineup.list).contains(where: { $0.id == program.id })) { _, visible in
             if !visible { playback.stop(); dismiss() }
         }
-        .sheet(isPresented: $discussion, onDismiss: {
+        .studioSheet(isPresented: $discussion, onDismiss: {
             if let author = authorAfterDiscussion { authorAfterDiscussion = nil; openHost(author) }
         }) { ProgramDiscussion(id: program.id, openHost: { authorAfterDiscussion = $0; discussion = false }) }
-        .sheet(item: $report) { ReportPanel(target: $0) }
-        .sheet(isPresented: $block) { BlockPerson(id: program.hostID) }
+        .studioSheet(item: $report) { ReportPanel(target: $0) }
+        .studioSheet(isPresented: $block) { BlockPerson(id: program.hostID) }
     }
 
     private func toggle(_ movie: URL) {
@@ -77,7 +77,7 @@ struct FilmTimeline: View {
                 VStack(alignment: .leading) {
                     Slider(value: Binding(get: { shown }, set: { scrub = $0 }), in: 0...end, onEditingChanged: { editing in
                         if !editing, let target = scrub { playback.seek(seconds: target); scrub = nil }
-                    }).tint(Ink.apricot).accessibilityLabel("Playback position")
+                    }).tint(Ink.accent).accessibilityLabel("Playback position")
                     Text(clock(shown) + " / " + clock(end)).font(.caption.monospacedDigit()).foregroundStyle(Ink.subtle)
                 }
             }

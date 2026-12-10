@@ -107,11 +107,13 @@ struct CoinOffer: Codable, Identifiable {
 }
 
 struct StudioConfiguration: Decodable {
+    static let projectURL = URL(string: "https://gzgkpzsyyydwcyndxlyf.supabase.co")!
+    static let publishableKey = "sb_publishable_nwsrvAHyJCcwsLXCxKrsjA_VhYACMyD"
     let mediaRoot: String
     let websiteURL: String
     let termsURL: String
     let privacyURL: String
-    let offers: [CoinOffer]
+    static let artRoot = projectURL.appendingPathComponent("storage/v1/object/public/lulu-media/studio-ui-v1")
 
     private static let bundled: StudioConfiguration? = {
         guard let url = Bundle.main.url(forResource: "StudioConfiguration", withExtension: "json"),
@@ -119,7 +121,7 @@ struct StudioConfiguration: Decodable {
         return try? JSONDecoder().decode(Self.self, from: data)
     }()
     static var readable: Bool { bundled != nil }
-    static let current = bundled ?? Self(mediaRoot: "", websiteURL: "", termsURL: "", privacyURL: "", offers: [])
+    static let current = bundled ?? Self(mediaRoot: "", websiteURL: "", termsURL: "", privacyURL: "")
 
     static func https(_ value: String) -> URL? {
         guard let parts = URLComponents(string: value), parts.scheme == "https", parts.host?.isEmpty == false,

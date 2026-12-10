@@ -3562,6 +3562,296 @@
       "sha256": "071f80dfb67c465fb91308e99dd356603be37fcc6ee223cce8a08f776139561b",
       "bytes": 1180,
       "contentType": "text/markdown"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/DockFeed.imageset/icon.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "DockFeed.png",
+      "sha256": "f97c76418bfff1173bfe7d2dab7a50f97d591f22756a86016723334a9247060e",
+      "bytes": 2757,
+      "contentType": "image/png",
+      "verification": "download-sha256"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/DockInbox.imageset/icon.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "DockInbox.png",
+      "sha256": "1c5102a05dd665e742ee5d05118473c6cc66a54eb6fbc7019c531c63fd7c45d3",
+      "bytes": 3056,
+      "contentType": "image/png",
+      "verification": "download-sha256"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/DockMe.imageset/icon.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "DockMe.png",
+      "sha256": "1e2d05bc4ad70b366c2e72d8817e4e9c267db61bbba1d007f1825f4869025d0a",
+      "bytes": 3405,
+      "contentType": "image/png",
+      "verification": "download-sha256"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/DockRooms.imageset/icon.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "DockRooms.png",
+      "sha256": "5d4eac540a413d882969b41cdb2a4d65f850ed7e136574c7a67be26628349135",
+      "bytes": 3245,
+      "contentType": "image/png",
+      "verification": "download-sha256"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/DockTopics.imageset/icon.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "DockTopics.png",
+      "sha256": "8760963b1a6be2c76e1f22e33e047a39849d181096fdcf7cab2b53e9634aa4a4",
+      "bytes": 2995,
+      "contentType": "image/png",
+      "verification": "download-sha256"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/ProfileCover.imageset/cover.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "ProfileCover.jpg",
+      "sha256": "74c9d913184c02963540f55988afe4d14702b045e38aa459face8ce7fcdae3f0",
+      "bytes": 42338,
+      "contentType": "image/jpeg",
+      "verification": "download-sha256"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Workshop-captions.imageset/art.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "Workshop-captions.jpg",
+      "sha256": "42bfeb3927537085c9e3b47494b3b441b2401765f60edf3b577dae1ffedf4fe1",
+      "bytes": 61473,
+      "contentType": "image/jpeg",
+      "verification": "download-sha256"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Workshop-questions.imageset/art.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "Workshop-questions.jpg",
+      "sha256": "ddd03bab4b3c243606822e83f417b717b586c87297f353a9fcec4316c60b5ebd",
+      "bytes": 49536,
+      "contentType": "image/jpeg",
+      "verification": "download-sha256"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Workshop-shots.imageset/art.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "Workshop-shots.jpg",
+      "sha256": "0506d8d0cdfb81d422c4310e89fb916f3e02c4d984dc465a54410d777e9e7d52",
+      "bytes": 61626,
+      "contentType": "image/jpeg",
+      "verification": "download-sha256"
+    },
+    {
+      "files": [],
+      "bucket": "lulu-native-assets",
+      "path": "lulu-illustration-dock.png",
+      "sha256": "931ea6431bc0c0dc7d87e78d0ee18172bc7e8f0a0a3b48e5c79dd9561eded437",
+      "bytes": 1011495,
+      "contentType": "image/png",
+      "verification": "dashboard-object-and-size"
+    },
+    {
+      "files": [],
+      "bucket": "lulu-native-assets",
+      "path": "lulu-illustration-workshop.png",
+      "sha256": "229ed397297c52f970bf86f984d9bd40de583731ded35b2ca7c4a78d0c97b371",
+      "bytes": 2142258,
+      "contentType": "image/png",
+      "verification": "dashboard-object-and-size"
+    },
+    {
+      "files": [],
+      "bucket": "lulu-native-assets",
+      "path": "lulu-me-sheet.png",
+      "sha256": "33c59440da77a3bc9cf178afad69a32b7de95e040f3377e2becd18521c321a3f",
+      "bytes": 1867902,
+      "contentType": "image/png",
+      "verification": "download-sha256"
+    }
+  ],
+  "runtimeUIAndOffers": [
+    {
+      "path": "studio-ui-v1/Dial-back.webp",
+      "bucket": "lulu-media",
+      "bytes": 2782,
+      "sha256": "cc8be7ec346561364de880f8004bc7ba2b2db62716cc5964744d4c70cc6f8f28"
+    },
+    {
+      "path": "studio-ui-v1/Dial-heart.webp",
+      "bucket": "lulu-media",
+      "bytes": 4308,
+      "sha256": "261deaacb31949a8023c4c10def8f3ffebc95d34f4c6662141afbe13f60446cb"
+    },
+    {
+      "path": "studio-ui-v1/Dial-member.webp",
+      "bucket": "lulu-media",
+      "bytes": 4812,
+      "sha256": "d26c0a78c37f3fc652b49722f43c5cb7cdc94dceb8a3379cc7e1f584dccdf7c3"
+    },
+    {
+      "path": "studio-ui-v1/Dial-messages.webp",
+      "bucket": "lulu-media",
+      "bytes": 4692,
+      "sha256": "ed3961fb2bfcf70f907e45f9883ecb426b0aad154d4fb3319cdfefdb70afd77e"
+    },
+    {
+      "path": "studio-ui-v1/Dial-mic.webp",
+      "bucket": "lulu-media",
+      "bytes": 5340,
+      "sha256": "04da8905bd1a3dfcb74f4fd21056a6de582f0dd8fe3396b417db718898f56408"
+    },
+    {
+      "path": "studio-ui-v1/Dial-phones.webp",
+      "bucket": "lulu-media",
+      "bytes": 4484,
+      "sha256": "2eb15cfce938efc309cfe604ce65ef9bf49dcb68e59c0fa2a3358e6c2312f1c8"
+    },
+    {
+      "path": "studio-ui-v1/Dial-play.webp",
+      "bucket": "lulu-media",
+      "bytes": 4192,
+      "sha256": "20a68c8e51ab83bb06abf764c103d4167c5cf36557211c81ce15958ba217befb"
+    },
+    {
+      "path": "studio-ui-v1/Dial-plus.webp",
+      "bucket": "lulu-media",
+      "bytes": 2726,
+      "sha256": "1c021de1ab2d99569038e8f7a4412ad889fce27e336658bbb3ce2ed7ea4da78b"
+    },
+    {
+      "path": "studio-ui-v1/Dial-radio.webp",
+      "bucket": "lulu-media",
+      "bytes": 6692,
+      "sha256": "7a4bd98a5841b724025124c64572f5d03a7f36cc2fde0793397d5534f2900ad5"
+    },
+    {
+      "path": "studio-ui-v1/Dial-rooms.webp",
+      "bucket": "lulu-media",
+      "bytes": 6838,
+      "sha256": "46e3b5ab16a13adfacb2af5d3e014cad8966387058723530c0680c67497a1eb9"
+    },
+    {
+      "path": "studio-ui-v1/Dial-save.webp",
+      "bucket": "lulu-media",
+      "bytes": 4310,
+      "sha256": "e07ad898c304ee39fe12d5f115d27084b852abe1447d39b1a783a52ec9d0671f"
+    },
+    {
+      "path": "studio-ui-v1/Dial-search.webp",
+      "bucket": "lulu-media",
+      "bytes": 4588,
+      "sha256": "5f00011f99350f93190117177b2f0556e7a53538d2cd90d683d30d7e5a11f5c5"
+    },
+    {
+      "path": "studio-ui-v1/DockFeed.webp",
+      "bucket": "lulu-media",
+      "bytes": 1768,
+      "sha256": "037eb1e32af62cd23b0f52b8636b0db08639572b1ebea1bd247dfcb6da6a5765"
+    },
+    {
+      "path": "studio-ui-v1/DockInbox.webp",
+      "bucket": "lulu-media",
+      "bytes": 2040,
+      "sha256": "1e6e923918b2de6c56aad50194a3ff2d1e407c4c1add62964af764cb793db5f6"
+    },
+    {
+      "path": "studio-ui-v1/DockMe.webp",
+      "bucket": "lulu-media",
+      "bytes": 2362,
+      "sha256": "3b11cdb15829b5cfeeda1c4aa742bccc43e73f4d3a2b1d704a402e2a08c47858"
+    },
+    {
+      "path": "studio-ui-v1/DockRooms.webp",
+      "bucket": "lulu-media",
+      "bytes": 2270,
+      "sha256": "c910897fc0437c482ab1ff108197a1d48b447160e12704cd6d64ee0746362557"
+    },
+    {
+      "path": "studio-ui-v1/DockTopics.webp",
+      "bucket": "lulu-media",
+      "bytes": 2158,
+      "sha256": "0bc85cec65b33b3a81ef0ce3d10ed7864cb060baa9bbe95326a7c439b7f75e49"
+    },
+    {
+      "path": "studio-ui-v1/PortraitPlate.jpg",
+      "bucket": "lulu-media",
+      "bytes": 26861,
+      "sha256": "829f38fe30cbf42ca1a4972120193d0e56dbbb316ba969f2d38660d866e46fe2"
+    },
+    {
+      "path": "studio-ui-v1/ProfileCover.jpg",
+      "bucket": "lulu-media",
+      "bytes": 42338,
+      "sha256": "74c9d913184c02963540f55988afe4d14702b045e38aa459face8ce7fcdae3f0"
+    },
+    {
+      "path": "studio-ui-v1/Sleeve-headphones.jpg",
+      "bucket": "lulu-media",
+      "bytes": 40516,
+      "sha256": "ac87b43d8bac205aee10d303d1691a8bfb434fba72542f6c4d72746ef7adcf93"
+    },
+    {
+      "path": "studio-ui-v1/Sleeve-microphone.jpg",
+      "bucket": "lulu-media",
+      "bytes": 47909,
+      "sha256": "89a3c77c18166f0bc8a9cde1b498d12bce60470e19e2c858966ff7e9d07beb68"
+    },
+    {
+      "path": "studio-ui-v1/Sleeve-tape.jpg",
+      "bucket": "lulu-media",
+      "bytes": 59017,
+      "sha256": "9d087de3f88c49eef78c321567f4e4de6480dcd9f8987221b0e365eb9ed6761f"
+    },
+    {
+      "path": "studio-ui-v1/Sleeve-vinyl.jpg",
+      "bucket": "lulu-media",
+      "bytes": 53155,
+      "sha256": "8e7b5f941dccf84faa01a522c822527ac20d76df23f564e9ec9ee7d3139748f1"
+    },
+    {
+      "path": "studio-ui-v1/Workshop-captions.jpg",
+      "bucket": "lulu-media",
+      "bytes": 61473,
+      "sha256": "42bfeb3927537085c9e3b47494b3b441b2401765f60edf3b577dae1ffedf4fe1"
+    },
+    {
+      "path": "studio-ui-v1/Workshop-questions.jpg",
+      "bucket": "lulu-media",
+      "bytes": 49536,
+      "sha256": "ddd03bab4b3c243606822e83f417b717b586c87297f353a9fcec4316c60b5ebd"
+    },
+    {
+      "path": "studio-ui-v1/Workshop-shots.jpg",
+      "bucket": "lulu-media",
+      "bytes": 61626,
+      "sha256": "0506d8d0cdfb81d422c4310e89fb916f3e02c4d984dc465a54410d777e9e7d52"
+    },
+    {
+      "path": "studio-ui-v1/offers-v1.json",
+      "bucket": "lulu-media",
+      "bytes": 642,
+      "sha256": "dcb9836a5e6c50d2ca93c72cc1c57c89e878de94b6e53193528b92e810fa3085"
     }
   ]
 }

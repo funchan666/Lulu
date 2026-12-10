@@ -9,7 +9,6 @@ struct PrivacyDesk: View {
         Page("Privacy controls") {
             preference("Hide balance", key: "hideBalance")
             preference("Conceal email in account security", key: "concealEmail", fallback: true)
-            preference("Pause the featured carousel", key: "pauseCarousel")
             ActionLink("Photo and device permissions") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
             RowAction(title: "Profile and search visibility") { nav.push(.editProfile) }
             RowAction(title: "Blocked people", detail: "\(library.mine.blocks.count)") { nav.push(.blocked) }
@@ -24,12 +23,11 @@ struct PrivacyDesk: View {
 struct AboutStudio: View {
     @EnvironmentObject private var nav: DeskNavigation
     var body: some View {
-        Page("About Lulu") {
-            Image("LaunchEmblem").resizable().frame(width: 58, height: 58).clipShape(RoundedRectangle(cornerRadius: 10)).accessibilityHidden(true)
-            Text("Lulu").font(Ink.title(36))
+        Page("About") {
             let info = Bundle.main.infoDictionary ?? [:]
             Text("Version \(info["CFBundleShortVersionString"] as? String ?? "—") · Build \(info["CFBundleVersion"] as? String ?? "—")").hint()
-            Text("A night radio studio for listening together and rehearsing your own shows.")
+            Text("Watch short videos, explore voice rooms and AI topics, and chat with your connections.")
+            Text("Optional coin packs are available in Me → Wallet. Spend coins in Me → Stamp shop to collect collectible stamps, or choose Room options → Give a stamp → Wallet in another host’s room to give a stamp.")
             ForEach([PolicyLeaf.website, .terms, .privacy, .rules]) { leaf in RowAction(title: leaf.rawValue) { nav.push(.policy(leaf)) } }
         }
     }
@@ -48,7 +46,7 @@ struct AccountSecurity: View {
                     let domain = email.split(separator: "@").last.map(String.init) ?? ""
                     Text(reveal ? email : "•••@" + domain).textSelection(.enabled)
                     ActionLink(reveal ? "Conceal email" : "Reveal email") { reveal.toggle() }
-                } else { Text("No email shared with Lulu.").hint() }
+                } else { Text("No email address on file.").hint() }
                 RowAction(title: "Edit profile") { nav.push(.editProfile) }
                 RowAction(title: "Manage accounts") { nav.push(.accounts) }
             }

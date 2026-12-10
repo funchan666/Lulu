@@ -76,9 +76,9 @@ struct ProgramPage: View {
                     }
                     RoomMusic(programID: id)
                 }
-                ActionLink(showStamps ? "Close sleeve stamps" : "Room stamps · \(library.mine.impressions[id]?.count ?? 0)") { showStamps.toggle() }
+                ActionLink(showStamps ? "Close room stamps" : "Room stamps · \(library.mine.impressions[id]?.count ?? 0)") { showStamps.toggle() }
                 if showStamps {
-                    Text("Press a stamp into your copy of this sleeve.").hint()
+                    Text("Use a stamp from your bag to mark this item in your personal collection.").hint()
                     ForEach(RoomStamp.allCases) { item in
                         let count = library.mine.stamps[item.id, default: 0]
                         RowAction(title: item.name, detail: count > 0 ? "Press one · \(count) owned" : "Shop") {
@@ -106,7 +106,7 @@ struct ProgramPage: View {
         .onChange(of: appPhase) { _, phase in if phase == .background { line.finish() } }
         .onChange(of: program?.id) { _, _ in if let program { library.visit(program) } }
         .onDisappear { if !screening { playback.stop(); line.finish() } }
-        .sheet(item: $roomPanel, onDismiss: {
+        .studioSheet(item: $roomPanel, onDismiss: {
             if let destination = afterPanel { afterPanel = nil; nav.push(destination) }
             if leaving { leaving = false; dismiss() }
         }) { tool in
@@ -115,17 +115,17 @@ struct ProgramPage: View {
                               leave: { leaving = true; roomPanel = nil })
             }
         }
-        .fullScreenCover(isPresented: $screening, onDismiss: openAfterCover) {
+        .studioFullScreenCover(isPresented: $screening, onDismiss: openAfterCover) {
             if let program { ScreeningRoom(program: program, openHost: { afterPanel = .host($0); screening = false }) }
         }
-        .sheet(isPresented: $notesOpen, onDismiss: openAfterCover) {
+        .studioSheet(isPresented: $notesOpen, onDismiss: openAfterCover) {
             ProgramDiscussion(id: id, openHost: { afterPanel = .host($0); notesOpen = false })
         }
-        .sheet(isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
+        .studioSheet(isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
             if let person = blocking { BlockPerson(id: person) }
         }
-        .sheet(item: $report) { target in ReportPanel(target: target) }
-        .sheet(isPresented: $fullImage) {
+        .studioSheet(item: $report) { target in ReportPanel(target: target) }
+        .studioSheet(isPresented: $fullImage) {
             if let program {
                 VStack { SheetClose(title: program.title)
                     let url = lineup.object(program.cover)

@@ -3,7 +3,7 @@ import Foundation
 import StoreKit
 
 @MainActor final class CoinCounter: ObservableObject {
-    let offers = StudioConfiguration.current.offers
+    @Published private(set) var offers: [CoinOffer] = []
     @Published private(set) var products: [String: Product] = [:]
     @Published private(set) var loading = false
     @Published private(set) var purchasing = false
@@ -25,19 +25,32 @@ import StoreKit
         recovery = Task { [weak self] in await self?.unfinished() }
     }
 
+    private func loadOffers() async throws -> [CoinOffer] {
+        let data = try await StudioHTTP.bytes(at: StudioConfiguration.artRoot.appendingPathComponent("offers-v1.json"))
+        let packs = try JSONDecoder().decode([CoinOffer].self, from: data)
+        guard !packs.isEmpty, Set(packs.map(\.id)).count == packs.count,
+              Set(packs.map(\.productID)).count == packs.count,
+              packs.allSatisfy({ !$0.productID.isEmpty && (1...1_000_000).contains($0.coins) }) else {
+            throw StudioIssue("The coin catalog is unavailable.")
+        }
+        return packs
+    }
+
     func fetch() async {
         guard !loading else { return }
-        let ids = Set(offers.map(\.productID).filter { !$0.isEmpty })
-        guard !ids.isEmpty else { products = [:]; status = "Coin packs are not on sale yet."; return }
         loading = true
         defer { loading = false }
         do {
+            let packs = try await loadOffers()
+            try Task.checkCancellation()
+            offers = packs
+            let ids = Set(packs.map(\.productID))
             let list = try await Product.products(for: ids)
             guard !Task.isCancelled else { return }
             products = Dictionary(uniqueKeysWithValues: list.filter { $0.type == .consumable }.map { ($0.id, $0) })
             status = products.count < ids.count ? "Some packs are unavailable in this storefront." : nil
         } catch {
-            if !Task.isCancelled { products = [:]; status = "Apple’s store is unavailable. Try again." }
+            if !Task.isCancelled { products = [:]; status = "The coin catalog or Apple’s store is unavailable. Try again." }
         }
     }
 
@@ -80,6 +93,10 @@ import StoreKit
     }
 
     private func record(_ result: VerificationResult<StoreKit.Transaction>) async -> Bool {
+        if offers.isEmpty {
+            guard let packs = try? await loadOffers() else { return false }
+            offers = packs
+        }
         guard case .verified(let transaction) = result,
               transaction.productType == .consumable,
               let offer = offers.first(where: { !$0.productID.isEmpty && $0.productID == transaction.productID && $0.coins > 0 }),

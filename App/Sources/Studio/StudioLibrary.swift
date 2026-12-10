@@ -23,9 +23,36 @@ import SwiftUI
         } catch { storageIssue = "Your studio library could not be opened. Unlock your device and try again." }
     }
 
-    func open(_ identity: MemberIdentity?) {
+    func open(_ identity: MemberIdentity?, rehearsal: RehearsalAccounts?) {
         actorID = nil
         guard let identity, storageIssue == nil else { return }
+        if let rehearsal, archive.sampleConversationVersion != 2 {
+            guard change({ archive in
+                let host = rehearsal.host
+                let producer = rehearsal.producer
+                let note = "For the street video, should we open with the wide shot or the close-up? I can bring both cuts to the voice room."
+                let hostBio = "Sample creator for short video posts."
+                let producerBio = "Sample collaborator for video edits and voice room topics."
+                if archive.rehearsalPrepared != true, archive.members[host.key] == nil, archive.members[producer.key] == nil {
+                    let hostCard = PersonalCard(name: host.suggestedName, bio: hostBio, discoverable: true)
+                    let producerCard = PersonalCard(name: producer.suggestedName, bio: producerBio, discoverable: true)
+                    archive.members[host.key] = ListenerBook(card: hostCard, follows: [producer.key])
+                    archive.members[producer.key] = ListenerBook(card: producerCard, follows: [host.key])
+                    archive.letters.append(DeskLetter(from: producer.key, to: host.key,
+                        body: note))
+                }
+                if archive.rehearsalPrepared == true {
+                    if let index = archive.letters.firstIndex(where: { $0.from == producer.key && $0.to == host.key && $0.body == "I pencilled in eight bars of vinyl crackle before the Night Shift opener. Should I fade it under your first line or cut it on the downbeat?" }) {
+                        archive.letters[index].body = note
+                    }
+                    if archive.members[host.key]?.card.name == "Night Shift Host" { archive.members[host.key]?.card.name = host.suggestedName }
+                    if archive.members[host.key]?.card.bio == "Sample host of the Night Shift rehearsal." { archive.members[host.key]?.card.bio = hostBio }
+                    if archive.members[producer.key]?.card.bio == "Sample producer for the Night Shift soundcheck." { archive.members[producer.key]?.card.bio = producerBio }
+                }
+                archive.sampleConversationVersion = 2
+                archive.rehearsalPrepared = true
+            }) else { return }
+        }
         if archive.members[identity.key] == nil {
             guard change({ $0.members[identity.key] = ListenerBook(card: PersonalCard(name: identity.suggestedName), needsProfile: true) }) else { return }
         }
@@ -226,7 +253,7 @@ import SwiftUI
 
     func stamp(_ stamp: RoomStamp, program: String) {
         edit { book in
-            guard book.stamps[stamp.id, default: 0] > 0 else { throw StudioIssue("Pick up this sleeve stamp in the shop first.") }
+            guard book.stamps[stamp.id, default: 0] > 0 else { throw StudioIssue("Pick up this collectible stamp in the shop first.") }
             book.stamps[stamp.id, default: 0] -= 1
             book.impressions[program, default: []].append(stamp.id)
         }

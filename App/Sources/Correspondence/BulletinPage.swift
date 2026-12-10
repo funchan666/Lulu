@@ -6,7 +6,7 @@ struct BulletinPage: View {
     @EnvironmentObject private var nav: DeskNavigation
     private struct Article: Identifiable { let id: String; let title: String; let copy: String }
     private let articles = [
-        Article(id: "welcome", title: "Getting your first room ready", copy: "From Live, choose Create to set a topic, cover and seats. Open the room’s running order to plan your first take. You can return to saved orders from Me."),
+        Article(id: "welcome", title: "Getting your first room ready", copy: "From Rooms, tap the plus button to set a topic, cover and seats. Open the room’s running order to plan your first take. You can return to saved orders from Me."),
         Article(id: "privacy", title: "Who can see your studio?", copy: "Your album, outbox and drafts belong to this account. You choose whether to list your profile and rooms. Two accounts on this device can exchange messages once they follow each other.")
     ]
     var body: some View {

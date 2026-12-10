@@ -71,7 +71,7 @@ struct RundownPage: View {
                     HStack { Text(take.ended.formatted(date: .abbreviated, time: .shortened)); Spacer(); Text("\(take.cueCount) cues · \(take.elapsed) s").hint() }
                 }
             } else { EmptyMessage(title: "Order unavailable", detail: "Open a program to create another order.") }
-        }.sheet(item: $editor) { cue in
+        }.studioSheet(item: $editor) { cue in
             CueEditor(cue: cue) { changed in
                 revise { draft in
                     guard draft.started == nil else { return }

@@ -23,7 +23,7 @@ struct CheckInPage: View {
             Text("\(dates.count) check-ins · \(takes) completed takes").hint()
             Text("Every five check-ins or completed takes earns one level.").hint()
             ForEach(dates.reversed(), id: \.self) { date in
-                HStack { Text(date.formatted(date: .long, time: .omitted)); Spacer(); Text("+5 coins").foregroundStyle(Ink.apricot) }
+                HStack { Text(date.formatted(date: .long, time: .omitted)); Spacer(); Text("+5 coins").foregroundStyle(Ink.accent) }
                 Divider().overlay(Ink.rule)
             }
         }
@@ -37,13 +37,13 @@ struct StudioSettings: View {
     @State private var pending: String?
     var body: some View {
         Page("Settings") {
-            VStack(spacing: 0) {
+            VStack(spacing: 5) {
                 RowAction(title: "Privacy controls") { nav.push(.preferences) }
                 RowAction(title: "Notifications") { nav.push(.reminders) }
                 RowAction(title: "Account security") { nav.push(.security) }
                 RowAction(title: "Accounts on this device") { nav.push(.accounts) }
                 RowAction(title: "Storage") { nav.push(.storage) }
-                RowAction(title: "About Lulu") { nav.push(.about) }
+                RowAction(title: "About") { nav.push(.about) }
                 RowAction(title: "Profile and visibility") { nav.push(.editProfile) }
                 RowAction(title: "Blocked people", detail: "\(library.mine.blocks.count)") { nav.push(.blocked) }
                 RowAction(title: "Community rules") { nav.push(.policy(.rules)) }

@@ -6,9 +6,17 @@ struct PreferenceLine: View {
     let change: () -> Void
     var body: some View {
         Button(action: change) {
-            HStack { Text(title); Spacer(); Text(enabled ? "On" : "Off").font(.subheadline.bold()).foregroundStyle(Ink.apricot) }
-                .frame(minHeight: 44).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityValue(enabled ? "On" : "Off")
+            HStack(spacing: 12) {
+                Text(title).multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                Text(enabled ? "On" : "Off").font(.subheadline.bold())
+                    .foregroundStyle(enabled ? Ink.onAccent : Ink.text)
+                    .padding(.horizontal, 12).padding(.vertical, 5)
+                    .background(enabled ? Ink.accent : Ink.selected, in: Capsule())
+                    .accessibilityHidden(true)
+            }.padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 48)
+                .paperCard(radius: 13).contentShape(Rectangle())
+        }.buttonStyle(PaperPress()).accessibilityValue(enabled ? "On" : "Off")
     }
 }
 

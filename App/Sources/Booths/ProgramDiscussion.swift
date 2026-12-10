@@ -18,8 +18,8 @@ struct ProgramDiscussion: View {
             .onAppear { owner = library.actorID; noteDraft = library.mine.drafts[draftKey] ?? "" }
             .onDisappear { retainDraft() }
             .onChange(of: phase) { _, next in if next == .background { retainDraft() } }
-            .sheet(item: $report) { ReportPanel(target: $0) }
-            .sheet(isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
+            .studioSheet(item: $report) { ReportPanel(target: $0) }
+            .studioSheet(isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
                 if let person = blocking { BlockPerson(id: person) }
             }
     }

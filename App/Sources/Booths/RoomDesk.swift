@@ -47,7 +47,7 @@ struct RoomConsole: View {
                         ActionLink(item.rawValue) { panel = item }
                     }
                     ActionLink("Rankings") { nav.push(.rankings) }
-                    ShareLink(item: program.title + "\n" + program.summary) { Text("Share room").font(.subheadline.bold()).foregroundStyle(Ink.apricot).frame(minHeight: 44) }.buttonStyle(.plain)
+                    ShareLink(item: program.title + "\n" + program.summary) { Text("Share room").font(.subheadline.bold()).foregroundStyle(Ink.accent).frame(minHeight: 44) }.buttonStyle(.plain)
                     ActionLink("Switch room") { nav.push(.roomDirectory(program.id)) }
                     ActionLink("Leave room") { panel = .exit }
                 }
@@ -70,7 +70,7 @@ struct RoomConsole: View {
                     }
                 }
             }
-        }
+        }.padding(14).frame(maxWidth: .infinity, alignment: .leading).paperCard()
     }
 }
 
@@ -183,7 +183,7 @@ private struct RoomGifts: View {
     @State private var buyer: String?
     var body: some View {
         if program.hostID == library.actorID {
-            Text("Other listeners can give stamps to this room. Use Room stamps to mark your own sleeve.").hint()
+            Text("Other listeners can give stamps to this room. Use Room stamps to add a stamp to your own collection for this room.").hint()
         } else if let receipt {
             Text(receipt).font(.headline)
             ActionLink("Choose another stamp") { self.receipt = nil }

@@ -106,11 +106,84 @@ private struct PictureRequest: Equatable {
     let revision: Int
 }
 
+@MainActor private enum StudioArtStore {
+    static let images: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 32
+        return cache
+    }()
+    static var pending: [String: Task<UIImage, Error>] = [:]
+
+    static func image(at url: URL) async throws -> UIImage {
+        let name = url.absoluteString
+        if let image = images.object(forKey: name as NSString) { return image }
+        if let task = pending[name] { return try await task.value }
+        let task = Task {
+            let data = try await StudioHTTP.bytes(at: url)
+            guard let image = UIImage(data: data) else { throw StudioIssue("Artwork could not be opened.") }
+            return image
+        }
+        pending[name] = task
+        defer { pending.removeValue(forKey: name) }
+        let image = try await task.value
+        images.setObject(image, forKey: name as NSString)
+        return image
+    }
+}
+
+enum StudioArtCollection {
+    case interface, welcome
+
+    func url(for name: String) -> URL {
+        let root = StudioConfiguration.artRoot
+        switch self {
+        case .interface:
+            let ext = name.hasPrefix("Dial-") || name.hasPrefix("Dock") ? "webp" : "jpg"
+            return root.appendingPathComponent(name).appendingPathExtension(ext)
+        case .welcome:
+            return root.deletingLastPathComponent().appendingPathComponent("welcome-art-v1")
+                .appendingPathComponent(name).appendingPathExtension("webp")
+        }
+    }
+}
+
+struct StudioArt: View {
+    let name: String
+    var collection: StudioArtCollection = .interface
+    var template = false
+    var fit = false
+    var fallback: String?
+    @EnvironmentObject private var lineup: LineupDesk
+    @State private var image: UIImage?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).renderingMode(template ? .template : .original)
+                    .resizable().aspectRatio(contentMode: fit ? .fit : .fill)
+            } else if let fallback {
+                Text(fallback).font(.caption2.weight(.semibold)).minimumScaleFactor(0.55).lineLimit(1)
+            } else { Color.clear }
+        }
+        .task(id: PictureRequest(url: collection.url(for: name), revision: lineup.revision)) {
+            failed = false
+            do {
+                let next = try await StudioArtStore.image(at: collection.url(for: name))
+                try Task.checkCancellation()
+                image = next
+            } catch { if !Task.isCancelled { failed = true } }
+        }
+        .preference(key: ArtworkReadFailure.self, value: failed)
+    }
+}
+
 struct MediaArtwork: View {
     let url: URL?
     let plate: String
     var missing = false
     var fit = false
+    var cropAlignment: Alignment = .center
     @EnvironmentObject private var lineup: LineupDesk
     @State private var image: UIImage?
     @State private var failed = false
@@ -121,8 +194,9 @@ struct MediaArtwork: View {
                 Ink.panel
                 if let image {
                     Image(uiImage: image).resizable().aspectRatio(contentMode: fit ? .fit : .fill)
+                        .frame(width: bounds.size.width, height: bounds.size.height, alignment: cropAlignment)
                 } else if url == nil && !missing {
-                    Image(plate).resizable().aspectRatio(contentMode: fit ? .fit : .fill)
+                    StudioArt(name: plate, fit: fit)
                 } else if failed || missing {
                     Text("Image unavailable").font(.caption).foregroundStyle(Ink.subtle)
                 } else { Text("Loading image…").font(.caption).foregroundStyle(Ink.subtle) }

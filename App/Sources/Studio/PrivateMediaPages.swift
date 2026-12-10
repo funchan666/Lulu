@@ -33,12 +33,16 @@ struct NewSleevePost: View {
     @State private var openedBy: String?
     @State private var writer: Task<Void, Never>?
     var body: some View {
-        Page("Studio post") {
+        Page("New post") {
             if let pick {
                 MediaArtwork(url: pick.poster ?? pick.file, plate: "Sleeve-tape", fit: true).frame(height: 190)
+                ShareLink(item: pick.file, message: Text(caption)) {
+                    Text("Share media").font(.subheadline.bold()).foregroundStyle(Ink.accent).frame(minHeight: 44)
+                }.buttonStyle(.plain)
                 ActionLink("Remove attachment") { self.pick = nil }
             }
             MediaPickerActions(movies: true) { pick = $0 }
+            if pick == nil { ActionLink("Create a listed video on this device") { nav.push(.videoStage) } }
             TextField("Write a caption", text: $caption, axis: .vertical).lineLimit(2...6).entryStyle()
             Text("Saved posts go into your private review outbox on this device.").hint()
             if let problem { Text(problem).hint() }
@@ -99,6 +103,11 @@ struct PrivatePostPage: View {
             if let post = library.mine.posts.first(where: { $0.id == id }) {
                 PrivateMedia(attachment: post.media)
                 Text("Private outbox · Awaiting submission").hint()
+                if let file = MediaCabinet.url(post.media) {
+                    ShareLink(item: file, message: Text(post.caption)) {
+                        Text("Share media").font(.subheadline.bold()).foregroundStyle(Ink.accent).frame(minHeight: 44)
+                    }.buttonStyle(.plain)
+                }
                 if editing {
                     TextField("Caption", text: $change, axis: .vertical).entryStyle()
                     ActionLink("Save caption") {
@@ -190,7 +199,7 @@ struct AlbumPage: View {
                     }
                 }
             }
-        }.sheet(item: $selected) { item in AlbumPhoto(item: item) }
+        }.studioSheet(item: $selected) { item in AlbumPhoto(item: item) }
         .onDisappear { writer?.cancel() }
     }
 }

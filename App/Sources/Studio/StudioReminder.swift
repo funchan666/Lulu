@@ -19,7 +19,7 @@ import UserNotifications
         let settings = await center.notificationSettings()
         guard authorized(settings.authorizationStatus), library.actorID == owner, library.mine.preference("dailyReminder"), !Task.isCancelled else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Lulu"; content.body = "Your listening journal is ready for today’s check-in."
+        content.title = "Daily check-in"; content.body = "Your listening journal is ready for today’s check-in."
         content.sound = .default
         var time = DateComponents(); time.hour = 20; time.minute = 0
         let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)

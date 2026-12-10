@@ -1,51 +1,5 @@
 import SwiftUI
 
-struct FeaturedSleeves: View {
-    let programs: [Program]
-    @EnvironmentObject private var nav: DeskNavigation
-    @EnvironmentObject private var library: StudioLibrary
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(\.scenePhase) private var phase
-    @State private var page = 0
-    @GestureState private var dragging = false
-
-    var body: some View {
-        let index = min(page, max(0, programs.count - 1))
-        if programs.indices.contains(index) {
-            VStack(alignment: .leading, spacing: 6) {
-                Color.clear.aspectRatio(1.95, contentMode: .fit).overlay {
-                    TabView(selection: $page) {
-                        ForEach(Array(programs.enumerated()), id: \.element.id) { i, program in
-                            Button { nav.push(.room(program.id)) } label: { ProgramArtwork(program: program) }
-                                .buttonStyle(.plain).accessibilityLabel(program.title).tag(i)
-                        }
-                    }.tabViewStyle(.page(indexDisplayMode: .never))
-                    .simultaneousGesture(DragGesture(minimumDistance: 8).updating($dragging) { _, state, _ in state = true })
-                }.clipShape(RoundedRectangle(cornerRadius: 10))
-                Button { nav.push(.room(programs[index].id)) } label: {
-                    Text(programs[index].title).font(Ink.title(30)).multilineTextAlignment(.leading)
-                }.buttonStyle(.plain)
-                if programs.count > 1 {
-                    FlowChoices {
-                        Text("\(index + 1) / \(programs.count)").hint()
-                        ActionLink("Previous") { page = (index + programs.count - 1) % programs.count }
-                        ActionLink("Next") { page = (index + 1) % programs.count }
-                    }
-                }
-            }
-            .onChange(of: programs.map(\.id)) { _, _ in page = 0 }
-            .task(id: Rotation(ids: programs.map(\.id), page: page, paused: dragging || reduceMotion || voiceOver || phase != .active || nav.tab != .live || !nav.paths[.live, default: []].isEmpty || library.mine.preference("pauseCarousel"))) {
-                guard programs.count > 1, !dragging, !reduceMotion, !voiceOver, phase == .active, nav.tab == .live,
-                      nav.paths[.live, default: []].isEmpty, !library.mine.preference("pauseCarousel") else { return }
-                do { try await Task.sleep(for: .seconds(7)) } catch { return }
-                withAnimation(.easeOut(duration: 0.2)) { page = (index + 1) % programs.count }
-            }
-        }
-    }
-    private struct Rotation: Equatable { let ids: [String]; let page: Int; let paused: Bool }
-}
-
 struct RoomDirectory: View {
     let excluding: String?
     @EnvironmentObject private var library: StudioLibrary
@@ -123,7 +77,7 @@ struct SearchPage: View {
                 if programs.isEmpty { Text("No matching items.").hint() }
                 ForEach(programs) { ProgramRow(program: $0) }
             }
-        }.sheet(isPresented: $editing) {
+        }.studioSheet(isPresented: $editing) {
             Page("Search filters") {
                 ChoiceStrip(options: ["Any region"] + Set(hosts.map(\.region).filter { !$0.isEmpty }).sorted(), choice: $draft.region)
                 ChoiceStrip(options: ["Any language"] + Set(hosts.map(\.language).filter { !$0.isEmpty }).sorted(), choice: $draft.language)
@@ -181,7 +135,7 @@ struct StudioRankings: View {
             ChoiceStrip(options: ["All hosts", "Video stages", "Voice rooms"], choice: $section)
             ActionLink(guide ? "Close guide" : "How ranks work") { guide.toggle() }
             if guide && usingPublished { Text("The published list comes from the studio catalog. Local wallet activity is counted in the device list.").hint() }
-            if guide && !usingPublished { Text("Each list counts sleeve stamps recorded in eligible rooms on this device. A gift of three adds three. Your place appears after your first gift as host.").hint() }
+            if guide && !usingPublished { Text("Each list counts collectible stamps recorded in eligible rooms on this device. A gift of three adds three. Your place appears after your first gift as host.").hint() }
             if ranked.isEmpty { EmptyMessage(title: "No ranked hosts yet", detail: usingPublished ? "No results were published for this category." : "Room gifts recorded on this device will appear here.") }
             ForEach(Array(ranked.enumerated()), id: \.element) { i, id in
                 if let host = library.host(id, in: lineup.list) {

@@ -6,37 +6,95 @@ struct AccountPage: View {
     var body: some View {
         let book = library.mine
         Page("Me", back: false) {
-            ActionLink("Settings") { nav.push(.settings) }
-        } content: {
-            HStack(spacing: 15) {
-                MediaArtwork(url: book.card.avatar.flatMap { MediaCabinet.url($0) }, plate: "PortraitPlate")
-                    .frame(width: 76, height: 76).clipShape(Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(book.card.name).font(.title2.bold())
-                    ActionLink("Edit profile") { nav.push(.editProfile) }
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top) {
+                    MediaArtwork(url: book.card.avatar.flatMap { MediaCabinet.url($0) }, plate: "PortraitPlate")
+                        .frame(width: 74, height: 74).clipShape(Circle())
+                        .overlay(Circle().strokeBorder(Ink.lilac, lineWidth: 3))
+                    Spacer()
+                    Button("Settings") { nav.push(.settings) }
+                        .font(.subheadline.bold()).padding(.horizontal, 12).frame(minHeight: 44)
+                        .background(.black.opacity(0.55), in: Capsule()).buttonStyle(.plain)
                 }
-                Spacer()
+                HStack(alignment: .firstTextBaseline) {
+                    Text(book.card.name).font(.system(.largeTitle, design: .rounded).weight(.bold))
+                    Spacer(minLength: 4)
+                    Button("Edit") { nav.push(.editProfile) }
+                        .font(.subheadline.bold()).frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
+                        .accessibilityLabel("Edit profile")
+                }
+                if !book.card.bio.isEmpty { Text(book.card.bio).font(.subheadline) }
+                if !book.card.interests.isEmpty { Text(book.card.interests.joined(separator: " · ")).font(.caption) }
+                Divider().overlay(.white.opacity(0.4))
+                HStack {
+                    metric("Following", book.follows.count, .relations("Following"))
+                    metric("Saved", book.saves.count, .collection)
+                    metric("Posts", book.posts.count, .outbox)
+                }
+            }.foregroundStyle(.white).padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    StudioArt(name: "open-windows", collection: .welcome)
+                        .overlay(LinearGradient(colors: [Ink.ground.opacity(0.48), Ink.ground.opacity(0.88)], startPoint: .top, endPoint: .bottom))
+                }.paperCard(radius: 22)
+            HStack(spacing: 10) {
+                shortcut("Wallet", book.balanceLabel, .wallet)
+                shortcut("Check-in journal", "Level " + String(book.listeningLevel), .checkIn)
             }
-            if !book.card.bio.isEmpty { Text(book.card.bio).hint() }
-            if !book.card.interests.isEmpty { Text(book.card.interests.joined(separator: " · ")).hint() }
-            SectionName("My studio")
-            VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                profileTool("DockTopics", "Topic ideas", .savedTopics)
+                profileTool("DockFeed", "Create", .create)
+                profileTool("DockInbox", "Connections", .relations("Following"))
+            }
+            SectionName("Library")
+            VStack(spacing: 5) {
+                RowAction(title: "Listening chart") { nav.push(.chart) }
                 RowAction(title: "Running orders", detail: "\(book.orders.count)") { nav.push(.orders) }
                 RowAction(title: "Collection", detail: "\(book.saves.count)") { nav.push(.collection) }
                 RowAction(title: "Studio outbox", detail: "\(book.posts.count)") { nav.push(.outbox) }
                 RowAction(title: "Photo album", detail: "\(book.album.count)") { nav.push(.album) }
-                RowAction(title: "Connections", detail: "\(book.follows.count) following") { nav.push(.relations("Following")) }
             }
-            SectionName("Listening desk")
-            VStack(spacing: 0) {
-                RowAction(title: "Wallet", detail: book.balanceLabel) { nav.push(.wallet) }
-                RowAction(title: "Check-in journal", detail: "Level \(book.listeningLevel)") { nav.push(.checkIn) }
+            SectionName("Wallet and rewards")
+            VStack(spacing: 5) {
                 RowAction(title: "Listening level", detail: "\(book.listeningLevel)") { nav.push(.level) }
                 RowAction(title: "Stamp bag", detail: "\(book.stamps.values.reduce(0, +)) owned") { nav.push(.bag) }
                 RowAction(title: "Stamp shop") { nav.push(.shop) }
             }
         }
     }
+    private func profileTool(_ image: String, _ label: String, _ route: DeskPage) -> some View {
+        Button { nav.push(route) } label: {
+            VStack(spacing: 8) {
+                StudioArt(name: image, template: true, fit: true).frame(width: 22, height: 22)
+                    .foregroundStyle(Ink.accent).accessibilityHidden(true)
+                Text(label).font(.caption.weight(.semibold))
+            }.frame(maxWidth: .infinity, minHeight: 68).paperCard(radius: 14)
+        }.buttonStyle(PaperPress())
+    }
+
+    private func metric(_ title: String, _ count: Int, _ page: DeskPage) -> some View {
+        Button { nav.push(page) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(count)).font(.title2.bold()).monospacedDigit()
+                Text(title).font(.caption)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }.buttonStyle(PaperPress())
+    }
+    private func shortcut(_ title: String, _ detail: String, _ page: DeskPage) -> some View {
+        Button { nav.push(page) } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(title).font(.subheadline.weight(.medium))
+                    Spacer(minLength: 4)
+                    Glyph(name: "back", size: 10).rotationEffect(.degrees(180))
+                }
+                Text(detail).font(.title2.weight(.semibold)).monospacedDigit()
+            }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(page == .wallet ? Ink.onAccent : Ink.text)
+                .paperCard(fill: page == .wallet ? Ink.lilac : Ink.cobalt, radius: 16,
+                           edge: page == .wallet ? Ink.lilac : Ink.rule)
+        }.buttonStyle(PaperPress())
+    }
+
 }
 
 struct HostPage: View {
@@ -112,7 +170,7 @@ struct HostPage: View {
                 }
             } else { EmptyMessage(title: "Profile unavailable", detail: "You can manage blocked people in Settings.") }
         }.refreshable { await lineup.reload() }
-        .sheet(item: $report) { ReportPanel(target: $0) }.sheet(item: $call) { WaitingCall(peer: id, kind: $0) }
+        .studioSheet(item: $report) { ReportPanel(target: $0) }.studioSheet(item: $call) { WaitingCall(peer: id, kind: $0) }
     }
 }
 
@@ -187,7 +245,7 @@ struct ProfileEditor: View {
             TextField("Country or region", text: $card.region).entryStyle()
             TextField("Language (optional)", text: Binding(get: { card.language ?? "" }, set: { card.language = String($0.prefix(60)) })).entryStyle()
             FlowChoices {
-                ForEach(["Vinyl", "Live music", "Storytelling", "Radio"], id: \.self) { tag in
+                ForEach(["Daily life", "Travel", "Food", "Photography", "Sports", "Movies"], id: \.self) { tag in
                     let values = interests.split(separator: ",").map { String($0).trimmed }.filter { !$0.isEmpty }
                     ActionLink(values.contains(tag) ? tag + " · Added" : tag) {
                         interests = (values.contains(tag) ? values.filter { $0 != tag } : values + [tag]).joined(separator: ", ")
@@ -211,7 +269,7 @@ struct ProfileEditor: View {
                 Text("Your full birthday stays private. Search can use age and gender only when you enable this option and list your profile.").hint()
             }
             Button { card.discoverable.toggle() } label: {
-                HStack { Text("List me in the local directory"); Spacer(); Text(card.discoverable ? "On" : "Off").foregroundStyle(Ink.apricot) }
+                HStack { Text("List me in the local directory"); Spacer(); Text(card.discoverable ? "On" : "Off").foregroundStyle(card.discoverable ? Ink.accent : Ink.subtle) }
                     .frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityValue(card.discoverable ? "On" : "Off")
             Text("Listed profiles can be found by other accounts on this device. Your private album and outbox stay yours.").hint()
@@ -226,7 +284,7 @@ struct ProfileEditor: View {
                 initialized = true
             }
         }.onDisappear { writer?.cancel() }
-        .sheet(isPresented: $pickingDate) { BirthdayEntry(value: $birthday) }
+        .studioSheet(isPresented: $pickingDate) { BirthdayEntry(value: $birthday) }
     }
 
     private func save() {

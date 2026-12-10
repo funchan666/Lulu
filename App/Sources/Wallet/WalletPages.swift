@@ -4,12 +4,19 @@ struct WalletPage: View {
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var coins: CoinCounter
     @EnvironmentObject private var nav: DeskNavigation
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var rules = false
     var body: some View {
         Page("Wallet") {
             VStack(alignment: .leading, spacing: 4) {
-                Text(library.mine.balanceLabel).font(Ink.title(40))
+                Text(library.mine.balanceLabel).font(.system(.largeTitle, design: .rounded).bold())
                 ActionLink("Open ledger") { nav.push(.ledger) }
+            }.padding(18).frame(maxWidth: .infinity, alignment: .leading).paperCard(fill: Ink.selected)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Where to spend coins").font(.headline)
+                Text("In Me → Stamp shop, buy collectible stamps for your Stamp bag. Open a post or room and use Room stamps to add one to your personal collection for that item.")
+                Text("To give a stamp to another host, open their room and choose Room options → Give a stamp → Wallet. Confirm the displayed coin total to record the gift.")
+                ActionLink("Open stamp shop") { nav.push(.shop) }
             }
             if !library.mine.coins.contains(where: { $0.id == "welcome-studio-credit" }) {
                 RowAction(title: "Welcome credit", detail: "Collect 12 studio coins") {
@@ -21,34 +28,34 @@ struct WalletPage: View {
                 }
             }
             ActionLink(rules ? "Hide wallet guide" : "Wallet guide") { rules.toggle() }
-            if rules { Text("Collect the welcome credit once per account, check in for 5 coins a day or buy a pack at Apple’s displayed price. Coins pay for sleeve stamps. Your ledger records each change. Restore asks Apple about eligible transactions.").hint() }
+            if rules { Text("Collect the welcome credit once per account, check in for 5 coins a day or buy a pack at Apple’s displayed price. Your ledger records each change. Restore asks Apple about eligible transactions.").hint() }
             SectionName("Coin packs")
             if coins.loading { Text("Loading Apple prices…").hint() }
             ForEach(coins.offers) { offer in
-                HStack {
+                let packLayout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                packLayout {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("\(offer.coins.formatted()) coins").font(.headline)
+                        Text("\(offer.coins.formatted()) coins")
+                            .font(.system(.title3, design: .rounded).bold()).monospacedDigit()
                         if let bonus = offer.bonusCoins, bonus > 0, bonus < offer.coins {
                             Text("\(offer.coins - bonus) base + \(bonus) bonus").hint()
                         }
                     }
-                    Spacer()
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
                     if let product = coins.products[offer.productID] {
                         Button(product.displayPrice) { Task { await coins.purchase(offer) } }
                             .buttonStyle(ConsoleButton()).disabled(coins.purchasing)
                     } else { Text("Unavailable").hint() }
-                }.frame(minHeight: 44)
-                Divider().overlay(Ink.rule)
+                }.padding(14).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).paperCard()
             }
             if let status = coins.status { Text(status).hint() }
             if coins.purchasing { Text("Waiting for Apple…").hint() }
             FlowChoices {
-                if coins.offers.contains(where: { !$0.productID.isEmpty }) {
-                    ActionLink("Refresh prices") { Task { await coins.fetch() } }
-                }
+                ActionLink("Refresh prices") { Task { await coins.fetch() } }
                 ActionLink("Restore purchases") { Task { await coins.restore() } }
                     .disabled(coins.purchasing || !coins.offers.contains(where: { !$0.productID.isEmpty }))
-                ActionLink("Sleeve stamp shop") { nav.push(.shop) }
             }
         }.task { await coins.fetch() }
     }
@@ -58,7 +65,7 @@ struct LedgerPage: View {
     @EnvironmentObject private var library: StudioLibrary
     var body: some View {
         Page("Coin ledger") {
-            if library.mine.coins.isEmpty { EmptyMessage(title: "No entries yet", detail: "Check in or collect a sleeve stamp to start your ledger.") }
+            if library.mine.coins.isEmpty { EmptyMessage(title: "No entries yet", detail: "Check in or collect a collectible stamp to start your ledger.") }
             ForEach(library.mine.coins.reversed()) { entry in
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
@@ -92,7 +99,7 @@ struct StampShop: View {
             if catalog.isEmpty { EmptyMessage(title: "Your bag is empty", detail: "Collect a stamp in the shop to use it in a room.") }
             ForEach(catalog) { stamp in
                 HStack(spacing: 12) {
-                    Image(stamp.artwork).resizable().scaledToFill().frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 7)).accessibilityHidden(true)
+                    StudioArt(name: stamp.artwork).frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 7)).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(stamp.name).font(.headline)
                         Text("\(library.mine.stamps[stamp.id, default: 0]) in your bag").hint()

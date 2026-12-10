@@ -50,6 +50,20 @@ struct MemberIdentity: Codable, Equatable {
 private struct KeyringIndex: Codable {
     var members: [MemberIdentity] = []
     var active: UUID?
+    var rehearsalProvisioned: Bool?
+}
+
+struct RehearsalAccounts: Decodable {
+    let host: MemberIdentity
+    let producer: MemberIdentity
+
+    static let bundled: Self? = {
+        guard let url = Bundle.main.url(forResource: "RehearsalAccounts", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let pair = try? JSONDecoder().decode(Self.self, from: data),
+              pair.host.supportsEmailSignIn, pair.producer.supportsEmailSignIn else { return nil }
+        return pair
+    }()
 }
 
 private enum PasswordProof {
@@ -80,6 +94,13 @@ private enum PasswordProof {
     private var index = KeyringIndex()
     @Published var entryEmail: String?
     var knownAccounts: [MemberIdentity] { index.members.filter(\.supportsEmailSignIn) }
+    var activeRehearsal: RehearsalAccounts? {
+        guard let pair = RehearsalAccounts.bundled, let member,
+              member.id == pair.host.id || member.id == pair.producer.id,
+              index.members.contains(where: { $0.id == pair.host.id }),
+              index.members.contains(where: { $0.id == pair.producer.id }) else { return nil }
+        return pair
+    }
     func switchAccount(email: String?) {
         signOut()
         if member == nil { entryEmail = email ?? "" }
@@ -91,6 +112,22 @@ private enum PasswordProof {
         do {
             if let data = try ProtectedRecord.load("members-v1") {
                 index = try JSONDecoder().decode(KeyringIndex.self, from: data)
+            }
+            if index.rehearsalProvisioned != true, let pair = RehearsalAccounts.bundled {
+                let examples = [pair.host, pair.producer]
+                let conflicts = index.members.contains { member in
+                    examples.contains { $0.id == member.id || $0.email == member.email }
+                }
+                if !conflicts { index.members.append(contentsOf: examples) }
+                // Persist with the next normal Keychain write, including sign-in or deletion.
+                index.rehearsalProvisioned = true
+            } else if let host = RehearsalAccounts.bundled?.host,
+                      let position = index.members.firstIndex(where: { $0.id == host.id }),
+                      index.members[position] != host,
+                      !index.members.contains(where: { $0.id != host.id && $0.email == host.email }) {
+                var migrated = index
+                migrated.members[position] = host
+                try save(migrated)
             }
             if let active = index.active {
                 if let identity = knownAccounts.first(where: { $0.id == active }) {
@@ -111,14 +148,17 @@ private enum PasswordProof {
         working = true
         defer { working = false }
         do {
-            guard readable else { throw StudioIssue("Your saved accounts are locked. Unlock this device and reopen Lulu.") }
+            guard readable else { throw StudioIssue("Your saved accounts are locked. Unlock this device and reopen the app.") }
             let email = rawEmail.trimmed.lowercased()
             guard email.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil,
                   email.utf8.count <= 254, (8...128).contains(password.count)
             else { throw StudioIssue("Enter an email address and a password of 8–128 characters.") }
-            let existing = knownAccounts.first { $0.email == email }
+            let matchingAccounts = index.members.filter { $0.email?.trimmed.lowercased() == email }
+            let existing = matchingAccounts.first(where: \.supportsEmailSignIn)
+            if existing == nil && !matchingAccounts.isEmpty {
+                throw StudioIssue("This account doesn't support email sign-in.")
+            }
             if registering && existing != nil { throw StudioIssue("This email is already registered on this device. Choose Sign in.") }
-            if !registering && existing == nil { throw StudioIssue("This account isn't on this device. Choose Create account to register.") }
             let salt = try existing?.salt ?? PasswordProof.salt()
             let proof = try await Task.detached(priority: .userInitiated) {
                 try PasswordProof.derive(password, salt: salt)
@@ -132,6 +172,7 @@ private enum PasswordProof {
                                           suggestedName: String(email.prefix(while: { $0 != "@" }).prefix(32)), salt: salt, verifier: proof)
             }
             try activate(identity)
+            issue = nil
         } catch { issue = error.localizedDescription }
     }
 

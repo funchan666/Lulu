@@ -7,7 +7,7 @@ struct CreationDesk: View {
         Page("Create") {
             RowAction(title: "Video stage", detail: "Recorded rehearsal") { nav.push(.videoStage) }
             RowAction(title: "Voice room", detail: "Seats and running order") { nav.push(.createRoom) }
-            RowAction(title: "Studio post", detail: "Photo or clip") { nav.push(.publish) }
+            RowAction(title: "New post", detail: "Photo or clip") { nav.push(.publish) }
         }
     }
 }
@@ -18,7 +18,7 @@ struct SetUpBooth: View {
     @EnvironmentObject private var nav: DeskNavigation
     @State private var title = ""
     @State private var topic = ""
-    @State private var genre = "Late talk"
+    @State private var genre = "Daily life"
     @State private var seats = "6"
     @State private var extraTags: Set<String> = []
     @State private var goal = ""
@@ -31,7 +31,7 @@ struct SetUpBooth: View {
     @State private var feedback: String?
     @Environment(\.scenePhase) private var phase
     private var key: String { video ? "stage" : "booth" }
-    private let topics = ["Late talk", "Mixtapes", "Open mic", "Listening"]
+    private let topics = ["Daily life", "Travel", "Food", "Film", "Open chat"]
 
     var body: some View {
         let cover = library.mine.setupMedia?[key]
@@ -40,7 +40,7 @@ struct SetUpBooth: View {
             TextField("What will the room be about?", text: $topic, axis: .vertical).lineLimit(2...5).entryStyle()
             TextField("Target visits (optional)", text: $goal).keyboardType(.numberPad).entryStyle()
             SectionName("Main topic")
-            ChoiceStrip(options: topics, choice: $genre)
+            ChoiceStrip(options: topics.contains(genre) ? topics : [genre] + topics, choice: $genre)
             SectionName("Additional tags")
             FlowChoices {
                 ForEach(topics.filter { $0 != genre }, id: \.self) { tag in
@@ -62,10 +62,14 @@ struct SetUpBooth: View {
             if library.mine.card.discoverable {
                 PreferenceLine(title: "List this room on this device", enabled: listed) { listed.toggle() }
             }
-            Text(listed && library.mine.card.discoverable ? "Local listeners can open this room and its selected media." : "Only you can open this rehearsal.").hint()
+            if video {
+                Text(listed && library.mine.card.discoverable ? "A listed clip appears in Feed for accounts on this device." : "To share in Feed, list your profile in Me → Edit profile, add a video and list this room.").hint()
+            } else {
+                Text(listed && library.mine.card.discoverable ? "Other accounts on this device can open this room." : "Only you can open this room.").hint()
+            }
             if let feedback { Text(feedback).hint() }
             FlowChoices {
-                Button(saving ? "Saving media…" : "Create rehearsal room") { create() }.buttonStyle(ConsoleButton()).disabled(saving)
+                Button(saving ? "Saving media…" : (video ? "Create video stage" : "Create voice room")) { create() }.buttonStyle(ConsoleButton()).disabled(saving)
                 ActionLink("Save draft") { if saveDraft() { feedback = "Setup saved on this device." } }.disabled(saving)
             }
         }.onAppear {

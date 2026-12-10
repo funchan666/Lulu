@@ -17,48 +17,49 @@ import SwiftUI
 
     var body: some Scene {
         WindowGroup {
-            ZStack(alignment: .top) {
-                Ink.ground.ignoresSafeArea()
-                Group {
-                    if access.restoring {
-                        StudioLaunch()
-                    } else if let id = access.member {
-                        if library.actorID == id.key, library.storageIssue == nil {
-                            RadioShell().id(id.id)
-                        } else {
-                            VStack {
-                                Text(library.storageIssue ?? "Your studio is unavailable.")
-                                ActionLink("Retry") {
-                                    library.reopen()
-                                    access.resumeDeletion(in: library)
-                                    library.open(access.member)
+            // Keep the notice anchored to the window's safe area while pages draw edge to edge.
+            Color.clear
+                .overlay {
+                    Group {
+                        if access.restoring {
+                            StudioLaunch()
+                        } else if let id = access.member {
+                            if library.actorID == id.key, library.storageIssue == nil {
+                                RadioShell().id(id.id)
+                            } else {
+                                VStack {
+                                    Text(library.storageIssue ?? "Your studio is unavailable.")
+                                    ActionLink("Retry") {
+                                        library.reopen()
+                                        access.resumeDeletion(in: library)
+                                        library.open(access.member, rehearsal: access.activeRehearsal)
+                                    }
                                 }
                             }
-                        }
-                    } else { AccessCover() }
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                if let message = access.issue ?? library.notice {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(message).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
-                        ActionLink("Close") { access.issue = nil; library.notice = nil }
-                    }.padding(.horizontal, 14).background(Ink.panel, in: RoundedRectangle(cornerRadius: 12))
-                    .padding(.horizontal).accessibilityElement(children: .contain)
+                        } else { AccessCover() }
+                    }.studioViewport()
                 }
-            }
+                .overlay(alignment: .top) {
+                    if let message = access.issue ?? library.notice {
+                        StudioNoticeBanner(message: message) { access.issue = nil; library.notice = nil }
+                    }
+                }
+                .statusBarHidden(true)
             .environmentObject(access).environmentObject(lineup).environmentObject(playback)
             .environmentObject(library).environmentObject(coins)
-            .foregroundStyle(Ink.paper).tint(Ink.apricot).preferredColorScheme(.dark)
+            .preferredColorScheme(.dark)
+            .foregroundStyle(Ink.text).tint(Ink.accent)
             .task {
                 await access.restore()
                 access.resumeDeletion(in: library)
-                library.open(access.member)
+                library.open(access.member, rehearsal: access.activeRehearsal)
                 coins.listen()
                 if access.member == nil, library.storageIssue == nil { await StudioReminder.reconcile(library) }
             }
             .onChange(of: access.member?.id) { _, _ in
                 playback.stop()
                 library.notice = nil
-                library.open(access.member)
+                library.open(access.member, rehearsal: access.activeRehearsal)
             }
             .task(id: library.actorID) {
                 guard !access.restoring, library.storageIssue == nil else { return }
@@ -76,5 +77,24 @@ import SwiftUI
                 if !connected, let url = playback.active, !url.isFileURL { playback.stop() }
             }
         }
+    }
+}
+
+private struct StudioNoticeBanner: View {
+    let message: String
+    let close: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text(message).font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ActionLink("Close", action: close).fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 6)
+        .frame(maxWidth: 540)
+        .paperCard(radius: 14)
+        .padding(.horizontal).padding(.top, 8)
+        .accessibilityElement(children: .contain)
     }
 }

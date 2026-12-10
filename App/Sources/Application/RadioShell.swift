@@ -1,13 +1,20 @@
 import SwiftUI
 
 enum DeskTab: String, CaseIterable {
-    case live = "Live", rooms = "Rooms", inbox = "Messages", me = "Me"
-    var glyph: String {
-        switch self { case .live: return "radio"; case .rooms: return "rooms"; case .inbox: return "messages"; case .me: return "member" }
+    case feed = "Feed", rooms = "Rooms", topics = "AI Topics", inbox = "Chat", me = "Me"
+    var artwork: String {
+        switch self {
+        case .feed: return "DockFeed"
+        case .rooms: return "DockRooms"
+        case .topics: return "DockTopics"
+        case .inbox: return "DockInbox"
+        case .me: return "DockMe"
+        }
     }
 }
 
 enum DeskPage: Hashable {
+    case topic(CreatorTopic), savedTopics, comments(String)
     case search, chart, room(String), host(String), chat(String), order(String), createRoom
     case create, videoStage, publish, outbox, post(UUID), editProfile, wallet, ledger, collection, relations(String)
     case rankings, roomDirectory(String?), publicPhotos(String), level, bag
@@ -16,7 +23,7 @@ enum DeskPage: Hashable {
 }
 
 @MainActor final class DeskNavigation: ObservableObject {
-    @Published var tab: DeskTab = .live
+    @Published var tab: DeskTab = .feed
     @Published var paths: [DeskTab: [DeskPage]] = [:]
     func push(_ page: DeskPage) {
         guard paths[tab]?.last != page else { return }
@@ -45,29 +52,41 @@ struct RadioShell: View {
     @EnvironmentObject private var playback: PlaybackDesk
     var body: some View {
         DockPlacement { edge in
-            TabView(selection: $nav.tab) {
-                ForEach(DeskTab.allCases, id: \.self) { tab in
-                    NavigationStack(path: nav.path(for: tab)) {
-                        Group {
-                            switch tab { case .live: DialPage(); case .rooms: RoomsPage()
-                            case .inbox: LettersPage(); case .me: AccountPage() }
-                        }.navigationDestination(for: DeskPage.self) { destination in
-                            destinationView(destination)
-                        }
-                    }.tag(tab).toolbar(.hidden, for: .tabBar)
+            HStack(spacing: 0) {
+                if atRoot, edge == .leading { DialDock(vertical: true) }
+                VStack(spacing: 0) {
+                    tabs
+                    if atRoot, edge == nil { DialDock(vertical: false) }
                 }
+                if atRoot, edge == .trailing { DialDock(vertical: true) }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { if edge == nil && atRoot { DialDock(vertical: false) } }
-            .safeAreaInset(edge: .leading, spacing: 0) { if edge == .leading && atRoot { DialDock(vertical: true) } }
-            .safeAreaInset(edge: .trailing, spacing: 0) { if edge == .trailing && atRoot { DialDock(vertical: true) } }
         }
+        .ignoresSafeArea(.container)
         .environmentObject(nav)
         .onChange(of: nav.tab) { _, _ in playback.stop() }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $nav.tab) {
+            ForEach(DeskTab.allCases, id: \.self) { tab in
+                NavigationStack(path: nav.path(for: tab)) {
+                    Group {
+                        switch tab { case .feed: VideoFeedPage(); case .rooms: RoomsPage(); case .topics: AITopicsPage()
+                        case .inbox: LettersPage(); case .me: AccountPage() }
+                    }.navigationDestination(for: DeskPage.self) { destination in
+                        destinationView(destination)
+                    }
+                }.tag(tab).toolbar(.hidden, for: .tabBar)
+            }
+        }
     }
     private var atRoot: Bool { nav.paths[nav.tab, default: []].isEmpty }
 
     @ViewBuilder private func destinationView(_ route: DeskPage) -> some View {
         switch route {
+        case .savedTopics: SavedTopicIdeas()
+        case .topic(let topic): TopicWorkshop(topic: topic)
+        case .comments(let id): ProgramDiscussion(id: id, openHost: { nav.push(.host($0)) })
         case .rankings: StudioRankings()
         case .roomDirectory(let excluding): RoomDirectory(excluding: excluding)
         case .publicPhotos(let host): PublicPictures(hostID: host)
@@ -141,7 +160,7 @@ private struct DialDock: View {
                 ScrollView { VStack(spacing: 8) { items } }
                     .frame(width: geo.size.width, height: band.height)
                     .position(x: geo.size.width / 2, y: band.midY)
-            }.frame(width: 82).background(Ink.ground)
+            }.frame(width: 82).background(Ink.panel)
         } else {
             GeometryReader { geo in
                 let band = FoldGeometry.availableBand(geo)
@@ -151,19 +170,22 @@ private struct DialDock: View {
                 }.frame(width: band.width, height: geo.size.height)
                 .position(x: band.midX, y: geo.size.height / 2)
             }
-            .frame(height: barHeight).background(Ink.ground)
+            .frame(height: barHeight).padding(.bottom, 8).background(Ink.panel)
             .overlay(alignment: .top) { Divider().overlay(Ink.rule).allowsHitTesting(false) }
         }
     }
     @ViewBuilder private var items: some View {
         ForEach(DeskTab.allCases, id: \.self) { tab in
             Button { nav.tab = tab } label: {
-                VStack(spacing: 3) {
-                    Glyph(name: tab.glyph, size: 20)
-                    Text(tab.rawValue).font(.caption2.weight(nav.tab == tab ? .bold : .medium))
-                }.frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(nav.tab == tab ? Ink.apricot : Ink.subtle).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityAddTraits(nav.tab == tab ? .isSelected : [])
+                StudioArt(name: tab.artwork, template: true, fit: true, fallback: tab.rawValue)
+                    .frame(width: 25, height: 25)
+                    .foregroundStyle(nav.tab == tab ? Ink.onAccent : Ink.lilac)
+                    .frame(width: 50, height: 38)
+                    .background(nav.tab == tab ? Ink.accent : .clear, in: RoundedRectangle(cornerRadius: 13))
+                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
+            }.buttonStyle(PaperPress()).accessibilityLabel(tab.rawValue)
+                .accessibilityAddTraits(nav.tab == tab ? .isSelected : [])
         }
     }
 }

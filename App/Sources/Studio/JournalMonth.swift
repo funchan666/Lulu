@@ -26,8 +26,8 @@ struct JournalMonth: View {
                     else if let date = cal.date(byAdding: .day, value: cell - leading, to: first) {
                         let checked = recorded.contains(date)
                         Text("\(cell - leading + 1)").font(.subheadline.monospacedDigit()).frame(maxWidth: .infinity, minHeight: 30)
-                            .foregroundStyle(checked ? Ink.ground : Ink.paper)
-                            .background(checked ? Ink.apricot : Ink.ground, in: RoundedRectangle(cornerRadius: 4))
+                            .foregroundStyle(checked ? Ink.onAccent : Ink.text)
+                            .background(checked ? Ink.accent : Ink.ground, in: RoundedRectangle(cornerRadius: 4))
                             .accessibilityLabel(date.formatted(date: .long, time: .omitted) + (checked ? ", checked in" : ", no check-in"))
                     }
                 }
@@ -45,7 +45,7 @@ struct LevelPage: View {
         Page("Listening level") {
             Text("Level \(book.listeningLevel)").font(Ink.title(40))
             Text("\(book.checkIns.count) check-ins · \(book.studioVisits - book.checkIns.count) completed takes").hint()
-            ProgressView(value: Double(progress), total: 5).tint(Ink.apricot).accessibilityLabel("Progress to next level")
+            ProgressView(value: Double(progress), total: 5).tint(Ink.accent).accessibilityLabel("Progress to next level")
             Text("\(5 - progress) more visits to level \(book.listeningLevel + 1).").hint()
             RowAction(title: "Check-in journal") { nav.push(.checkIn) }
             RowAction(title: "My running orders") { nav.push(.orders) }

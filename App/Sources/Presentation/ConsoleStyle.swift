@@ -2,11 +2,16 @@ import SwiftUI
 
 enum Ink {
     static let ground = Color("BoothInk")
-    static let panel = Color(red: 0.145, green: 0.128, blue: 0.151)
-    static let paper = Color(red: 0.965, green: 0.950, blue: 0.930)
-    static let subtle = Color(red: 0.755, green: 0.727, blue: 0.738)
-    static let apricot = Color(red: 0.965, green: 0.722, blue: 0.576)
-    static let rule = Color.white.opacity(0.13)
+    static let panel = Color("LuluPanel")
+    static let text = Color("LuluText")
+    static let subtle = Color("LuluSecondary")
+    static let accent = Color("LuluAccent")
+    static let onAccent = Color("LuluOnAccent")
+    static let selected = Color("LuluSelected")
+    static let cobalt = Color(red: 0.21, green: 0.33, blue: 0.79)
+    static let lilac = Color(red: 0.80, green: 0.73, blue: 0.97)
+    static let coral = Color(red: 1, green: 0.56, blue: 0.51)
+    static let rule = Color("LuluDivider")
     static func title(_ size: CGFloat = 36) -> Font { .custom("DMSerifText-Italic", size: size, relativeTo: .largeTitle) }
 }
 
@@ -14,14 +19,37 @@ extension Text {
     func hint() -> some View { font(.subheadline).foregroundStyle(Ink.subtle).fixedSize(horizontal: false, vertical: true) }
 }
 
+/// Shared touch feedback for cards and controls that supply their own artwork.
+struct PaperPress: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(enabled ? (configuration.isPressed ? 0.84 : 1) : 0.52)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
 struct ConsoleButton: ButtonStyle {
     var filled = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.body.weight(.semibold)).multilineTextAlignment(.center)
-            .padding(.horizontal, 19).frame(minHeight: 46)
-            .foregroundStyle(filled ? Ink.ground : Ink.paper)
-            .background(filled ? Ink.apricot : Ink.panel, in: RoundedRectangle(cornerRadius: 10))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+        let pressed = configuration.isPressed && enabled
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return configuration.label
+            .font(.system(.body, design: .rounded).weight(.bold)).multilineTextAlignment(.center)
+            .padding(.horizontal, 18).padding(.vertical, 9).frame(minWidth: 44, minHeight: 46)
+            .foregroundStyle(filled ? Ink.onAccent : Ink.lilac)
+            .background(filled ? Ink.accent : Ink.panel, in: shape)
+            .overlay { shape.strokeBorder(filled ? Ink.onAccent.opacity(0.22) : Ink.lilac, lineWidth: 1).allowsHitTesting(false) }
+            .shadow(color: filled && enabled ? Ink.cobalt : .clear, radius: 0, y: pressed ? 0 : 3)
+            .offset(y: pressed && !reduceMotion ? 2 : 0)
+            .opacity(enabled ? (pressed ? 0.88 : 1) : 0.52)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: pressed)
     }
 }
 
@@ -31,9 +59,9 @@ struct ActionLink: View {
     init(_ text: String, action: @escaping () -> Void) { self.text = text; self.action = action }
     var body: some View {
         Button(action: action) {
-            Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.apricot)
+            Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.lilac)
                 .frame(minWidth: 44, minHeight: 44).padding(.horizontal, 3).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(PaperPress())
     }
 }
 
@@ -41,7 +69,7 @@ struct Glyph: View {
     let name: String
     var size: CGFloat = 21
     var body: some View {
-        Image("Dial-" + name).renderingMode(.template).resizable().scaledToFit()
+        StudioArt(name: "Dial-" + name, template: true, fit: true, fallback: name == "back" ? "Back" : name.capitalized)
             .frame(width: size, height: size).accessibilityHidden(true)
     }
 }
@@ -53,9 +81,11 @@ struct GlyphButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Glyph(name: name).foregroundStyle(selected ? Ink.apricot : Ink.paper)
+            Glyph(name: name).foregroundStyle(selected ? Ink.onAccent : Ink.lilac)
+                .frame(width: 38, height: 38)
+                .paperCard(fill: selected ? Ink.accent : Ink.panel, radius: 12, edge: selected ? Ink.accent : Ink.rule)
                 .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel(label)
+        }.buttonStyle(PaperPress()).accessibilityLabel(label)
     }
 }
 
@@ -100,14 +130,41 @@ struct ChoiceStrip: View {
                         choice = option
                     } label: {
                         Text(option).font(.subheadline.weight(choice == option ? .bold : .regular))
-                            .foregroundStyle(choice == option ? Ink.ground : Ink.subtle)
+                            .foregroundStyle(choice == option ? Ink.onAccent : Ink.text)
                             .padding(.horizontal, 12).padding(.vertical, 7)
-                            .background(choice == option ? Ink.paper : Ink.panel, in: Capsule())
+                            .background(choice == option ? Ink.accent : Ink.panel, in: Capsule())
                             .frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityAddTraits(choice == option ? .isSelected : [])
+                    }.buttonStyle(PaperPress()).accessibilityAddTraits(choice == option ? .isSelected : [])
                 }
             }
         }.scrollIndicators(.hidden)
+    }
+}
+
+extension View {
+    func paperCard(fill: Color = Ink.panel, radius: CGFloat = 18, edge: Color = Ink.rule) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(fill).clipShape(shape)
+            .overlay { shape.strokeBorder(edge, lineWidth: 1).allowsHitTesting(false) }
+    }
+
+    func studioViewport() -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Ink.ground)
+            .ignoresSafeArea(.container, edges: .all)
+            .statusBarHidden(true)
+    }
+
+    func studioSheet<Item: Identifiable, Panel: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> Panel) -> some View {
+        sheet(item: item, onDismiss: onDismiss) { item in content(item).studioViewport() }
+    }
+
+    func studioSheet<Panel: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Panel) -> some View {
+        sheet(isPresented: isPresented, onDismiss: onDismiss) { content().studioViewport() }
+    }
+
+    func studioFullScreenCover<Panel: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Panel) -> some View {
+        fullScreenCover(isPresented: isPresented, onDismiss: onDismiss) { content().studioViewport() }
     }
 }
 
@@ -131,32 +188,26 @@ struct Page<Actions: View, Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 14) {
+                if back || Actions.self != EmptyView.self {
+                    HStack(spacing: 8) {
                         if back { GlyphButton(name: "back", label: "Back", action: goBack) }
-                        Text(title).font(Ink.title()).fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: 6)
+                        Spacer(minLength: 0)
                         actions
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            if back { GlyphButton(name: "back", label: "Back", action: goBack) }
-                            Spacer(); actions
-                        }
-                        Text(title).font(Ink.title())
                     }
                 }
                 if artworkFailed { ActionLink("Retry unavailable images") { lineup.refresh() } }
                 content
             }
             .frame(maxWidth: 780, alignment: .leading)
-            .padding(.vertical, 12).padding(.bottom, 12)
+            .padding(.top, 16).padding(.bottom, 22)
             .pageMargins().frame(maxWidth: .infinity)
         }
+        .ignoresSafeArea(.container)
         .scrollDismissesKeyboard(.interactively)
+        .accessibilityIdentifier("screen." + title)
         .onPreferenceChange(ArtworkReadFailure.self) { artworkFailed = $0 }
-        .foregroundStyle(Ink.paper).background(Ink.ground.ignoresSafeArea())
+        .foregroundStyle(Ink.text).background(Ink.ground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
     }
 }
@@ -178,16 +229,16 @@ struct RowAction: View {
                 Spacer(minLength: 6)
                 if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Ink.subtle).multilineTextAlignment(.trailing) }
                 Glyph(name: "back", size: 12).rotationEffect(.degrees(180)).foregroundStyle(Ink.subtle)
-            }.padding(.vertical, 6).frame(minHeight: 48).contentShape(Rectangle())
-        }.buttonStyle(.plain)
-        Divider().overlay(Ink.rule)
+            }.padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 48)
+                .paperCard(radius: 13).contentShape(Rectangle())
+        }.buttonStyle(PaperPress())
     }
 }
 
 struct FieldSurface: ViewModifier {
     func body(content: Content) -> some View {
         content.padding(.horizontal, 13).padding(.vertical, 12).frame(minHeight: 46)
-            .background(Ink.panel, in: RoundedRectangle(cornerRadius: 9)).tint(Ink.apricot)
+            .paperCard(radius: 13).tint(Ink.accent)
     }
 }
 extension View {
@@ -209,12 +260,12 @@ struct EmptyMessage: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.headline)
             Text(detail).hint()
-        }.padding(.vertical, 16).frame(maxWidth: .infinity, alignment: .leading)
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).paperCard()
     }
 }
 
 struct SectionName: View {
     let title: String
     init(_ title: String) { self.title = title }
-    var body: some View { Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader) }
+    var body: some View { Text(title).font(.system(.title3, design: .rounded).weight(.bold)).accessibilityAddTraits(.isHeader) }
 }

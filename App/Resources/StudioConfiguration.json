@@ -2,55 +2,5 @@
   "mediaRoot": "https://gzgkpzsyyydwcyndxlyf.supabase.co/storage/v1/object/public/lulu-media",
   "websiteURL": "https://lulu-radio-studio.pages.dev/",
   "termsURL": "https://lulu-radio-studio.pages.dev/terms/",
-  "privacyURL": "https://lulu-radio-studio.pages.dev/privacy/",
-  "offers": [
-    {
-      "id": "pack-1",
-      "productID": "jaqlusnydgfilmlz",
-      "coins": 96,
-      "plannedUSD": "0.99"
-    },
-    {
-      "id": "pack-2",
-      "productID": "ivxjfuyizlhqbkqn",
-      "coins": 204,
-      "plannedUSD": "1.99"
-    },
-    {
-      "id": "pack-3",
-      "productID": "rsjneggkexkkvpzs",
-      "coins": 540,
-      "plannedUSD": "4.99"
-    },
-    {
-      "id": "pack-4",
-      "productID": "uuichloattiqsrwq",
-      "coins": 1152,
-      "plannedUSD": "9.99"
-    },
-    {
-      "id": "pack-5",
-      "productID": "sfydazcjyuwjnymb",
-      "coins": 2448,
-      "plannedUSD": "19.99"
-    },
-    {
-      "id": "pack-8",
-      "productID": "vsmqletrhynkpdaw",
-      "coins": 4536,
-      "plannedUSD": "34.99"
-    },
-    {
-      "id": "pack-6",
-      "productID": "wbsymbsegmsgzxwi",
-      "coins": 6864,
-      "plannedUSD": "49.99"
-    },
-    {
-      "id": "pack-7",
-      "productID": "bnqbmwnbmrsrsvlv",
-      "coins": 14400,
-      "plannedUSD": "99.99"
-    }
-  ]
+  "privacyURL": "https://lulu-radio-studio.pages.dev/privacy/"
 }

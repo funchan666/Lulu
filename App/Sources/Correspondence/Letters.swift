@@ -18,34 +18,20 @@ struct LettersPage: View {
                     letters.contains(where: { $0.body.localizedCaseInsensitiveContains(query.trimmed) }) else { return nil }
             return (host, last)
         }.sorted { $0.1.sent > $1.1.sent }
-        Page("Messages", back: false) {
-            ActionLink("Activity" + (unread > 0 ? " (\(unread))" : "")) { nav.push(.notices) }
-        } content: {
-            TextField("Search people or conversations", text: $query).entryStyle()
-            FlowChoices {
-                ActionLink("Find people or rooms") { nav.push(.search) }
-                ActionLink("Rankings") { nav.push(.rankings) }
-                ActionLink("Studio news") { nav.push(.bulletin("index")) }
-                ActionLink("Photo album") { nav.push(.album) }
+        Page("Chat", back: false) {
+            HStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    Glyph(name: "search", size: 18).foregroundStyle(Ink.subtle)
+                    TextField("Search conversations", text: $query)
+                }.entryStyle()
+                ActionLink("Activity" + (unread > 0 ? " (\(unread))" : "")) { nav.push(.notices) }
             }
-            RowAction(title: "Connections", detail: "\(friends.count) mutual") { nav.push(.relations("Friends")) }
-            if !friends.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 15) {
-                        ForEach(friends) { person in
-                            Button { nav.push(.chat(person.id)) } label: {
-                                VStack { HostPortrait(host: person); Text(person.name).font(.caption) }
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                }.scrollIndicators(.hidden)
-            }
-            let friendIDs = Set(friends.map(\.id))
-            let friendRooms = library.programs(in: lineup.list).filter { friendIDs.contains($0.hostID) && ($0.kind == .stage || $0.kind == .booth) }
-            if !friendRooms.isEmpty {
-                SectionName("Friends’ rooms")
-                ForEach(friendRooms) { ProgramRow(program: $0) }
-            }
+            HStack(spacing: 3) {
+                shortcut("search", "People", .search, color: Ink.lilac)
+                shortcut("rooms", "Rankings", .rankings, color: Ink.accent)
+                shortcut("radio", "News", .bulletin("index"), color: Ink.coral)
+                shortcut("save", "Album", .album, color: Ink.lilac)
+            }.padding(.vertical, 4)
             HStack {
                 SectionName("Conversations")
                 Spacer()
@@ -77,7 +63,7 @@ struct LettersPage: View {
                     } else { nav.push(.chat(host.id)) }
                 } label: {
                     HStack(spacing: 12) {
-                        if managing { Text(chosen.contains(host.id) ? "Selected" : "Select").font(.caption).foregroundStyle(Ink.apricot) }
+                        if managing { Text(chosen.contains(host.id) ? "Selected" : "Select").font(.caption).foregroundStyle(Ink.accent) }
                         HostPortrait(host: host)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(host.name).font(.headline)
@@ -85,12 +71,49 @@ struct LettersPage: View {
                         }
                         Spacer()
                         let count = library.visibleLetters(with: host.id).filter { $0.to == library.actorID && !library.mine.lettersRead.contains($0.id) }.count
-                        if count > 0 { Text("\(count) new").font(.caption).foregroundStyle(Ink.apricot) }
-                    }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                        VStack(alignment: .trailing, spacing: 7) {
+                            Text(last.sent, format: .dateTime.month(.abbreviated).day()).font(.caption2).foregroundStyle(Ink.subtle)
+                            if count > 0 {
+                                Text(count.formatted()).font(.caption.bold()).padding(.horizontal, 7).padding(.vertical, 3)
+                                    .foregroundStyle(Ink.onAccent).background(Ink.accent, in: Capsule())
+                                    .accessibilityLabel("\(count) unread")
+                            }
+                        }
+                    }.padding(14).paperCard(edge: managing && chosen.contains(host.id) ? Ink.accent : Ink.rule).contentShape(Rectangle())
+                }.buttonStyle(PaperPress())
             }
+            RowAction(title: "Connections", detail: "\(friends.count) mutual") { nav.push(.relations("Friends")) }
+            if !friends.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 15) {
+                        ForEach(friends) { person in
+                            Button { nav.push(.chat(person.id)) } label: {
+                                VStack { HostPortrait(host: person); Text(person.name).font(.caption) }
+                            }.buttonStyle(PaperPress())
+                        }
+                    }
+                }.scrollIndicators(.hidden)
+            }
+            let friendIDs = Set(friends.map(\.id))
+            let friendRooms = library.programs(in: lineup.list).filter { friendIDs.contains($0.hostID) && ($0.kind == .stage || $0.kind == .booth) }
+            if !friendRooms.isEmpty {
+                SectionName("Friends’ rooms")
+                ForEach(friendRooms) { ProgramRow(program: $0) }
+            }
+
         }
     }
+    private func shortcut(_ icon: String, _ title: String, _ page: DeskPage, color: Color) -> some View {
+        Button { nav.push(page) } label: {
+            VStack(spacing: 7) {
+                Glyph(name: icon, size: 23).frame(width: 47, height: 47)
+                    .foregroundStyle(Ink.onAccent).background(color, in: RoundedRectangle(cornerRadius: 15))
+                Text(title).font(.caption.weight(.medium))
+            }
+                .foregroundStyle(Ink.text).frame(maxWidth: .infinity, minHeight: 52)
+        }.buttonStyle(PaperPress())
+    }
+
 }
 
 struct StudioNotices: View {
@@ -156,41 +179,40 @@ struct ConversationPage: View {
     var body: some View {
         let host = library.host(peer, in: lineup.list)
         let letters = library.visibleLetters(with: peer)
-        Page(host?.name ?? "Conversation") {
-            if let host {
-                Button { nav.push(.host(peer)) } label: {
-                    HStack(spacing: 12) { HostPortrait(host: host); Text("View profile").foregroundStyle(Ink.apricot); Spacer() }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
-                Text(library.mutual(peer) ? "Mutual listeners · Messages on this device" : "Both listeners must follow each other to send messages or prepare a call.").hint()
-                FlowChoices {
-                    Button { begin(.voice) } label: {
-                        HStack(spacing: 6) { Glyph(name: "mic", size: 16); Text("Voice call") }
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(Ink.apricot).frame(minHeight: 44)
+        VStack(spacing: 0) {
+            Page(host?.name ?? "Conversation") {
+                if let host {
+                    Button { nav.push(.host(peer)) } label: {
+                        HStack(spacing: 12) { HostPortrait(host: host); VStack(alignment: .leading) { Text(host.name).font(.headline); Text("View profile").font(.caption).foregroundStyle(Ink.accent) }; Spacer() }.contentShape(Rectangle())
                     }.buttonStyle(.plain)
-                    ActionLink("Video call") { begin(.video) }
-                }
-                let attempts = (library.mine.callAttempts ?? []).filter { $0.peer == peer }
-                Text("\(letters.count) messages · \(letters.filter { $0.attachment != nil }.count) attachments · \(attempts.count) call preparations").hint()
-                FlowChoices {
-                    ActionLink("Report conversation") { reporting = .conversation(peer) }
-                    ActionLink("Block person") { blocking = true }
-                }
-                if letters.isEmpty { EmptyMessage(title: "Start a conversation", detail: "Write a note below. Your unsent text stays in this chat.") }
-                ForEach(letters) { letter in
-                    let mine = letter.from == library.actorID
-                    VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
-                        if let media = letter.attachment { PrivateMedia(attachment: media, height: 170) }
-                        if !letter.body.isEmpty {
-                            Text(letter.body).padding(11)
-                                .foregroundStyle(mine ? Ink.ground : Ink.paper)
-                                .background(mine ? Ink.apricot : Ink.panel, in: RoundedRectangle(cornerRadius: 11))
-                        }
-                        Text(letter.sent.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundStyle(Ink.subtle)
-                    }.frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
-                }
-            } else { EmptyMessage(title: "Conversation unavailable", detail: "This profile is no longer available to your account.") }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Text(library.mutual(peer) ? "Mutual listeners · Messages on this device" : "Both listeners must follow each other to send messages or prepare a call.").hint()
+                    FlowChoices {
+                        Button { begin(.voice) } label: {
+                            HStack(spacing: 6) { Glyph(name: "mic", size: 16); Text("Voice call") }
+                        }.buttonStyle(ConsoleButton(filled: false))
+                        Button("Video call") { begin(.video) }.buttonStyle(ConsoleButton(filled: false))
+                    }
+                    let attempts = (library.mine.callAttempts ?? []).filter { $0.peer == peer }
+                    Text("\(letters.count) messages · \(letters.filter { $0.attachment != nil }.count) attachments · \(attempts.count) call preparations").hint()
+                    FlowChoices {
+                        ActionLink("Report conversation") { reporting = .conversation(peer) }
+                        ActionLink("Block person") { blocking = true }
+                    }
+                    if letters.isEmpty { EmptyMessage(title: "Start a conversation", detail: "Write a note below. Your unsent text stays in this chat.") }
+                    ForEach(letters) { letter in
+                        let mine = letter.from == library.actorID
+                        VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
+                            if let media = letter.attachment { PrivateMedia(attachment: media, height: 170) }
+                            if !letter.body.isEmpty {
+                                Text(letter.body).padding(.horizontal, 14).padding(.vertical, 10)
+                                    .foregroundStyle(mine ? Ink.onAccent : Ink.text)
+                                    .background(mine ? Ink.lilac : Ink.panel, in: RoundedRectangle(cornerRadius: 16))
+                            }
+                            Text(letter.sent.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundStyle(Ink.subtle)
+                        }.frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
+                    }
+                } else { EmptyMessage(title: "Conversation unavailable", detail: "This profile is no longer available to your account.") }
+            }
             if host != nil {
                 VStack(alignment: .leading, spacing: 2) {
                     if expanded {
@@ -218,9 +240,11 @@ struct ConversationPage: View {
                     HStack {
                         GlyphButton(name: "plus", label: "Attachments and quick phrases") { expanded.toggle() }
                         TextField("Message", text: $draft, axis: .vertical).lineLimit(1...4).entryStyle()
-                        ActionLink(sending ? "Saving…" : "Send") { send() }.disabled(sending)
+                        Button(sending ? "Saving…" : "Send") { send() }
+                            .buttonStyle(ConsoleButton()).disabled(sending)
                     }
-                }.pageMargins().padding(.vertical, 4).background(Ink.ground)
+                }.pageMargins().padding(.vertical, 4)
+                    .padding(.bottom, 10).background(Ink.ground)
             }
         }
         .onAppear {
@@ -236,9 +260,9 @@ struct ConversationPage: View {
         }
         .onChange(of: phase) { _, next in if next == .background { persistDraft() } }
         .onDisappear { persistDraft(); incoming = false; writer?.cancel(); playback.stop() }
-        .sheet(item: $call) { kind in WaitingCall(peer: peer, kind: kind) }
-        .sheet(item: $reporting) { ReportPanel(target: $0) }
-        .sheet(isPresented: $blocking) { BlockPerson(id: peer) }
+        .studioSheet(item: $call) { kind in WaitingCall(peer: peer, kind: kind) }
+        .studioSheet(item: $reporting) { ReportPanel(target: $0) }
+        .studioSheet(isPresented: $blocking) { BlockPerson(id: peer) }
     }
 
     private func persistDraft() {
