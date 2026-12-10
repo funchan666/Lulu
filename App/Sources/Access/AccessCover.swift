@@ -114,10 +114,15 @@ private struct PolicyBrowser: UIViewRepresentable {
 }
 
 struct SheetClose: View {
+    @Environment(\.detailReturn) private var detailReturn
     let title: String
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        HStack { Spacer(); ActionLink("Close") { dismiss() }.accessibilityHint("Close " + title) }.padding(.horizontal).padding(.top, 14)
+        HStack {
+            if let detailReturn { GlyphButton(name: "back", label: "Back", action: detailReturn) }
+            Spacer()
+            if detailReturn == nil { ActionLink("Close") { dismiss() }.accessibilityHint("Close " + title) }
+        }.pageMargins().padding(.vertical, 3)
     }
 }
 

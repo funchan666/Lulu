@@ -173,6 +173,7 @@ struct TopicWorkshop: View {
     @State private var feedback: String?
     @State private var request: UUID?
     @State private var confirming = false
+    @State private var replacing = false
     @State private var guide: WorkshopGuide?
     @State private var guideFailed = false
     @State private var guideAttempt = 0
@@ -180,32 +181,54 @@ struct TopicWorkshop: View {
 
     var body: some View {
         Page(topic.title) {
+            HStack(alignment: .center, spacing: 14) {
+                StudioArt(name: "Print-" + topic.rawValue, fit: true)
+                    .frame(width: 54, height: 72).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(topic.toolName).font(.caption.bold()).foregroundStyle(Ink.lilac)
+                    Text(topic.prompt).font(.system(.title2, design: .rounded).bold())
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }.padding(14).frame(maxWidth: .infinity, alignment: .leading).paperCard(fill: Ink.selected)
             if let guide {
-                Text(guide.instruction)
-                VStack(alignment: .leading, spacing: 6) {
-                    SectionName("Example")
-                    Text(guide.example).hint()
+                Text(guide.instruction).hint()
+                if idea.trimmed.isEmpty {
+                    ActionLink("Try an example") { idea = guide.example }
                 }
             } else if guideFailed { ActionLink("Reload workshop guide") { guideAttempt += 1 } }
             TextField("Your idea", text: Binding(get: { idea }, set: { value in
                 idea = String(String.UnicodeScalarView(value.unicodeScalars.prefix(1200)))
                 confirming = false
+                replacing = false
                 result = ""
                 feedback = nil
             }), axis: .vertical).lineLimit(2...6).entryStyle()
                 .disabled(request != nil)
             generationControls
             if !result.isEmpty {
-                SectionName("AI suggestion")
-                Text(result).textSelection(.enabled)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("AI suggestion").font(.caption.bold()).foregroundStyle(Ink.onAccent)
+                    Text(result).foregroundStyle(Ink.onAccent).textSelection(.enabled)
+                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).paperCard(fill: Ink.lilac, edge: .clear)
             }
             FlowChoices {
-                ActionLink("Save to Me") {
-                    if library.edit({ book in
+                ActionLink(replacing ? "Replace saved idea" : "Save idea") {
+                    let saved = library.mine.drafts[key]
+                    if let saved, !saved.isEmpty, !replacing,
+                       saved != idea.trimmed || (library.mine.drafts[key + ".result"] != nil && result.isEmpty) {
+                        replacing = true
+                        feedback = "You already have a saved idea in this workshop. Replace it with this one?"
+                    } else if library.edit({ book in
                         book.drafts[key] = idea.trimmed
                         book.drafts[key + ".result"] = result.isEmpty ? nil : result
-                    }) { feedback = "Saved in Me → Topic ideas." }
+                    }) {
+                        replacing = false
+                        feedback = "Saved in Me → Topic ideas."
+                    }
                 }.disabled(idea.trimmed.isEmpty || request != nil)
+                if replacing {
+                    ActionLink("Keep previous idea") { replacing = false; feedback = nil }
+                }
                 if !idea.trimmed.isEmpty {
                     ShareLink(item: result.isEmpty ? idea : result) {
                         Text("Share idea").font(.subheadline.bold()).foregroundStyle(Ink.accent).frame(minHeight: 44)
@@ -226,6 +249,7 @@ struct TopicWorkshop: View {
             do {
                 let text = try await CloudWorkshop.generate(topic: topic, idea: idea.trimmed)
                 guard !Task.isCancelled, request == current else { return }
+                guard !text.trimmed.isEmpty else { throw StudioIssue("No suggestion came back. Try again with another detail.") }
                 result = text
             } catch {
                 guard !Task.isCancelled, request == current else { return }
@@ -264,7 +288,8 @@ struct SavedTopicIdeas: View {
         let topics = CreatorTopic.allCases.filter { library.mine.drafts["topic." + $0.rawValue] != nil }
         Page("Topic ideas") {
             if topics.isEmpty {
-                EmptyMessage(title: "No saved ideas yet", detail: "Open a workshop in AI Topics and save an idea here.")
+                EmptyMessage(title: "No saved ideas yet", detail: "Start with a clip, then save your caption here.")
+                Button("Write a caption") { nav.push(.topic(.captions)) }.buttonStyle(ConsoleButton())
             }
             ForEach(topics) { topic in
                 RowAction(title: topic.title) { nav.push(.topic(topic)) }

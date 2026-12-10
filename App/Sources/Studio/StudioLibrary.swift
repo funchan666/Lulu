@@ -180,9 +180,9 @@ import SwiftUI
         }
     }
 
-    func block(_ id: String) {
-        guard let me = actorID, id != me else { return }
-        change { graph in
+    @discardableResult func block(_ id: String) -> Bool {
+        guard let me = actorID, id != me else { return false }
+        return change { graph in
             graph.members[me]?.blocks.insert(id)
             graph.members[me]?.follows.remove(id)
             graph.members[id]?.follows.remove(me)
@@ -205,6 +205,16 @@ import SwiftUI
             let subject = conversation.map { "chat." + $0 } ?? program ?? note?.uuidString ?? host ?? ""
             book.reports.removeAll { $0.subject == subject }
             book.reports.append(LocalReport(subject: subject, reason: reason))
+        }
+    }
+
+    func likeCount(for program: String) -> Int {
+        archive.members.values.filter { $0.likes.contains(program) }.count
+    }
+
+    func toggleLike(_ program: String) {
+        edit { book in
+            if !book.likes.insert(program).inserted { book.likes.remove(program) }
         }
     }
 

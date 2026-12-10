@@ -46,6 +46,7 @@ struct RundownPage: View {
                         if stopPrompt { revise { $0.position = 0; $0.started = nil; $0.cueStarted = nil }; stopPrompt = false }
                         else { stopPrompt = true }
                     }
+                    if stopPrompt { ActionLink("Continue rehearsal") { stopPrompt = false } }
                 } else {
                     SectionName("Cues · \(order.cues.reduce(0) { $0 + $1.seconds }) s")
                     ForEach(Array(order.cues.enumerated()), id: \.element.id) { index, cue in

@@ -53,7 +53,7 @@ struct SetUpBooth: View {
             ChoiceStrip(options: ["2", "3", "4", "6", "8", "9", "12"], choice: $seats)
             SectionName(video ? "Stage photo or clip" : "Room cover")
             if let cover {
-                MediaArtwork(url: MediaCabinet.url(cover, poster: cover.kind == .movie), plate: "Sleeve-microphone").frame(height: 130)
+                MediaArtwork(url: MediaCabinet.url(cover, poster: cover.kind == .movie), plate: "Sleeve-microphone", fit: true).frame(height: 150)
                 ActionLink("Remove attachment") {
                     if library.edit({ $0.setupMedia?[key] = nil }) { MediaCabinet.discard(cover) }
                 }.disabled(saving)

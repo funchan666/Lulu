@@ -188,12 +188,12 @@ enum StudioHTTP {
         return parts.reduce(root) { $0.appendingPathComponent(String($1)) }
     }
 
-    func refresh() {
+    func refresh(background: Bool = false) {
         request?.cancel()
-        loading = true
+        loading = !background || list.programs.isEmpty
         issue = nil
         extraRoomsUnavailable = false
-        revision += 1
+        if !background { revision += 1 }
         request = Task {
             do {
                 guard StudioConfiguration.readable else { throw StudioIssue("The studio configuration could not be read.") }
@@ -221,15 +221,15 @@ enum StudioHTTP {
                 }
             } catch {
                 guard !Task.isCancelled else { return }
-                list = .empty
+                if !background { list = .empty }
                 issue = error.localizedDescription
                 loading = false
             }
         }
     }
 
-    func reload() async {
-        refresh()
+    func reload(background: Bool = false) async {
+        if !background || !loading { refresh(background: background) }
         await request?.value
     }
 

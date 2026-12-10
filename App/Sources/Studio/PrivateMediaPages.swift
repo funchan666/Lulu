@@ -39,11 +39,11 @@ struct NewSleevePost: View {
                 ShareLink(item: pick.file, message: Text(caption)) {
                     Text("Share media").font(.subheadline.bold()).foregroundStyle(Ink.accent).frame(minHeight: 44)
                 }.buttonStyle(.plain)
-                ActionLink("Remove attachment") { self.pick = nil }
+                ActionLink("Remove attachment") { self.pick = nil }.disabled(busy)
             }
-            MediaPickerActions(movies: true) { pick = $0 }
+            MediaPickerActions(movies: true) { pick = $0 }.disabled(busy)
             if pick == nil { ActionLink("Create a listed video on this device") { nav.push(.videoStage) } }
-            TextField("Write a caption", text: $caption, axis: .vertical).lineLimit(2...6).entryStyle()
+            TextField("Write a caption", text: $caption, axis: .vertical).lineLimit(2...6).entryStyle().disabled(busy)
             Text("Saved posts go into your private review outbox on this device.").hint()
             if let problem { Text(problem).hint() }
             Button(busy ? "Saving…" : "Save to outbox") {
@@ -60,10 +60,12 @@ struct NewSleevePost: View {
                 }
             }.buttonStyle(ConsoleButton()).disabled(busy)
         }
-        .onAppear { openedBy = library.actorID; if caption.isEmpty { caption = library.mine.drafts["post.caption"] ?? "" } }
+        .onAppear { if openedBy != library.actorID { openedBy = library.actorID; caption = library.mine.drafts["post.caption"] ?? "" } }
         .onDisappear {
             writer?.cancel()
-            if openedBy == library.actorID && !caption.isEmpty { library.edit { $0.drafts["post.caption"] = caption } }
+            guard openedBy != nil, openedBy == library.actorID else { return }
+            let draft = caption.trimmed.isEmpty ? nil : String(caption.prefix(1200))
+            if library.mine.drafts["post.caption"] != draft { library.edit { $0.drafts["post.caption"] = draft } }
         }
     }
 }
@@ -81,7 +83,7 @@ struct OutboxPage: View {
                     HStack(spacing: 13) {
                         MediaArtwork(url: MediaCabinet.url(post.media, poster: post.media.kind == .movie), plate: "Sleeve-tape", missing: true)
                             .frame(width: 58, height: 65).clipShape(RoundedRectangle(cornerRadius: 6))
-                        VStack(alignment: .leading, spacing: 4) { Text(post.caption).lineLimit(2); Text("Local · Awaiting submission").hint() }
+                        VStack(alignment: .leading, spacing: 4) { Text(post.caption).lineLimit(2); Text("Private post").hint() }
                         Spacer()
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
@@ -102,7 +104,7 @@ struct PrivatePostPage: View {
         Page("Your post") {
             if let post = library.mine.posts.first(where: { $0.id == id }) {
                 PrivateMedia(attachment: post.media)
-                Text("Private outbox · Awaiting submission").hint()
+                Text("Saved in your private outbox").hint()
                 if let file = MediaCabinet.url(post.media) {
                     ShareLink(item: file, message: Text(post.caption)) {
                         Text("Share media").font(.subheadline.bold()).foregroundStyle(Ink.accent).frame(minHeight: 44)
@@ -116,7 +118,8 @@ struct PrivatePostPage: View {
                             guard let i = book.posts.firstIndex(where: { $0.id == id }) else { return }
                             book.posts[i].caption = String(change.trimmed.prefix(1200))
                         }) { editing = false }
-                    }
+                    }.disabled(change.trimmed.isEmpty)
+                    ActionLink("Cancel edit") { editing = false }
                 } else {
                     Text(post.caption)
                     ActionLink("Edit caption") { change = post.caption; editing = true }
@@ -127,7 +130,7 @@ struct PrivatePostPage: View {
                     } else { confirm = true }
                 }
                 if confirm { ActionLink("Keep post") { confirm = false } }
-            }
+            } else { EmptyMessage(title: "Post unavailable", detail: "Return to your outbox to choose another post.") }
         }
     }
 }

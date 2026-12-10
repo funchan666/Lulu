@@ -44,9 +44,11 @@ struct ConsoleButton: ButtonStyle {
             .font(.system(.body, design: .rounded).weight(.bold)).multilineTextAlignment(.center)
             .padding(.horizontal, 18).padding(.vertical, 9).frame(minWidth: 44, minHeight: 46)
             .foregroundStyle(filled ? Ink.onAccent : Ink.lilac)
-            .background(filled ? Ink.accent : Ink.panel, in: shape)
+            .background {
+                shape.fill(filled ? Ink.accent : Ink.panel)
+                    .shadow(color: filled && enabled ? Ink.cobalt : .clear, radius: 0, y: pressed ? 0 : 3)
+            }
             .overlay { shape.strokeBorder(filled ? Ink.onAccent.opacity(0.22) : Ink.lilac, lineWidth: 1).allowsHitTesting(false) }
-            .shadow(color: filled && enabled ? Ink.cobalt : .clear, radius: 0, y: pressed ? 0 : 3)
             .offset(y: pressed && !reduceMotion ? 2 : 0)
             .opacity(enabled ? (pressed ? 0.88 : 1) : 0.52)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: pressed)
@@ -152,6 +154,17 @@ struct ChoiceStrip: View {
     }
 }
 
+private struct DetailReturnKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var detailReturn: (() -> Void)? {
+        get { self[DetailReturnKey.self] }
+        set { self[DetailReturnKey.self] = newValue }
+    }
+}
+
 extension View {
     func paperCard(fill: Color = Ink.panel, radius: CGFloat = 18, edge: Color = Ink.rule) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -162,19 +175,20 @@ extension View {
     func studioViewport() -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { Ink.ground.ignoresSafeArea(.container) }
+            .modifier(StudioNoticesInset())
             .statusBarHidden(true)
     }
 
     func studioSheet<Item: Identifiable, Panel: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> Panel) -> some View {
-        sheet(item: item, onDismiss: onDismiss) { item in content(item).studioViewport() }
+        sheet(item: item, onDismiss: onDismiss) { item in content(item).environment(\.detailReturn, nil).studioViewport() }
     }
 
     func studioSheet<Panel: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Panel) -> some View {
-        sheet(isPresented: isPresented, onDismiss: onDismiss) { content().studioViewport() }
+        sheet(isPresented: isPresented, onDismiss: onDismiss) { content().environment(\.detailReturn, nil).studioViewport() }
     }
 
     func studioFullScreenCover<Panel: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Panel) -> some View {
-        fullScreenCover(isPresented: isPresented, onDismiss: onDismiss) { content().studioViewport() }
+        fullScreenCover(isPresented: isPresented, onDismiss: onDismiss) { content().environment(\.detailReturn, nil).studioViewport() }
     }
 }
 
@@ -185,6 +199,7 @@ struct Page<Actions: View, Content: View>: View {
     let actions: Actions
     let content: Content
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.detailReturn) private var detailReturn
     @EnvironmentObject private var lineup: LineupDesk
     @State private var artworkFailed = false
 
@@ -193,27 +208,33 @@ struct Page<Actions: View, Content: View>: View {
     }
 
     private func goBack() {
-        if let backAction { backAction() } else { dismiss() }
+        if let action = backAction ?? detailReturn { action() } else { dismiss() }
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                if back || Actions.self != EmptyView.self {
-                    HStack(spacing: 8) {
-                        if back { GlyphButton(name: "back", label: "Back", action: goBack) }
-                        Spacer(minLength: 0)
-                        actions
-                    }
+        VStack(spacing: 0) {
+            if back || Actions.self != EmptyView.self {
+                HStack(spacing: 8) {
+                    if back { GlyphButton(name: "back", label: "Back", action: goBack) }
+                    Spacer(minLength: 0)
+                    actions
                 }
-                if artworkFailed { ActionLink("Retry unavailable images") { lineup.refresh() } }
-                content
+                .frame(maxWidth: 780).pageMargins()
+                .padding(.vertical, 3)
             }
-            .frame(maxWidth: 780, alignment: .leading)
-            .padding(.top, 16).padding(.bottom, 22)
-            .pageMargins().frame(maxWidth: .infinity)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if artworkFailed { ActionLink("Retry unavailable images") { lineup.refresh() } }
+                    content
+                }
+                .frame(maxWidth: 780, alignment: .leading)
+                .padding(.top, back || Actions.self != EmptyView.self ? 6 : 16)
+                .padding(.bottom, 22)
+                .pageMargins().frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .clipped()
         }
-        .scrollDismissesKeyboard(.interactively)
         .accessibilityIdentifier("screen." + title)
         .onPreferenceChange(ArtworkReadFailure.self) { artworkFailed = $0 }
         .foregroundStyle(Ink.text).background(Ink.ground.ignoresSafeArea())

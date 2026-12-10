@@ -77,14 +77,26 @@ import SwiftUI
 private final class FilmSurface: UIView {
     override class var layerClass: AnyClass { AVPlayerLayer.self }
     var film: AVPlayerLayer { layer as! AVPlayerLayer }
+    var readiness: NSKeyValueObservation?
 }
 
 struct FilmScreen: UIViewRepresentable {
     let player: AVPlayer
     var fill = false
+    var revealFirstFrame = false
     func makeUIView(context: Context) -> UIView {
         let surface = FilmSurface()
+        surface.isUserInteractionEnabled = false
         surface.film.videoGravity = fill ? .resizeAspectFill : .resizeAspect
+        if revealFirstFrame {
+            surface.alpha = 0
+            surface.readiness = surface.film.observe(\.isReadyForDisplay, options: [.initial, .new]) { [weak surface] _, _ in
+                Task { @MainActor in
+                    guard let surface else { return }
+                    surface.alpha = surface.film.isReadyForDisplay ? 1 : 0
+                }
+            }
+        }
         surface.film.player = player
         return surface
     }

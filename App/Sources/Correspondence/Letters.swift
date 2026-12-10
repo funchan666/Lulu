@@ -210,6 +210,8 @@ struct ConversationPage: View {
     @State private var openedBy: String?
     @State private var writer: Task<Void, Never>?
     @State private var picked: PickedMedia?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var chatOptions = false
     @State private var expanded = false
     @State private var phrases = false
     @State private var emoji = false
@@ -223,38 +225,41 @@ struct ConversationPage: View {
         let host = library.host(peer, in: lineup.list)
         let letters = library.visibleLetters(with: peer)
         VStack(spacing: 0) {
-            Page(host?.name ?? "Conversation") {
-                if let host {
-                    Button { nav.push(.host(peer)) } label: {
-                        HStack(spacing: 12) { HostPortrait(host: host); VStack(alignment: .leading) { Text(host.name).font(.headline); Text("View profile").font(.caption).foregroundStyle(Ink.accent) }; Spacer() }.contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                    Text(library.mutual(peer) ? "Mutual listeners · Messages on this device" : "Both listeners must follow each other to send messages or prepare a call.").hint()
-                    FlowChoices {
-                        Button { begin(.voice) } label: {
-                            HStack(spacing: 6) { Glyph(name: "mic", size: 16); Text("Voice call") }
-                        }.buttonStyle(ConsoleButton(filled: false))
-                        Button("Video call") { begin(.video) }.buttonStyle(ConsoleButton(filled: false))
+            ScrollViewReader { scroll in
+                Page(host?.name ?? "Conversation") {
+                    if let host {
+                        Button { nav.push(.host(peer)) } label: {
+                            Text(host.name).font(.headline).lineLimit(2).frame(minHeight: 44)
+                        }.buttonStyle(PaperPress()).accessibilityHint("Open profile")
+                        Spacer(minLength: 4)
+                        if library.mutual(peer) && !typeSize.isAccessibilitySize {
+                            ActionLink("Video call") { begin(.video) }
+                        }
+                        ActionLink("Options") { chatOptions = true }
                     }
-                    let attempts = (library.mine.callAttempts ?? []).filter { $0.peer == peer }
-                    Text("\(letters.count) messages · \(letters.filter { $0.attachment != nil }.count) attachments · \(attempts.count) call preparations").hint()
-                    FlowChoices {
-                        ActionLink("Report conversation") { reporting = .conversation(peer) }
-                        ActionLink("Block person") { blocking = true }
-                    }
-                    if letters.isEmpty { EmptyMessage(title: "Start a conversation", detail: "Write a note below. Your unsent text stays in this chat.") }
-                    ForEach(letters) { letter in
-                        let mine = letter.from == library.actorID
-                        VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
-                            if let media = letter.attachment { PrivateMedia(attachment: media, height: 170) }
-                            if !letter.body.isEmpty {
-                                Text(letter.body).padding(.horizontal, 14).padding(.vertical, 10)
-                                    .foregroundStyle(mine ? Ink.onAccent : Ink.text)
-                                    .background(mine ? Ink.lilac : Ink.panel, in: RoundedRectangle(cornerRadius: 16))
-                            }
-                            Text(letter.sent.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundStyle(Ink.subtle)
-                        }.frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
-                    }
-                } else { EmptyMessage(title: "Conversation unavailable", detail: "This profile is no longer available to your account.") }
+                } content: {
+                    if host != nil {
+                        if !library.mutual(peer) {
+                            Text("Follow each other to send messages. You can write a draft here.").hint()
+                        }
+                        if letters.isEmpty { EmptyMessage(title: "Start a conversation", detail: "Write a note below. Your unsent text stays in this chat.") }
+                        ForEach(letters) { letter in
+                            let mine = letter.from == library.actorID
+                            VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
+                                if let media = letter.attachment { PrivateMedia(attachment: media, height: 170) }
+                                if !letter.body.isEmpty {
+                                    Text(letter.body).padding(.horizontal, 14).padding(.vertical, 10)
+                                        .foregroundStyle(mine ? Ink.onAccent : Ink.text)
+                                        .background(mine ? Ink.lilac : Ink.panel, in: RoundedRectangle(cornerRadius: 16))
+                                }
+                                Text(letter.sent.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundStyle(Ink.subtle)
+                            }.frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading).id(letter.id)
+                        }
+                    } else { EmptyMessage(title: "Conversation unavailable", detail: "This profile is no longer available to your account.") }
+                }
+                .onChange(of: letters.last?.id, initial: true) { _, last in
+                    if let last { scroll.scrollTo(last, anchor: .bottom) }
+                }
             }
             if host != nil {
                 VStack(alignment: .leading, spacing: 2) {
@@ -282,11 +287,11 @@ struct ConversationPage: View {
                     }
                     HStack {
                         GlyphButton(name: "plus", label: "Attachments and quick phrases") { expanded.toggle() }
-                        TextField("Message", text: $draft, axis: .vertical).lineLimit(1...4).entryStyle()
+                        TextField("Message", text: Binding(get: { draft }, set: { draft = String($0.prefix(2000)) }), axis: .vertical).lineLimit(1...4).entryStyle()
                         Button(sending ? "Saving…" : "Send") { send() }
-                            .buttonStyle(ConsoleButton()).disabled(sending)
+                            .buttonStyle(ConsoleButton()).disabled(sending || !library.mutual(peer) || (draft.trimmed.isEmpty && picked == nil))
                     }
-                }.pageMargins().padding(.vertical, 4)
+                }.disabled(sending).pageMargins().padding(.vertical, 4)
                     .padding(.bottom, 10).background(Ink.ground)
             }
         }
@@ -303,13 +308,41 @@ struct ConversationPage: View {
         }
         .onChange(of: phase) { _, next in if next == .background { persistDraft() } }
         .onDisappear { persistDraft(); incoming = false; writer?.cancel(); playback.stop() }
+        .studioSheet(isPresented: $chatOptions, onDismiss: {
+            switch nextOption {
+            case .voice: begin(.voice)
+            case .video: begin(.video)
+            case .report: reporting = .conversation(peer)
+            case .block: blocking = true
+            case nil: break
+            }
+            nextOption = nil
+        }) {
+            Page("Conversation options") {
+                SectionName("Call preparation")
+                Text(library.mutual(peer) ? "Check your microphone or preview your camera in a local waiting room." : "Follow each other to open the call waiting room.").hint()
+                RowAction(title: "Voice call", detail: "Microphone") { select(.voice) }.disabled(!library.mutual(peer))
+                RowAction(title: "Video call", detail: "Camera preview") { select(.video) }.disabled(!library.mutual(peer))
+                Text("\(letters.count) messages · \(letters.filter { $0.attachment != nil }.count) attachments · \((library.mine.callAttempts ?? []).filter { $0.peer == peer }.count) call preparations").hint()
+                ActionLink("Report conversation") { select(.report) }
+                ActionLink("Block person") { select(.block) }
+            }.presentationDetents([.medium, .large])
+        }
         .studioSheet(item: $call) { kind in WaitingCall(peer: peer, kind: kind) }
         .studioSheet(item: $reporting) { ReportPanel(target: $0) }
         .studioSheet(isPresented: $blocking) { BlockPerson(id: peer) }
     }
 
+    private enum ChatOption { case voice, video, report, block }
+    @State private var nextOption: ChatOption?
+
+    private func select(_ option: ChatOption) {
+        nextOption = option
+        chatOptions = false
+    }
+
     private func persistDraft() {
-        guard incoming, openedBy == library.actorID else { return }
+        guard incoming, openedBy == library.actorID, !library.hasBlock(peer) else { return }
         let value: String? = draft.isEmpty ? nil : String(draft.prefix(2000))
         if library.mine.drafts[peer] != value { library.edit { $0.drafts[peer] = value } }
     }

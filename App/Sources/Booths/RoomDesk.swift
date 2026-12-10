@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum RoomTool: String, Identifiable {
-    case audience = "Room audience", activity = "Room activity", microphone = "Mic rehearsal", gifts = "Give a stamp", exit = "Leave room"
+    case chat = "Room chat", audience = "Room visitors", activity = "Room activity", microphone = "Mic rehearsal", gifts = "Give a stamp", exit = "Leave room"
     var id: String { rawValue }
 }
 
@@ -33,8 +33,6 @@ struct RoomConsole: View {
     @EnvironmentObject private var nav: DeskNavigation
     @State private var controls = false
     @State private var composing = false
-    @State private var quick = false
-    @State private var message = ""
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             FlowChoices {
@@ -53,24 +51,35 @@ struct RoomConsole: View {
                 }
             }
             if composing {
-                let messages = library.roomMessages(program.id)
-                if messages.isEmpty { Text("No room messages on this device yet.").hint() }
-                ForEach(messages.suffix(30)) { entry in
-                    let name = entry.author == library.actorID ? "You" : library.host(entry.author, in: lineup.list)?.name ?? "Listener"
-                    Text(name + " · " + entry.text).font(.subheadline)
-                }
-                TextField("Message this room", text: $message, axis: .vertical).entryStyle()
-                FlowChoices {
-                    ActionLink("Send") { if library.say(message, in: program.id) { message = "" } }.disabled(message.trimmed.isEmpty)
-                    ActionLink("Quick messages") { quick.toggle() }
-                }
-                if quick {
-                    ForEach(["I’m listening.", "What’s playing next?", "That was a great take."], id: \.self) { phrase in
-                        ActionLink(phrase) { message = phrase; quick = false }
-                    }
-                }
+                RoomMessages(program: program)
             }
         }.padding(14).frame(maxWidth: .infinity, alignment: .leading).paperCard()
+    }
+}
+
+private struct RoomMessages: View {
+    let program: Program
+    @EnvironmentObject private var library: StudioLibrary
+    @EnvironmentObject private var lineup: LineupDesk
+    @State private var quick = false
+    @State private var message = ""
+    var body: some View {
+        let messages = library.roomMessages(program.id)
+        if messages.isEmpty { Text("No messages yet. Leave a note about the room.").hint() }
+        ForEach(messages.suffix(30)) { entry in
+            let name = entry.author == library.actorID ? "You" : library.host(entry.author, in: lineup.list)?.name ?? "Listener"
+            Text(name + " · " + entry.text).font(.subheadline)
+        }
+        TextField("Message this room", text: $message, axis: .vertical).entryStyle()
+        FlowChoices {
+            ActionLink("Send") { if library.say(message, in: program.id) { message = "" } }.disabled(message.trimmed.isEmpty)
+            ActionLink("Quick messages") { quick.toggle() }
+        }
+        if quick {
+            ForEach(["I’m listening.", "What’s playing next?", "That was a great take."], id: \.self) { phrase in
+                ActionLink(phrase) { message = phrase; quick = false }
+            }
+        }
     }
 }
 
@@ -112,6 +121,9 @@ struct RoomPanelPage: View {
     var body: some View {
         Page(tool.rawValue) {
             switch tool {
+            case .chat:
+                SectionName(program.title)
+                RoomMessages(program: program)
             case .audience:
                 let visits = library.archive.members.compactMap { id, book -> HostCard? in
                     guard book.roomVisits?[program.id] != nil else { return nil }

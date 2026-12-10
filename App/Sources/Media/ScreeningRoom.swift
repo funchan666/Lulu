@@ -15,40 +15,86 @@ struct ScreeningRoom: View {
     @State private var block = false
     @State private var muted = false
 
+    @State private var more = false
+    @State private var nextAction: PlayerAction?
+    @Environment(\.scenePhase) private var phase
+    private enum PlayerAction { case host(String), discussion, report, block }
+
+    private var movie: URL? {
+        library.visibleBooths().first { $0.id == program.id }?.performance.flatMap { MediaCabinet.url($0) }
+            ?? lineup.object(program.video)
+    }
+
     var body: some View {
-        let movie = library.visibleBooths().first { $0.id == program.id }?.performance.flatMap { MediaCabinet.url($0) } ?? lineup.object(program.video)
-        Page(program.title, back: false) {
-            ActionLink("Done") { dismiss() }
-        } content: {
-            Color.black.aspectRatio(fill ? 0.85 : 1.35, contentMode: .fit).overlay {
-                if let movie, playback.active == movie { FilmScreen(player: playback.player, fill: fill) }
-                else { ProgramArtwork(program: program) }
-            }.clipped().contentShape(Rectangle()).onTapGesture { if let movie { toggle(movie) } }
-            if let host = library.host(program.hostID, in: lineup.list) { ActionLink("By " + host.name) { openHost(host.id) } }
-            FlowChoices {
-                ActionLink(library.mine.likes.contains(program.id) ? "Unlike" : "Like") {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            GeometryReader { bounds in
+                ZStack {
+                    ProgramArtwork(program: program, fit: !fill)
+                    if let movie, playback.active == movie {
+                        FilmScreen(player: playback.player, fill: fill, revealFirstFrame: true)
+                    }
+                }
+                .frame(width: bounds.size.width, height: bounds.size.height).clipped()
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                GlyphButton(name: "back", label: "Exit full screen") { dismiss() }
+                Spacer()
+                ActionLink("Options") { more = true }
+            }.pageMargins().background(Color.black)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(program.title).font(.headline).lineLimit(2)
+                if let movie {
+                    if playback.active == movie { FilmTimeline() }
+                    FlowChoices(spacing: 10) {
+                        ActionLink(playback.active == movie && playback.playing ? "Pause" : "Play") { toggle(movie) }
+                        ActionLink(muted ? "Unmute" : "Mute") {
+                            muted.toggle()
+                            if playback.active == movie { playback.player.isMuted = muted }
+                        }
+                        ActionLink(fill ? "Fit video" : "Fill screen") { fill.toggle() }
+                    }
+                    if let fault = playback.fault { Text(fault).hint() }
+                } else { Text("Recording unavailable").hint() }
+            }.frame(maxWidth: .infinity, alignment: .leading).pageMargins()
+                .padding(.top, 6).foregroundStyle(Ink.text).background(Color.black)
+        }
+        .onAppear { if let movie, playback.active == movie { muted = playback.player.isMuted } }
+        .onChange(of: phase) { _, value in if value != .active { playback.pause() } }
+        .studioSheet(isPresented: $more, onDismiss: {
+            let action = nextAction
+            nextAction = nil
+            switch action {
+            case .host(let id): openHost(id)
+            case .discussion: discussion = true
+            case .report: report = .program(program.id)
+            case .block: block = true
+            case nil: break
+            }
+        }) {
+            Page("Video options") {
+                if let host = library.host(program.hostID, in: lineup.list) {
+                    RowAction(title: host.name, detail: "View profile") { choose(.host(host.id)) }
+                }
+                RowAction(title: "Comments", detail: library.notes(for: program.id).count.formatted()) { choose(.discussion) }
+                ActionLink(library.mine.likes.contains(program.id) ? "Unlike video" : "Like video") {
                     library.edit { if !$0.likes.insert(program.id).inserted { $0.likes.remove(program.id) } }
                 }
-                ActionLink("Discussion (\(library.notes(for: program.id).count))") { discussion = true }
+                if let movie {
+                    ShareLink(item: movie) { Text("Share clip").frame(minHeight: 44) }.buttonStyle(PaperPress())
+                } else {
+                    ShareLink(item: program.title + "\n" + program.summary) { Text("Share description").frame(minHeight: 44) }.buttonStyle(PaperPress())
+                }
                 if program.hostID != library.actorID {
-                    ActionLink("Report") { report = .program(program.id) }
-                    ActionLink("Block author") { block = true }
+                    ActionLink("Report video") { choose(.report) }
+                    ActionLink("Block author") { choose(.block) }
                 }
-            }
-            if let movie {
-                FlowChoices {
-                    ActionLink(playback.active == movie && playback.playing ? "Pause" : "Play") { toggle(movie) }
-                    ActionLink(muted ? "Unmute" : "Mute") { muted.toggle(); if playback.active == movie { playback.player.isMuted = muted } }
-                    ActionLink(fill ? "Fit image" : "Fill screen") { fill.toggle() }
-                    ShareLink(item: movie) { Text("Share clip").font(.subheadline.bold()).frame(minHeight: 44).foregroundStyle(Ink.accent) }.buttonStyle(.plain)
-                }
-                if playback.active == movie { FilmTimeline() }
-                if let issue = playback.fault { Text(issue).hint() }
-            } else {
-                Text("Reserved for the program recording.").hint()
-                ShareLink(item: program.title + "\n" + program.summary) { Text("Share program description").foregroundStyle(Ink.accent).frame(minHeight: 44) }.buttonStyle(.plain)
-            }
-        }.onAppear { if let movie, playback.active == movie { muted = playback.player.isMuted } }
+            }.presentationDetents([.medium, .large])
+        }
         .onChange(of: library.programs(in: lineup.list).contains(where: { $0.id == program.id })) { _, visible in
             if !visible { playback.stop(); dismiss() }
         }
@@ -57,6 +103,11 @@ struct ScreeningRoom: View {
         }) { ProgramDiscussion(id: program.id, openHost: { authorAfterDiscussion = $0; discussion = false }) }
         .studioSheet(item: $report) { ReportPanel(target: $0) }
         .studioSheet(isPresented: $block) { BlockPerson(id: program.hostID) }
+    }
+
+    private func choose(_ action: PlayerAction) {
+        nextAction = action
+        more = false
     }
 
     private func toggle(_ movie: URL) {
@@ -88,14 +139,15 @@ struct FilmTimeline: View {
 
 struct BlockPerson: View {
     let id: String
+    var backAction: (() -> Void)? = nil
     @EnvironmentObject private var library: StudioLibrary
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        Page("Block this person?") {
+        Page("Block this person?", backAction: backAction) {
             Text("Their programs and messages will be hidden for this account. You can unblock them in Settings.").hint()
             FlowChoices {
-                Button("Block person") { library.block(id); dismiss() }.buttonStyle(ConsoleButton())
-                ActionLink("Cancel") { dismiss() }
+                Button("Block person") { if library.block(id) { dismiss() } }.buttonStyle(ConsoleButton())
+                ActionLink("Cancel") { if let backAction { backAction() } else { dismiss() } }
             }
         }.presentationDetents([.medium, .large])
     }

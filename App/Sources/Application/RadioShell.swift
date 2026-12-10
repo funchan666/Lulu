@@ -14,7 +14,7 @@ enum DeskTab: String, CaseIterable {
 }
 
 enum DeskPage: Hashable {
-    case topic(CreatorTopic), composeTopic(CreatorTopic, String), savedTopics, comments(String)
+    case video(String), topic(CreatorTopic), composeTopic(CreatorTopic, String), savedTopics, comments(String)
     case search, chart, room(String), host(String), chat(String), order(String), createRoom
     case create, videoStage, publish, outbox, post(UUID), editProfile, wallet, ledger, collection, relations(String)
     case rankings, roomDirectory(String?), publicPhotos(String), level, bag
@@ -28,6 +28,11 @@ enum DeskPage: Hashable {
     func push(_ page: DeskPage) {
         guard paths[tab]?.last != page else { return }
         paths[tab, default: []].append(page)
+    }
+    func pop(_ page: DeskPage, in owner: DeskTab? = nil) {
+        let source = owner ?? tab
+        guard paths[source]?.last == page else { return }
+        paths[source]?.removeLast()
     }
     func path(for tab: DeskTab) -> Binding<[DeskPage]> {
         Binding(get: { self.paths[tab] ?? [] }, set: { self.paths[tab] = $0 })
@@ -73,7 +78,7 @@ struct RadioShell: View {
                         switch tab { case .feed: VideoFeedPage(); case .rooms: RoomsPage(); case .topics: AITopicsPage()
                         case .inbox: LettersPage(); case .me: AccountPage() }
                     }.navigationDestination(for: DeskPage.self) { destination in
-                        destinationView(destination)
+                        destinationView(destination).environment(\.detailReturn, { nav.pop(destination, in: tab) })
                     }
                 }.tag(tab).toolbar(.hidden, for: .tabBar)
             }
@@ -102,6 +107,7 @@ struct RadioShell: View {
         case .search: SearchPage()
         case .chart: ListeningChart()
         case .room(let id): ProgramPage(id: id).id(id)
+        case .video(let id): VideoPostDetail(id: id)
         case .host(let id): HostPage(id: id)
         case .chat(let id): ConversationPage(peer: id)
         case .order(let id): RundownPage(id: id)

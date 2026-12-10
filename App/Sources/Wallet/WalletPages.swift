@@ -53,9 +53,9 @@ struct WalletPage: View {
             if let status = coins.status { Text(status).hint() }
             if coins.purchasing { Text("Waiting for Apple…").hint() }
             FlowChoices {
-                ActionLink("Refresh prices") { Task { await coins.fetch() } }
+                ActionLink("Refresh prices") { Task { await coins.fetch() } }.disabled(coins.loading || coins.purchasing)
                 ActionLink("Restore purchases") { Task { await coins.restore() } }
-                    .disabled(coins.purchasing || !coins.offers.contains(where: { !$0.productID.isEmpty }))
+                    .disabled(coins.purchasing)
             }
         }.task { await coins.fetch() }
     }
@@ -107,24 +107,26 @@ struct StampShop: View {
                     Spacer()
                     if !bag { ActionLink(stamp.cost == 0 ? "Free" : "\(stamp.cost) coins") { purchase = stamp; quantity = 1; reviewing = false; feedback = nil } }
                 }
+                if let item = purchase, item == stamp {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionName("Review " + item.name)
+                        if !reviewing { NumberAdjuster(title: "Quantity", value: $quantity, bounds: 1...99) }
+                        let cost = item.cost * quantity
+                        Text("\(quantity) stamps · \(cost) coins").hint()
+                        if cost > 0 && cost > library.mine.balance { Text("Insufficient coins.").hint(); ActionLink("Open wallet") { nav.push(.wallet) } }
+                        FlowChoices {
+                            ActionLink(reviewing ? "Confirm purchase" : "Review purchase") {
+                                if reviewing {
+                                    if buyer == library.actorID, library.buyStamp(item, quantity: quantity, receipt: receiptID) { feedback = "\(quantity) × \(item.name) added to your bag."; purchase = nil }
+                                } else { receiptID = UUID(); buyer = library.actorID; reviewing = true }
+                            }.disabled(cost > 0 && cost > library.mine.balance)
+                            ActionLink("Cancel") { purchase = nil; reviewing = false }
+                        }
+                    }.padding(14).frame(maxWidth: .infinity, alignment: .leading).paperCard()
+                }
                 Divider().overlay(Ink.rule)
             }
             if bag && !catalog.isEmpty { RowAction(title: "Find a room to give a stamp") { nav.push(.roomDirectory(nil)) } }
-            if let item = purchase {
-                SectionName(item.name)
-                if !reviewing { NumberAdjuster(title: "Quantity", value: $quantity, bounds: 1...99) }
-                let cost = item.cost * quantity
-                Text("\(quantity) stamps · \(cost) coins").hint()
-                if cost > 0 && cost > library.mine.balance { Text("Insufficient coins.").hint(); ActionLink("Open wallet") { nav.push(.wallet) } }
-                FlowChoices {
-                    ActionLink(reviewing ? "Confirm purchase" : "Review purchase") {
-                        if reviewing {
-                            if buyer == library.actorID, library.buyStamp(item, quantity: quantity, receipt: receiptID) { feedback = "\(quantity) × \(item.name) added to your bag."; purchase = nil }
-                        } else { receiptID = UUID(); buyer = library.actorID; reviewing = true }
-                    }.disabled(cost > 0 && cost > library.mine.balance)
-                    ActionLink("Cancel") { purchase = nil; reviewing = false }
-                }
-            }
             if let feedback { Text(feedback).hint() }
         }
     }

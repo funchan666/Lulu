@@ -39,11 +39,6 @@ import SwiftUI
                         } else { AccessCover() }
                     }.studioViewport()
                 }
-                .overlay(alignment: .top) {
-                    if let message = access.issue ?? library.notice {
-                        StudioNoticeBanner(message: message) { access.issue = nil; library.notice = nil }
-                    }
-                }
                 .statusBarHidden(true)
             .environmentObject(access).environmentObject(lineup).environmentObject(playback)
             .environmentObject(library).environmentObject(coins)
@@ -75,6 +70,21 @@ import SwiftUI
             }
             .onChange(of: lineup.connected) { _, connected in
                 if !connected, let url = playback.active, !url.isFileURL { playback.stop() }
+            }
+        }
+    }
+}
+
+struct StudioNoticesInset: ViewModifier {
+    @EnvironmentObject private var access: AccessDesk
+    @EnvironmentObject private var library: StudioLibrary
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .top, spacing: 0) {
+            if let message = access.issue ?? library.notice {
+                StudioNoticeBanner(message: message) {
+                    if access.issue != nil { access.issue = nil } else { library.notice = nil }
+                }
             }
         }
     }

@@ -110,6 +110,8 @@ struct WaitingCall: View {
     var body: some View {
         let host = library.host(peer, in: lineup.list)
         Page(kind == .video ? "Video waiting room" : "Voice waiting room", back: false) {
+            ActionLink(ended || problem != nil ? "Close" : "Cancel") { lens.stop(); dismiss() }
+        } content: {
             if let host { HStack(spacing: 12) { HostPortrait(host: host); Text(host.name).font(.title2.weight(.medium)) } }
             if let problem {
                 Text(problem).hint()
@@ -152,7 +154,6 @@ struct WaitingCall: View {
                 }.disabled(changing)
             }
             Text("This is a local waiting room. The other person is not being called.").hint()
-            Button(ended || problem != nil ? "Close" : "Cancel call") { lens.stop(); dismiss() }.buttonStyle(ConsoleButton())
         }
         .task(id: attempt) { await prepare() }
         .onDisappear { mounted = false; lens.stop() }

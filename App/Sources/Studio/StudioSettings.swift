@@ -37,19 +37,26 @@ struct StudioSettings: View {
     @State private var pending: String?
     var body: some View {
         Page("Settings") {
-            VStack(spacing: 5) {
-                RowAction(title: "Privacy controls") { nav.push(.preferences) }
-                RowAction(title: "Notifications") { nav.push(.reminders) }
-                RowAction(title: "Account security") { nav.push(.security) }
-                RowAction(title: "Accounts on this device") { nav.push(.accounts) }
-                RowAction(title: "Storage") { nav.push(.storage) }
-                RowAction(title: "About") { nav.push(.about) }
+            SectionName("Profile and privacy")
+            VStack(spacing: 6) {
                 RowAction(title: "Profile and visibility") { nav.push(.editProfile) }
-                RowAction(title: "Blocked people", detail: "\(library.mine.blocks.count)") { nav.push(.blocked) }
-                RowAction(title: "Community rules") { nav.push(.policy(.rules)) }
-                RowAction(title: "Privacy") { nav.push(.policy(.privacy)) }
-                RowAction(title: "Terms of use") { nav.push(.policy(.terms)) }
+                RowAction(title: "Privacy controls") { nav.push(.preferences) }
+                RowAction(title: "Blocked people", detail: library.mine.blocks.count.formatted()) { nav.push(.blocked) }
+                RowAction(title: "Account security") { nav.push(.security) }
+            }
+            SectionName("Preferences")
+            VStack(spacing: 6) {
+                RowAction(title: "Notifications") { nav.push(.reminders) }
+                RowAction(title: "Storage") { nav.push(.storage) }
+                RowAction(title: "Accounts on this device") { nav.push(.accounts) }
+            }
+            SectionName("Help and policies")
+            VStack(spacing: 6) {
+                RowAction(title: "About") { nav.push(.about) }
                 RowAction(title: "Feedback drafts") { nav.push(.feedback) }
+                RowAction(title: "Community rules") { nav.push(.policy(.rules)) }
+                RowAction(title: "Privacy policy") { nav.push(.policy(.privacy)) }
+                RowAction(title: "Terms of use") { nav.push(.policy(.terms)) }
             }
             SectionName("Account")
             FlowChoices {

@@ -147,20 +147,15 @@ struct HostPage: View {
     var body: some View {
         Page("Profile") {
             if let host = library.host(id, in: lineup.list) {
-                if library.archive.members[id] == nil {
-                    let url = lineup.object(host.portrait)
-                    Color.clear.aspectRatio(2.5, contentMode: .fit)
-                        .overlay { MediaArtwork(url: url, plate: "PortraitPlate", missing: url == nil) }
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                }
                 HStack(spacing: 13) {
-                    HostPortrait(host: host, size: 62)
+                    HostPortrait(host: host, size: 72)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(host.name).font(.title2.bold())
                         let details = [host.region, host.language].filter { !$0.isEmpty }
                         if !details.isEmpty { Text(details.joined(separator: " · ")).hint() }
                     }
                 }
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).paperCard(fill: Ink.selected)
                 if !host.bio.isEmpty { Text(host.bio) }
                 if let interests = library.archive.members[id]?.card.interests, !interests.isEmpty {
                     Text(interests.joined(separator: " · ")).hint()
