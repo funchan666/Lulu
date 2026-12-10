@@ -17,6 +17,7 @@
 		33877F14459F149B2D0F7831 /* BrowseTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02131167A3580F75DBA98C76 /* BrowseTools.swift */; };
 		4BBA886F95726FD27A14F83E /* WaitingCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9441FCEFE8735DC94402FDB /* WaitingCall.swift */; };
 		516E1E0F25F553976F509646 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */; };
+		6FD1448816074695959C07FF /* StudioLaunch.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 78ED01D19B3A4CC8B8C710F9 /* StudioLaunch.storyboard */; };
 		53EA732F9E9466B2E4D10220 /* Letters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BF3BF20E382F9753D3C6A44 /* Letters.swift */; };
 		5466EF3C11C9D48AC1F6C73B /* JournalMonth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4305CC518339D3C4D03572AA /* JournalMonth.swift */; };
 		64295164C2437D3F964326AF /* CueTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755E9BE76E44CD6F8952450A /* CueTrack.swift */; };
@@ -76,6 +77,7 @@
 		5C58C2D219FF7BC8E8654823 /* DiscoveryPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryPages.swift; sourceTree = "<group>"; };
 		6A4F28A7BFE4F2080BD96DF5 /* PlaybackDesk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackDesk.swift; sourceTree = "<group>"; };
 		6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		78ED01D19B3A4CC8B8C710F9 /* StudioLaunch.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = StudioLaunch.storyboard; sourceTree = "<group>"; };
 		755E9BE76E44CD6F8952450A /* CueTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueTrack.swift; sourceTree = "<group>"; };
 		779AC4DF92C90AF6B1A7CE8B /* MediaAcquisition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaAcquisition.swift; sourceTree = "<group>"; };
 		7B9CBC40F6D8ED54FC1379D5 /* PrivateMediaPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateMediaPages.swift; sourceTree = "<group>"; };
@@ -105,6 +107,7 @@
 			children = (
 				2FCDDB4B34A4BB9F5806E42E /* Artwork.xcassets */,
 				6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */,
+				78ED01D19B3A4CC8B8C710F9 /* StudioLaunch.storyboard */,
 				561AAD1C509600487D996277 /* StudioConfiguration.json */,
 				5D6838179FD799182BE39F05 /* Type */,
 			);
@@ -284,7 +287,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 2720;
 			};
 			buildConfigurationList = CD2FFA92F875EAD1124578D3 /* Build configuration list for PBXProject "Lulu" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -313,6 +316,7 @@
 				EBC41FFDD9DF9101EA67A119 /* DMSerifText-Italic.ttf in Resources */,
 				75BF6EB7BBF805684F343E82 /* DMSerifText-License.txt in Resources */,
 				516E1E0F25F553976F509646 /* PrivacyInfo.xcprivacy in Resources */,
+				6FD1448816074695959C07FF /* StudioLaunch.storyboard in Resources */,
 				9795704E4B3A16D232C05EE9 /* StudioConfiguration.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -406,6 +410,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -419,6 +424,7 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos27.2*]" = "$(inherited) LULU_DUO_SDK";
@@ -469,6 +475,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -489,6 +496,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -512,6 +520,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Support/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -539,6 +548,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Support/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

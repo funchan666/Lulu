@@ -30,7 +30,7 @@ struct AboutStudio: View {
             let info = Bundle.main.infoDictionary ?? [:]
             Text("Version \(info["CFBundleShortVersionString"] as? String ?? "—") · Build \(info["CFBundleVersion"] as? String ?? "—")").hint()
             Text("A night radio studio for listening together and rehearsing your own shows.")
-            ForEach([PolicyLeaf.terms, .privacy, .rules]) { leaf in RowAction(title: leaf.rawValue) { nav.push(.policy(leaf)) } }
+            ForEach([PolicyLeaf.website, .terms, .privacy, .rules]) { leaf in RowAction(title: leaf.rawValue) { nav.push(.policy(leaf)) } }
         }
     }
 }

@@ -253,7 +253,7 @@ struct ProfileEditor: View {
         saving = true
         writer = Task { @MainActor in
             guard !Task.isCancelled else { saving = false; return }
-            func update(_ media: Attachment?) -> Bool {
+            @MainActor func update(_ media: Attachment?) -> Bool {
                 edited.avatar = media
                 return library.edit { $0.card = edited; $0.needsProfile = false }
             }

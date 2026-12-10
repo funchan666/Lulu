@@ -38,18 +38,38 @@ private final class CameraPane: UIView {
     override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
     var mirrorsFront = true
     var preview: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+    private var rotation: AVCaptureDevice.RotationCoordinator?
+    private var rotationObservation: NSKeyValueObservation?
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard let connection = preview.connection, let orientation = window?.windowScene?.interfaceOrientation else { return }
-        if connection.isVideoOrientationSupported {
-            switch orientation {
-            case .landscapeRight: connection.videoOrientation = .landscapeRight
-            case .landscapeLeft: connection.videoOrientation = .landscapeLeft
-            case .portraitUpsideDown: connection.videoOrientation = .portraitUpsideDown
-            default: connection.videoOrientation = .portrait
+        guard let connection = preview.connection,
+              let input = connection.inputPorts.first?.input as? AVCaptureDeviceInput else { return }
+        if rotation?.device !== input.device {
+            rotationObservation?.invalidate()
+            let coordinator = AVCaptureDevice.RotationCoordinator(device: input.device, previewLayer: preview)
+            rotation = coordinator
+            rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { [weak self] _, _ in
+                // AVFoundation delivers preview angle changes on the main queue.
+                MainActor.assumeIsolated { self?.applyPreviewAngle() }
             }
         }
+        applyPreviewAngle()
         if connection.isVideoMirroringSupported { connection.automaticallyAdjustsVideoMirroring = false; connection.isVideoMirrored = mirrorsFront }
+    }
+
+    private func applyPreviewAngle() {
+        guard let angle = rotation?.videoRotationAngleForHorizonLevelPreview,
+              let connection = preview.connection, connection.isVideoRotationAngleSupported(angle),
+              connection.videoRotationAngle != angle else { return }
+        connection.videoRotationAngle = angle
+    }
+
+    func disconnect() {
+        rotationObservation?.invalidate()
+        rotationObservation = nil
+        rotation = nil
+        preview.session = nil
     }
 }
 
@@ -63,7 +83,7 @@ private struct CameraFeed: UIViewRepresentable {
         return view
     }
     func updateUIView(_ uiView: CameraPane, context: Context) { uiView.mirrorsFront = front; uiView.setNeedsLayout() }
-    static func dismantleUIView(_ uiView: CameraPane, coordinator: ()) { uiView.preview.session = nil }
+    static func dismantleUIView(_ uiView: CameraPane, coordinator: ()) { uiView.disconnect() }
 }
 
 struct WaitingCall: View {

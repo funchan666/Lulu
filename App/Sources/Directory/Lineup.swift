@@ -108,6 +108,7 @@ struct CoinOffer: Codable, Identifiable {
 
 struct StudioConfiguration: Decodable {
     let mediaRoot: String
+    let websiteURL: String
     let termsURL: String
     let privacyURL: String
     let offers: [CoinOffer]
@@ -118,7 +119,7 @@ struct StudioConfiguration: Decodable {
         return try? JSONDecoder().decode(Self.self, from: data)
     }()
     static var readable: Bool { bundled != nil }
-    static let current = bundled ?? Self(mediaRoot: "", termsURL: "", privacyURL: "", offers: [])
+    static let current = bundled ?? Self(mediaRoot: "", websiteURL: "", termsURL: "", privacyURL: "", offers: [])
 
     static func https(_ value: String) -> URL? {
         guard let parts = URLComponents(string: value), parts.scheme == "https", parts.host?.isEmpty == false,

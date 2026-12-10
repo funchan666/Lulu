@@ -1,6 +1,6 @@
 # Lulu 开发约定
 
-用户指定 Nana 为参考，由当前项目实现新的 iOS 包。应用名称取自工作目录 Lulu，界面沿用参考项目的英文。用户追加要求采用轻量 UI，视频、人物图和头像使用用户提供的云端素材，内购正式商品 ID 后补。
+用户指定 Nana 为参考，由当前项目实现新的 iOS 包。应用名称取自工作目录 Lulu，界面沿用参考项目的英文。用户追加要求采用轻量 UI，视频、人物图和头像使用用户提供的云端素材，内购采用 Lulu 独立的金币档位。
 
 ## 页面与流程
 
@@ -29,8 +29,8 @@ Live 页的加号可新建视频舞台、语音房或图文/视频投稿。节�
 
 预置节目、相册、头像、视频与首帧来自 Thingtill Org 的 lulu-radio-studio。网络错误时显示重试入口。[素材交接](../MediaHandoff/README.md)
 
-七档金币数量及 USD 基准建议在 StudioConfiguration.json 中。商品 ID 按用户确认留空，钱包只允许购买 Apple 实际返回的商品，以 Apple 本地价格为准。正式 BID、协议、签名及沙盒交易须在发布准备阶段确认。
+八档商品的 ID、到账金币与美元基准价见 [StudioConfiguration.json](../App/Resources/StudioConfiguration.json)。其中七档由用户提供，第八个 ID 为 vsmqletrhynkpdaw，计划价 34.99 美元，需在 App Store Connect 建立消耗型商品。钱包使用 StoreKit 返回的本地价格，按验证交易中的商品 ID 和购买份数入账。正式 BID、协议、签名及沙盒交易须在发布准备阶段确认。
 
 本次验证限于源码、工程、资源、配置和差异检查。记录中的交互路径来自源码，尚未编译或实机执行。
 
-页面与导航的源码核对见 [Lulu 与 Nana 对照表](NANA_PARITY.md)。远端媒体校验见 [素材清单](MEDIA_INVENTORY.md)。正式商品 ID 仍待补齐。
+页面与导航的源码核对见 [Lulu 与 Nana 对照表](NANA_PARITY.md)。远端媒体校验见 [素材清单](MEDIA_INVENTORY.md)。

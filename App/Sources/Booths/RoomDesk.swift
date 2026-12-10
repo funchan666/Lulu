@@ -85,6 +85,30 @@ struct RoomPanelPage: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
     @State private var metric = "Gifts"
+
+    private struct RoomVisitRank: Identifiable {
+        let room: Program
+        let count: Int
+        var id: String { room.id }
+    }
+
+    private var visitRanking: [RoomVisitRank] {
+        var counts: [String: Int] = [:]
+        for (memberID, book) in library.archive.members where !library.hasBlock(memberID) {
+            guard let visits = book.roomVisits else { continue }
+            for roomID in visits.keys { counts[roomID, default: 0] += 1 }
+        }
+
+        var ranks: [RoomVisitRank] = []
+        for room in library.programs(in: lineup.list) where room.kind == .stage || room.kind == .booth {
+            if let count = counts[room.id] { ranks.append(RoomVisitRank(room: room, count: count)) }
+        }
+        return ranks.sorted { lhs, rhs in
+            if lhs.count == rhs.count { return lhs.room.title < rhs.room.title }
+            return lhs.count > rhs.count
+        }
+    }
+
     var body: some View {
         Page(tool.rawValue) {
             switch tool {
@@ -114,12 +138,7 @@ struct RoomPanelPage: View {
                     if let goal = program.goal { Text("Room goal · \(goal) visits").hint() }
                     Text("\(library.roomMessages(program.id).count) room messages").hint()
                     SectionName("Room visit ranking")
-                    let eligible = library.programs(in: lineup.list).filter { $0.kind == .stage || $0.kind == .booth }
-                    let visits = library.archive.members.filter { !library.hasBlock($0.key) }.values
-                    let results = eligible.map { room in
-                        (room: room, count: visits.filter { $0.roomVisits?[room.id] != nil }.count)
-                    }.filter { $0.count > 0 }.sorted { a, b in a.count == b.count ? a.room.title < b.room.title : a.count > b.count }
-                    ForEach(results, id: \.room.id) { result in
+                    ForEach(visitRanking) { result in
                         RowAction(title: result.room.title, detail: "\(result.count) visits") {
                             if result.room.id == program.id { dismiss() } else { open(.room(result.room.id)) }
                         }
@@ -191,7 +210,10 @@ private struct RoomGifts: View {
             Text(source == "Wallet" ? library.mine.balanceLabel : "\(available) in your bag").hint()
             if library.archive.members[program.hostID] == nil { Text("Catalog host · This gift stays in this device’s room record.").hint() }
             Button("Review gift") { receiptID = UUID(); buyer = library.actorID; confirming = true }.buttonStyle(ConsoleButton()).disabled(available < quantity)
-            if available < quantity { Text(source == "Wallet" ? "Insufficient coins." : "Too few stamps in your bag.").hint(); ActionLink("Open wallet", openWallet) }
+            if available < quantity {
+                Text(source == "Wallet" ? "Insufficient coins." : "Too few stamps in your bag.").hint()
+                ActionLink("Open wallet", action: openWallet)
+            }
         }
     }
 }

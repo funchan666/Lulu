@@ -1,49 +1,56 @@
 {
   "mediaRoot": "https://gzgkpzsyyydwcyndxlyf.supabase.co/storage/v1/object/public/lulu-media",
-  "termsURL": "",
-  "privacyURL": "",
+  "websiteURL": "https://lulu-radio-studio.pages.dev/",
+  "termsURL": "https://lulu-radio-studio.pages.dev/terms/",
+  "privacyURL": "https://lulu-radio-studio.pages.dev/privacy/",
   "offers": [
     {
       "id": "pack-1",
-      "productID": "",
-      "coins": 120,
+      "productID": "jaqlusnydgfilmlz",
+      "coins": 96,
       "plannedUSD": "0.99"
     },
     {
       "id": "pack-2",
-      "productID": "",
-      "coins": 280,
+      "productID": "ivxjfuyizlhqbkqn",
+      "coins": 204,
       "plannedUSD": "1.99"
     },
     {
       "id": "pack-3",
-      "productID": "",
-      "coins": 620,
-      "plannedUSD": "3.99"
+      "productID": "rsjneggkexkkvpzs",
+      "coins": 540,
+      "plannedUSD": "4.99"
     },
     {
       "id": "pack-4",
-      "productID": "",
-      "coins": 1350,
-      "plannedUSD": "7.99"
+      "productID": "uuichloattiqsrwq",
+      "coins": 1152,
+      "plannedUSD": "9.99"
     },
     {
       "id": "pack-5",
-      "productID": "",
-      "coins": 3000,
-      "plannedUSD": "14.99"
+      "productID": "sfydazcjyuwjnymb",
+      "coins": 2448,
+      "plannedUSD": "19.99"
+    },
+    {
+      "id": "pack-8",
+      "productID": "vsmqletrhynkpdaw",
+      "coins": 4536,
+      "plannedUSD": "34.99"
     },
     {
       "id": "pack-6",
-      "productID": "",
-      "coins": 8000,
-      "plannedUSD": "39.99"
+      "productID": "wbsymbsegmsgzxwi",
+      "coins": 6864,
+      "plannedUSD": "49.99"
     },
     {
       "id": "pack-7",
-      "productID": "",
-      "coins": 18000,
-      "plannedUSD": "79.99"
+      "productID": "bnqbmwnbmrsrsvlv",
+      "coins": 14400,
+      "plannedUSD": "99.99"
     }
   ]
 }

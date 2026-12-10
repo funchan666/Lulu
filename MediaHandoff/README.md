@@ -7,4 +7,4 @@
 | 展示图片 | 栏目头像、资料页、公开相册、照片节目及语音房封面 | 60 |
 | 视频及对应首帧 | Live → 视频舞台或短片 → 播放器 | 24 对 |
 
-原文件按 SHA-256 在私有 lulu-originals 桶逐项核验。同桶的 lineup.json 记录原始文件名和对象键。公开 lulu-media 桶提供显示版本、视频首帧与节目目录。固定 UI 和美术源文件另存于私有 lulu-native-assets 桶。工程保留编译需要的原生资源。文件来源、对象键、大小和哈希值见[部署记录](../docs/media-deployment.json)。七档内购 ID 按约定留空。
+原文件按 SHA-256 在私有 lulu-originals 桶逐项核验。同桶的 lineup.json 记录原始文件名和对象键。公开 lulu-media 桶提供显示版本、视频首帧与节目目录。固定 UI 和美术源文件另存于私有 lulu-native-assets 桶。工程保留编译需要的原生资源。文件来源、对象键、大小和哈希值见[部署记录](../docs/media-deployment.json)。

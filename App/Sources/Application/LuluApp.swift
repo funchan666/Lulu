@@ -21,7 +21,7 @@ import SwiftUI
                 Ink.ground.ignoresSafeArea()
                 Group {
                     if access.restoring {
-                        VStack(spacing: 12) { Image("LaunchEmblem").resizable().frame(width: 76, height: 76).clipShape(RoundedRectangle(cornerRadius: 16)); Text("Opening Lulu…").hint() }
+                        StudioLaunch()
                     } else if let id = access.member {
                         if library.actorID == id.key, library.storageIssue == nil {
                             RadioShell().id(id.id)
