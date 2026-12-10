@@ -163,7 +163,6 @@ enum StudioHTTP {
     @Published private(set) var issue: String?
     @Published private(set) var connected = true
     @Published private(set) var revision = 0
-    let preview = StudioConfiguration.readable && StudioConfiguration.current.mediaRoot.trimmed.isEmpty
     private var request: Task<Void, Never>?
     private let network = NWPathMonitor()
 
@@ -177,7 +176,7 @@ enum StudioHTTP {
     }
 
     func object(_ key: String?) -> URL? {
-        guard !preview, let key, let root = StudioConfiguration.https(StudioConfiguration.current.mediaRoot), root.query == nil, root.fragment == nil,
+        guard let key, let root = StudioConfiguration.https(StudioConfiguration.current.mediaRoot), root.query == nil, root.fragment == nil,
               !key.hasPrefix("/"), !key.contains("%"), !key.contains("\\"), !key.contains(":"),
               !key.contains("?"), !key.contains("#") else { return nil }
         let parts = key.split(separator: "/", omittingEmptySubsequences: false)
@@ -193,13 +192,9 @@ enum StudioHTTP {
         request = Task {
             do {
                 guard StudioConfiguration.readable else { throw StudioIssue("The studio configuration could not be read.") }
-                let data: Data
-                if preview, let url = Bundle.main.url(forResource: "LineupPreview", withExtension: "json") {
-                    data = try Data(contentsOf: url)
-                } else {
-                    guard connected, let url = object("lineup.json") else { throw StudioIssue("The lineup is offline. Reconnect and retry.") }
-                    data = try await StudioHTTP.bytes(at: url)
-                }
+                guard connected else { throw StudioIssue("The lineup is offline. Reconnect and retry.") }
+                guard let url = object("lineup.json") else { throw StudioIssue("The media address could not be read.") }
+                let data = try await StudioHTTP.bytes(at: url)
                 let current = try JSONDecoder().decode(Lineup.self, from: data).checked()
                 try Task.checkCancellation()
                 list = current
@@ -221,10 +216,8 @@ enum StudioHTTP {
     private func setNetwork(_ online: Bool) {
         guard online != connected else { return }
         connected = online
-        if !preview {
-            list = .empty
-            refresh()
-        }
+        list = .empty
+        refresh()
     }
 
     deinit { request?.cancel(); network.cancel() }

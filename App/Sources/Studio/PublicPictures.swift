@@ -17,7 +17,7 @@ struct PublicPictures: View {
             }
         } else {
             result.append(Picture(id: "portrait", title: host.name, url: lineup.object(host.portrait), plate: "PortraitPlate"))
-            for key in host.gallery ?? [] where !result.contains(where: { $0.id == key }) {
+            for key in host.gallery ?? [] where key != host.portrait && !result.contains(where: { $0.id == key }) {
                 result.append(Picture(id: key, title: host.name, url: lineup.object(key), plate: "PortraitPlate"))
             }
         }
@@ -26,7 +26,9 @@ struct PublicPictures: View {
             if let booth, !booth.listed || library.archive.members[host.id]?.card.discoverable != true { continue }
             let local = booth?.cover.flatMap { MediaCabinet.url($0) } ?? booth?.performance.flatMap { MediaCabinet.url($0, poster: true) }
             if booth != nil && local == nil { continue }
-            result.append(Picture(id: "cover-" + program.id, title: program.title, url: local ?? lineup.object(program.cover), plate: program.sleeve.artwork))
+            let cover = local ?? lineup.object(program.cover)
+            if let cover, result.contains(where: { $0.url == cover }) { continue }
+            result.append(Picture(id: "cover-" + program.id, title: program.title, url: cover, plate: program.sleeve.artwork))
         }
         return result
     }
@@ -42,7 +44,7 @@ struct PublicPictures: View {
                     Color.clear.aspectRatio(0.95, contentMode: .fit).overlay {
                         TabView(selection: $selected) {
                             ForEach(Array(entries.enumerated()), id: \.element.id) { index, image in
-                                MediaArtwork(url: image.url, plate: image.plate, missing: !lineup.preview && image.url == nil, fit: true).tag(index)
+                                MediaArtwork(url: image.url, plate: image.plate, missing: image.url == nil, fit: true).tag(index)
                             }
                         }.tabViewStyle(.page(indexDisplayMode: .never))
                     }
@@ -51,7 +53,7 @@ struct PublicPictures: View {
                             HStack(spacing: 7) {
                                 ForEach(Array(entries.enumerated()), id: \.element.id) { n, thumb in
                                     Button { selected = n } label: {
-                                        MediaArtwork(url: thumb.url, plate: thumb.plate, missing: !lineup.preview && thumb.url == nil)
+                                        MediaArtwork(url: thumb.url, plate: thumb.plate, missing: thumb.url == nil)
                                             .frame(width: 54, height: 54).clipShape(RoundedRectangle(cornerRadius: 5))
                                     }.buttonStyle(.plain).accessibilityLabel("Photo \(n + 1), \(thumb.title)")
                                     .accessibilityAddTraits(n == i ? .isSelected : [])

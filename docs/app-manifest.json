@@ -75,14 +75,14 @@
         "#C1B9BC",
         "#F6B893"
       ],
-      "asset_direction": "节目物件与纯色人像占位，原创透明线形导航标记。",
+      "asset_direction": "云端照片、真实视频首帧与原创透明导航图标。",
       "tab_background_directions": [
         "深梅底与单张主节目封面",
         "纯色底与左图右文房间行",
         "纯色底与真实会话列表",
         "纯色底与账户分区列表"
       ],
-      "seed_data_direction": "四个预览作者、六个节目槽位；占位作者没有互关、粉丝或历史消息。",
+      "seed_data_direction": "四个编辑栏目、30 个节目，包含 60 张图片、24 段视频；栏目不生成关注或会话活动。",
       "architecture_direction": "按身份、目录、工作室、排练、通信、媒体、交易拆分；账号写入通过受保护的原子归档。",
       "domain_modules": [
         "Directory",
@@ -120,7 +120,7 @@
     }
   ],
   "backend": "supabase-storage",
-  "login_mode": "email-login-or-register-and-native-apple",
+  "login_mode": "email-login-or-register",
   "call_mode": "waiting-only",
   "automatic_followers": false,
   "iap_price_policy": {
@@ -128,7 +128,7 @@
     "scope": "base-storefront",
     "maximum": "99.99"
   },
-  "toolchain_notes": "Xcode 27.2 / iPhoneOS 27.2 SDK declarations inspected; XcodeGen 2.44.1. Static delivery. Seven IAP IDs intentionally deferred by the user. Bundled placement preview until a public media root is supplied.",
+  "toolchain_notes": "Xcode 27.2 / iPhoneOS 27.2 SDK declarations inspected; XcodeGen 2.44.1. Static delivery. Seven IAP IDs intentionally deferred by the user. Catalog and supplied media are read from the verified Thingtill Org Storage project.",
   "media_delivery": "remote-only",
   "size_policy": {
     "target_bytes": 50000000,

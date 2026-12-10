@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Combine
 import CommonCrypto
 import Foundation
@@ -36,11 +35,16 @@ enum ProtectedRecord {
 struct MemberIdentity: Codable, Equatable {
     let id: UUID
     let email: String?
-    let appleUser: String?
     let suggestedName: String
     let salt: Data?
     let verifier: Data?
     var key: String { id.uuidString }
+
+    // Older provider-only records have no password proof. They cannot open an email session.
+    var supportsEmailSignIn: Bool {
+        guard let email, !email.isEmpty, let salt, let verifier else { return false }
+        return salt.count == 24 && verifier.count == 32
+    }
 }
 
 private struct KeyringIndex: Codable {
@@ -75,7 +79,7 @@ private enum PasswordProof {
     @Published var issue: String?
     private var index = KeyringIndex()
     @Published var entryEmail: String?
-    var knownAccounts: [MemberIdentity] { index.members }
+    var knownAccounts: [MemberIdentity] { index.members.filter(\.supportsEmailSignIn) }
     func switchAccount(email: String?) {
         signOut()
         if member == nil { entryEmail = email ?? "" }
@@ -88,9 +92,16 @@ private enum PasswordProof {
             if let data = try ProtectedRecord.load("members-v1") {
                 index = try JSONDecoder().decode(KeyringIndex.self, from: data)
             }
+            if let active = index.active {
+                if let identity = knownAccounts.first(where: { $0.id == active }) {
+                    member = identity
+                } else {
+                    var signedOut = index
+                    signedOut.active = nil
+                    try save(signedOut)
+                }
+            }
             readable = true
-            member = index.members.first { $0.id == index.active }
-            await validateApple()
         } catch { issue = error.localizedDescription }
         restoring = false
     }
@@ -105,7 +116,7 @@ private enum PasswordProof {
             guard email.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil,
                   email.utf8.count <= 254, (8...128).contains(password.count)
             else { throw StudioIssue("Enter an email address and a password of 8–128 characters.") }
-            let existing = index.members.first { $0.appleUser == nil && $0.email == email }
+            let existing = knownAccounts.first { $0.email == email }
             if registering && existing != nil { throw StudioIssue("This email is already registered on this device. Choose Sign in.") }
             if !registering && existing == nil { throw StudioIssue("This account isn't on this device. Choose Create account to register.") }
             let salt = try existing?.salt ?? PasswordProof.salt()
@@ -117,27 +128,10 @@ private enum PasswordProof {
                 guard existing.verifier == proof else { throw StudioIssue("That password doesn’t match this local account.") }
                 identity = existing
             } else {
-                identity = MemberIdentity(id: UUID(), email: email, appleUser: nil,
+                identity = MemberIdentity(id: UUID(), email: email,
                                           suggestedName: String(email.prefix(while: { $0 != "@" }).prefix(32)), salt: salt, verifier: proof)
             }
             try activate(identity)
-        } catch { issue = error.localizedDescription }
-    }
-
-    func apple(_ result: Result<ASAuthorization, Error>) {
-        guard !working else { return }
-        do {
-            guard readable else { throw StudioIssue("Unlock this device and reopen Lulu to continue.") }
-            let authorization = try result.get()
-            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-                  !credential.user.isEmpty else { throw StudioIssue("Apple didn’t return an account identifier.") }
-            let name = credential.fullName.map { PersonNameComponentsFormatter().string(from: $0) }?.trimmed ?? ""
-            let identity = index.members.first { $0.appleUser == credential.user }
-                ?? MemberIdentity(id: UUID(), email: credential.email, appleUser: credential.user,
-                                  suggestedName: name.isEmpty ? "New listener" : name, salt: nil, verifier: nil)
-            try activate(identity)
-        } catch let e as ASAuthorizationError where e.code == .canceled {
-            return
         } catch { issue = error.localizedDescription }
     }
 
@@ -148,20 +142,6 @@ private enum PasswordProof {
         try save(next)
         entryEmail = nil
         member = identity
-    }
-
-    @discardableResult func validateApple() async -> String {
-        guard let current = member, let identifier = current.appleUser else { return "No Apple credential for this account." }
-        let result: ASAuthorizationAppleIDProvider.CredentialState? = await withCheckedContinuation { continuation in
-            ASAuthorizationAppleIDProvider().getCredentialState(forUserID: identifier) { state, error in
-                continuation.resume(returning: error == nil ? state : nil)
-            }
-        }
-        guard member?.id == current.id else { return "Account changed." }
-        guard let result else { return "Apple could not verify the credential right now. Try again." }
-        guard result != .authorized else { return "Apple confirmed this credential." }
-        signOut()
-        return "Sign in with Apple again."
     }
 
     func signOut() {

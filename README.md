@@ -7,4 +7,4 @@ Lulu 是原生 iPhone 夜间房间应用。首页浏览节目和短片，Rooms �
 - [与 Nana 的逐页对照](docs/NANA_PARITY.md) 列出各入口、补齐的操作及仍需正式服务的部分。
 - [素材交接和替换表](MediaHandoff/README.md) 标明每张头像、人物图、节目封面和视频对应的位置。
 - [商业与媒体配置](App/Resources/StudioConfiguration.json) 集中保存正式商品 ID、公开媒体目录地址和协议链接。按本次约定保留七个空商品 ID。
-- [功能与交付边界](docs/DEVELOPMENT_REQUIREMENTS.md) 记录本机账号、素材占位、房间排练及上线依赖。
+- [功能与交付边界](docs/DEVELOPMENT_REQUIREMENTS.md) 记录本机账号、云端节目目录、房间排练及上线依赖。

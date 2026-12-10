@@ -1,5 +1,3567 @@
 {
-  "project": null,
-  "status": "awaiting_user_media_and_storage_target",
-  "objects": []
+  "organization": "gkztmjygfsjnqvhrarrc",
+  "project": "gzgkpzsyyydwcyndxlyf",
+  "status": "verified",
+  "originalCount": 84,
+  "originalBytes": 117236804,
+  "objects": [
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-01-bba7cd1e2de5f401.mp4",
+      "bytes": 2781012,
+      "sha256": "bba7cd1e2de5f4013b4031563ddc4b4330e6d0ca8db4652051babb83599f8d26",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-01-bba7cd1e2de5f401.mp4",
+      "bytes": 2781012,
+      "sha256": "bba7cd1e2de5f4013b4031563ddc4b4330e6d0ca8db4652051babb83599f8d26",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-01-8f103671b608d053.jpg",
+      "bytes": 110578,
+      "sha256": "8f103671b608d05391ec7db57da5a86a2e45716df06f32d94476f2f3232a5c3a",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-02-b4880537dcf887a6.mp4",
+      "bytes": 3923810,
+      "sha256": "b4880537dcf887a6ca0efbc8a5e14d9affc7312cca95fe3be33c32749a35092f",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-02-b4880537dcf887a6.mp4",
+      "bytes": 3923810,
+      "sha256": "b4880537dcf887a6ca0efbc8a5e14d9affc7312cca95fe3be33c32749a35092f",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-02-2adfd16a8b16a16e.jpg",
+      "bytes": 74182,
+      "sha256": "2adfd16a8b16a16e1d3f8a5542b32429683c9b1b66723913780a9f9ebb0a9cff",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-03-66d72a28c5c94def.mp4",
+      "bytes": 2531755,
+      "sha256": "66d72a28c5c94def9ebe8dea0e645bfb15a8835be801257a5ba8c08d987748ad",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-03-66d72a28c5c94def.mp4",
+      "bytes": 2531755,
+      "sha256": "66d72a28c5c94def9ebe8dea0e645bfb15a8835be801257a5ba8c08d987748ad",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-03-78066475e8162686.jpg",
+      "bytes": 46756,
+      "sha256": "78066475e8162686f7fdf1577043e6d533790d38f48aac3d5ab69e917ee09b7c",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-04-4b8127731ea812ee.mp4",
+      "bytes": 1720565,
+      "sha256": "4b8127731ea812ee08a57bb326624236016eb067e0c52af1828cd5ffbc3bc21f",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-04-4b8127731ea812ee.mp4",
+      "bytes": 1720565,
+      "sha256": "4b8127731ea812ee08a57bb326624236016eb067e0c52af1828cd5ffbc3bc21f",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-04-2bd54aa946931399.jpg",
+      "bytes": 52550,
+      "sha256": "2bd54aa946931399da7969c3ae14051aa71450efc1b21f752429a88cd246cb00",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-05-396132586ee3b28f.mp4",
+      "bytes": 3542210,
+      "sha256": "396132586ee3b28fb731bd24dc3b7ecaffe8b972a04aaecfb136c0600b9cce62",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-05-396132586ee3b28f.mp4",
+      "bytes": 3542210,
+      "sha256": "396132586ee3b28fb731bd24dc3b7ecaffe8b972a04aaecfb136c0600b9cce62",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-05-0d34e01d8dd4406f.jpg",
+      "bytes": 111784,
+      "sha256": "0d34e01d8dd4406f6e6e5515299a1710540353f883f7c7f60c94962dea050186",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-06-d415a73796a70968.mp4",
+      "bytes": 10429323,
+      "sha256": "d415a73796a709685ebdf3f779a918db7e8b91593e89dc192a11ddcde9eb4bd9",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-06-d415a73796a70968.mp4",
+      "bytes": 10429323,
+      "sha256": "d415a73796a709685ebdf3f779a918db7e8b91593e89dc192a11ddcde9eb4bd9",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-06-021b75ab8d44c0c9.jpg",
+      "bytes": 66015,
+      "sha256": "021b75ab8d44c0c996afe09950e13405e6775ba66404acd6caae32fcc9c1bade",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-07-cfb36774c3199bb8.mp4",
+      "bytes": 6016605,
+      "sha256": "cfb36774c3199bb8e9ad4ad24bf08a8c169e11c4271f68754fecf4b6aafac161",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-07-cfb36774c3199bb8.mp4",
+      "bytes": 6016605,
+      "sha256": "cfb36774c3199bb8e9ad4ad24bf08a8c169e11c4271f68754fecf4b6aafac161",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-07-9f30a0d3df500fa7.jpg",
+      "bytes": 152587,
+      "sha256": "9f30a0d3df500fa7306c2eaf5c15f2896eed8a53c51d78f021c8a7bcb291be0a",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-08-1a510e896bcc5a38.mp4",
+      "bytes": 2184577,
+      "sha256": "1a510e896bcc5a384254203c1de0da6fca8386355d2f1d7387ca0d23d917f5a4",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-08-1a510e896bcc5a38.mp4",
+      "bytes": 2184577,
+      "sha256": "1a510e896bcc5a384254203c1de0da6fca8386355d2f1d7387ca0d23d917f5a4",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-08-818be918a59848b8.jpg",
+      "bytes": 106444,
+      "sha256": "818be918a59848b8dd85268e5a443c0382f417f15a3e59ecb69728664cc79b7a",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-09-3deeb5f96ab9a357.mp4",
+      "bytes": 8079563,
+      "sha256": "3deeb5f96ab9a35782b0a3afc60dec81a70418162e2105dfc66adf6e1671de45",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-09-3deeb5f96ab9a357.mp4",
+      "bytes": 8079563,
+      "sha256": "3deeb5f96ab9a35782b0a3afc60dec81a70418162e2105dfc66adf6e1671de45",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-09-571cac5e16262e4f.jpg",
+      "bytes": 206139,
+      "sha256": "571cac5e16262e4f0b9c94fed98143d75b8437c6f8845c524f5d14c6a5edb1e9",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-10-1d399908dcdd51a0.mp4",
+      "bytes": 4526940,
+      "sha256": "1d399908dcdd51a000bef609b24467ffb0f3ef19a205eea0e133b8f6d6460ac8",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-10-1d399908dcdd51a0.mp4",
+      "bytes": 4526940,
+      "sha256": "1d399908dcdd51a000bef609b24467ffb0f3ef19a205eea0e133b8f6d6460ac8",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-10-6d5268b7f2ff0823.jpg",
+      "bytes": 87109,
+      "sha256": "6d5268b7f2ff08231742797cd2b325e33cfbc293a2d85c93ec6e54ee39ae115d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-11-caf9b98f0ec4a466.mp4",
+      "bytes": 3655324,
+      "sha256": "caf9b98f0ec4a466f5a296ecf2708170b47501fb98e9c97eede931304d2a8272",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-11-caf9b98f0ec4a466.mp4",
+      "bytes": 3655324,
+      "sha256": "caf9b98f0ec4a466f5a296ecf2708170b47501fb98e9c97eede931304d2a8272",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-11-69ca27295a055242.jpg",
+      "bytes": 110297,
+      "sha256": "69ca27295a0552429c9d5a0e8c22c18b40a067af543c7add95dbf160f02b258d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-12-1b202b84680f4f37.mp4",
+      "bytes": 1907667,
+      "sha256": "1b202b84680f4f379ad6a165ee10cce7d5ae512d4c34a3b97d1e0966f48bb267",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-12-1b202b84680f4f37.mp4",
+      "bytes": 1907667,
+      "sha256": "1b202b84680f4f379ad6a165ee10cce7d5ae512d4c34a3b97d1e0966f48bb267",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-12-67662333d8810b13.jpg",
+      "bytes": 71091,
+      "sha256": "67662333d8810b133a7ae6d8dc6400590d5ee9c08c24a7c666d4b2af6fa32eb4",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-13-76fb69504559906e.mp4",
+      "bytes": 3405397,
+      "sha256": "76fb69504559906e8b0441290b3705ecc31ac9cf546308f2c664511ddd2acbf2",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-13-76fb69504559906e.mp4",
+      "bytes": 3405397,
+      "sha256": "76fb69504559906e8b0441290b3705ecc31ac9cf546308f2c664511ddd2acbf2",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-13-1167ec446bb26e42.jpg",
+      "bytes": 211820,
+      "sha256": "1167ec446bb26e42dccebe815cecbce30952315cb085a5d52636661c1020f59a",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-14-c04b4102b1b7e37c.mp4",
+      "bytes": 1454718,
+      "sha256": "c04b4102b1b7e37c7104c69af8e324db2eb7be00484032b0fc3ef873cb6935e3",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-14-c04b4102b1b7e37c.mp4",
+      "bytes": 1454718,
+      "sha256": "c04b4102b1b7e37c7104c69af8e324db2eb7be00484032b0fc3ef873cb6935e3",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-14-4827b2c2ac4f36f1.jpg",
+      "bytes": 32989,
+      "sha256": "4827b2c2ac4f36f1e94064411251d106b50bf77cac067edeb0eca642fe05d267",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-15-1c958c93154f6edb.mp4",
+      "bytes": 1947394,
+      "sha256": "1c958c93154f6edb0d24cc09c504d6e441ef3045847075c2b9ca8e6f92499b11",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-15-1c958c93154f6edb.mp4",
+      "bytes": 1947394,
+      "sha256": "1c958c93154f6edb0d24cc09c504d6e441ef3045847075c2b9ca8e6f92499b11",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-15-a1a27ef2c5a200a2.jpg",
+      "bytes": 57304,
+      "sha256": "a1a27ef2c5a200a27dbe5685d843591d015f3de373c75fd80be7b4563cb1cf2b",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-16-d68a09d369a6d598.mp4",
+      "bytes": 5172370,
+      "sha256": "d68a09d369a6d598a315377504f8ac75a1d466af0b0f1fa9d5bbc18fa0e8b63a",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-16-d68a09d369a6d598.mp4",
+      "bytes": 5172370,
+      "sha256": "d68a09d369a6d598a315377504f8ac75a1d466af0b0f1fa9d5bbc18fa0e8b63a",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-16-b2d778eca54d6ee8.jpg",
+      "bytes": 160536,
+      "sha256": "b2d778eca54d6ee8e5d3718f80a8a03ba830af45c10fa700afc91db0f35de51b",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-17-7f0c81c138a31076.mp4",
+      "bytes": 9859047,
+      "sha256": "7f0c81c138a31076441121eb5e4cc822910c5052ccb3d2092730475742165292",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-17-7f0c81c138a31076.mp4",
+      "bytes": 9859047,
+      "sha256": "7f0c81c138a31076441121eb5e4cc822910c5052ccb3d2092730475742165292",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-17-bf594046079d7b08.jpg",
+      "bytes": 157964,
+      "sha256": "bf594046079d7b08fe6013c9b9a6631f934f28b70a3add6ac021b1b59511b88e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-18-215f6f8d13ec58fc.mp4",
+      "bytes": 2041924,
+      "sha256": "215f6f8d13ec58fc9c181ea429f15f02e9ab9b5eedebf16d2cf0f4d1327baf56",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-18-215f6f8d13ec58fc.mp4",
+      "bytes": 2041924,
+      "sha256": "215f6f8d13ec58fc9c181ea429f15f02e9ab9b5eedebf16d2cf0f4d1327baf56",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-18-af3c10b7f3e5c17e.jpg",
+      "bytes": 119353,
+      "sha256": "af3c10b7f3e5c17e51ecc9cf3bddf3615d6420d7d6a599cb2ee77eade6253fe5",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-19-cb6c97d58622f5df.mp4",
+      "bytes": 2441936,
+      "sha256": "cb6c97d58622f5df0b47058e34f8536de9869d0752202d94bd4146c35da6f8be",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-19-cb6c97d58622f5df.mp4",
+      "bytes": 2441936,
+      "sha256": "cb6c97d58622f5df0b47058e34f8536de9869d0752202d94bd4146c35da6f8be",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-19-0b6c2fe796132f8a.jpg",
+      "bytes": 142823,
+      "sha256": "0b6c2fe796132f8aac37c31d937f0291ebd703ee5c1dcf2f081b122fea750fe8",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-20-230fcf45c19f01e7.mp4",
+      "bytes": 5279693,
+      "sha256": "230fcf45c19f01e74c53fd9299361b5918aaa3d3d3b26ded411a15f5c61b2853",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-20-230fcf45c19f01e7.mp4",
+      "bytes": 5279693,
+      "sha256": "230fcf45c19f01e74c53fd9299361b5918aaa3d3d3b26ded411a15f5c61b2853",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-20-431cc0e96957690f.jpg",
+      "bytes": 82385,
+      "sha256": "431cc0e96957690f6ce0dfb1c4cf40d78998b6069bb25f6e386c9daba9cf426a",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-21-2512ad1b21cf7d4e.mp4",
+      "bytes": 3981017,
+      "sha256": "2512ad1b21cf7d4ecf550a2e692112e8af77b14f778a0e0331de8183ddb0e196",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-21-2512ad1b21cf7d4e.mp4",
+      "bytes": 3981017,
+      "sha256": "2512ad1b21cf7d4ecf550a2e692112e8af77b14f778a0e0331de8183ddb0e196",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-21-c4377fe724e4392a.jpg",
+      "bytes": 65021,
+      "sha256": "c4377fe724e4392a952c167856c4aff48136af54e9c537c53088bd4ce0e9316c",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-22-99e32253f4bb4b2c.mp4",
+      "bytes": 1836428,
+      "sha256": "99e32253f4bb4b2c1877fe607bde46b5124fe482a8c59e5d853c84415a58145f",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-22-99e32253f4bb4b2c.mp4",
+      "bytes": 1836428,
+      "sha256": "99e32253f4bb4b2c1877fe607bde46b5124fe482a8c59e5d853c84415a58145f",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-22-3235c9cb9a3769c2.jpg",
+      "bytes": 33638,
+      "sha256": "3235c9cb9a3769c2940643de7f9605b5ad43fc1c00d7b45b2e66b0aee566af7e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-23-d1d2535a1bd59b45.mp4",
+      "bytes": 3229061,
+      "sha256": "d1d2535a1bd59b45dc17ac3bef762779c7fdbfbd8a9163126fd246f82f319a5c",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-23-d1d2535a1bd59b45.mp4",
+      "bytes": 3229061,
+      "sha256": "d1d2535a1bd59b45dc17ac3bef762779c7fdbfbd8a9163126fd246f82f319a5c",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-23-18047025e625fe24.jpg",
+      "bytes": 45560,
+      "sha256": "18047025e625fe24a0a9025bd6888f4938ed3dfaeb1da0febc44f957bcdd2a5d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "videos/film-24-c81b50cc90074631.mp4",
+      "bytes": 14495621,
+      "sha256": "c81b50cc90074631f673284f1e9a1fa4ce3b6975009f6d446063bfd969de013e",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "videos/film-24-c81b50cc90074631.mp4",
+      "bytes": 14495621,
+      "sha256": "c81b50cc90074631f673284f1e9a1fa4ce3b6975009f6d446063bfd969de013e",
+      "contentType": "video/mp4"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "frames/film-24-ce6bc183499c386b.jpg",
+      "bytes": 133107,
+      "sha256": "ce6bc183499c386b45754a904c2a546e67864e23f48846a45d520664ff2723f3",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-01-926280fd09e931e2.jpg",
+      "bytes": 189561,
+      "sha256": "926280fd09e931e28e3f53acd942117c84869d3121ba8e4356bf351b49be539a",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-01-926280fd09e931e2.jpg",
+      "bytes": 189561,
+      "sha256": "926280fd09e931e28e3f53acd942117c84869d3121ba8e4356bf351b49be539a",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-02-7e86de9b8a0c8238.jpg",
+      "bytes": 177439,
+      "sha256": "7e86de9b8a0c8238b645da89d31c0f192b06cbfaa6136621ca493465e7a118df",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-02-7e86de9b8a0c8238.jpg",
+      "bytes": 177439,
+      "sha256": "7e86de9b8a0c8238b645da89d31c0f192b06cbfaa6136621ca493465e7a118df",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-03-412d324f96f99594.jpg",
+      "bytes": 194016,
+      "sha256": "412d324f96f99594965b64ba6b6fb1b4eb2c53e98d190725b15c5932f6f89e4d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-03-412d324f96f99594.jpg",
+      "bytes": 194016,
+      "sha256": "412d324f96f99594965b64ba6b6fb1b4eb2c53e98d190725b15c5932f6f89e4d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-04-04d4830b31286fba.jpg",
+      "bytes": 83671,
+      "sha256": "04d4830b31286fba2643bb05d9d3a970c2545f2ecd3a7b144ce6375abe0f34d3",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-04-04d4830b31286fba.jpg",
+      "bytes": 83671,
+      "sha256": "04d4830b31286fba2643bb05d9d3a970c2545f2ecd3a7b144ce6375abe0f34d3",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-05-b4be854d6c7a0d7a.jpg",
+      "bytes": 191114,
+      "sha256": "b4be854d6c7a0d7a3bec502e1c2c1d88f9b146c7efc8e5d7afdbf6043419324f",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-05-b4be854d6c7a0d7a.jpg",
+      "bytes": 191114,
+      "sha256": "b4be854d6c7a0d7a3bec502e1c2c1d88f9b146c7efc8e5d7afdbf6043419324f",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-06-817d30ff888acdd4.jpg",
+      "bytes": 194749,
+      "sha256": "817d30ff888acdd46cffb76fb130b643e2e41db928c20d6b4fdfdbf1ee394525",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-06-f92d37e74a591f4a.webp",
+      "bytes": 185350,
+      "sha256": "f92d37e74a591f4a300bd4b1fdb7971190298c4be77857e08daabed1bc95536a",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-07-57f81e0c7c1da766.jpg",
+      "bytes": 224053,
+      "sha256": "57f81e0c7c1da766c3886879efa0bd6637caafb692c550a299050e54d488d4d6",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-07-57f81e0c7c1da766.jpg",
+      "bytes": 224053,
+      "sha256": "57f81e0c7c1da766c3886879efa0bd6637caafb692c550a299050e54d488d4d6",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-08-ad642aea3d8bd69e.jpg",
+      "bytes": 89422,
+      "sha256": "ad642aea3d8bd69eb367a8f141498acf1e29292ac5e53e0e571b75955d7228a4",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-08-ad642aea3d8bd69e.jpg",
+      "bytes": 89422,
+      "sha256": "ad642aea3d8bd69eb367a8f141498acf1e29292ac5e53e0e571b75955d7228a4",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-09-f47cee1cf0e763bf.jpg",
+      "bytes": 123999,
+      "sha256": "f47cee1cf0e763bf4a49c91e3bc4d67003d972d400f06102b3b0a9c551d1461c",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-09-3642c13a188d30d9.webp",
+      "bytes": 95214,
+      "sha256": "3642c13a188d30d9170d4227bf216d0a1b1e0d96636078d489a488d7ce865a68",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-10-46a7367556e8cb0d.jpg",
+      "bytes": 399680,
+      "sha256": "46a7367556e8cb0d0dfc270644868e33bbc5e5a8a60b86be274ea21013c8ad05",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-10-e9fad4419290ecd0.webp",
+      "bytes": 178562,
+      "sha256": "e9fad4419290ecd00722b8e1f3d4eee9e01c0304c760d6fca2a9fbf98ed75be0",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-11-1ef45021b8a26d12.jpg",
+      "bytes": 92011,
+      "sha256": "1ef45021b8a26d124921dfd1a634814b8161365b51436e192538c3e0fe430e1e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-11-4d6bebd2f818689e.webp",
+      "bytes": 78354,
+      "sha256": "4d6bebd2f818689e33923335f12015020bed97bce91bbefa2ecf542ca431cacd",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-12-1f8c564790b9a35a.jpg",
+      "bytes": 151113,
+      "sha256": "1f8c564790b9a35a58378b218258fce935ecfb2b210b248c302dfe88928bee98",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-12-1f8c564790b9a35a.jpg",
+      "bytes": 151113,
+      "sha256": "1f8c564790b9a35a58378b218258fce935ecfb2b210b248c302dfe88928bee98",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-13-973f2fe6ea87efe0.jpg",
+      "bytes": 214368,
+      "sha256": "973f2fe6ea87efe0804d5c5ef48e08c5e22e72b538bc6718a10b4d61597970e2",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-13-973f2fe6ea87efe0.jpg",
+      "bytes": 214368,
+      "sha256": "973f2fe6ea87efe0804d5c5ef48e08c5e22e72b538bc6718a10b4d61597970e2",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-14-47495d8ff3c29e1e.jpg",
+      "bytes": 164350,
+      "sha256": "47495d8ff3c29e1ed4187b55d295d44b59b35ac14bbe07741a54d85e9b885274",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-14-47495d8ff3c29e1e.jpg",
+      "bytes": 164350,
+      "sha256": "47495d8ff3c29e1ed4187b55d295d44b59b35ac14bbe07741a54d85e9b885274",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-15-4ffb773687a99190.jpg",
+      "bytes": 144850,
+      "sha256": "4ffb773687a9919030375001c26057ff062837a3809c19f44dfb192c79238f22",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-15-94e5f201b7155642.webp",
+      "bytes": 116628,
+      "sha256": "94e5f201b7155642c3962d926d268d9423f95dad312821150da6d528223c9a37",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-16-68019bca8117f0cb.jpg",
+      "bytes": 358173,
+      "sha256": "68019bca8117f0cb7d6b49f66b58a923e404bb56a965f2073deb4a414c282536",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-16-68019bca8117f0cb.jpg",
+      "bytes": 358173,
+      "sha256": "68019bca8117f0cb7d6b49f66b58a923e404bb56a965f2073deb4a414c282536",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-17-e3ce73979bd373f6.jpg",
+      "bytes": 162446,
+      "sha256": "e3ce73979bd373f6f6553557521d08d77034d0db8894b0c54c227f0e6d8205ce",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-17-e3ce73979bd373f6.jpg",
+      "bytes": 162446,
+      "sha256": "e3ce73979bd373f6f6553557521d08d77034d0db8894b0c54c227f0e6d8205ce",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-18-f290fa4b94280073.jpg",
+      "bytes": 119325,
+      "sha256": "f290fa4b94280073b4a6ef561835665447db9b430278d247d6876a8c94810c6e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-18-953d2507f1ae1cbc.webp",
+      "bytes": 83722,
+      "sha256": "953d2507f1ae1cbc958347bb1de6b59fb17a08a773d83cc5122037c20cd0db57",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-19-1d330a2d7a481021.jpg",
+      "bytes": 174395,
+      "sha256": "1d330a2d7a481021e9a052abc6456c6ed60fb84657d6b35297622a8b85a88772",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-19-1d330a2d7a481021.jpg",
+      "bytes": 174395,
+      "sha256": "1d330a2d7a481021e9a052abc6456c6ed60fb84657d6b35297622a8b85a88772",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-20-c8a8d9a096b6d5e5.jpg",
+      "bytes": 304983,
+      "sha256": "c8a8d9a096b6d5e5c88cda6ec21ac5efa18082a5a05a32c756fe04e84e3ee7c6",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-20-c8a8d9a096b6d5e5.jpg",
+      "bytes": 304983,
+      "sha256": "c8a8d9a096b6d5e5c88cda6ec21ac5efa18082a5a05a32c756fe04e84e3ee7c6",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-21-96a844f369dd5e2b.jpg",
+      "bytes": 308680,
+      "sha256": "96a844f369dd5e2bace0aa3defd1923293ac72b2f1382ae99d77e87b3ad75cad",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-21-cb2a31826a19b1f1.webp",
+      "bytes": 299836,
+      "sha256": "cb2a31826a19b1f181f1baeb7e961da3fb0ae2641e0d556d3cca7e7b737b1439",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-22-7ed4cc44579dbde1.jpg",
+      "bytes": 193816,
+      "sha256": "7ed4cc44579dbde12d0befd36ab20fa7fe951c04af522db94103252537fbf2e9",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-22-1c8e505f978e42fd.webp",
+      "bytes": 162702,
+      "sha256": "1c8e505f978e42fd513d453bb759531727ab9b77f63755fc586f7f9112523e66",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-23-715ad24daa45ab86.jpg",
+      "bytes": 125078,
+      "sha256": "715ad24daa45ab868a975ea4c48da68774b9cb04c09c7bd0a65af4fd3d816dbe",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-23-715ad24daa45ab86.jpg",
+      "bytes": 125078,
+      "sha256": "715ad24daa45ab868a975ea4c48da68774b9cb04c09c7bd0a65af4fd3d816dbe",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-24-6033cefafd152363.jpg",
+      "bytes": 122392,
+      "sha256": "6033cefafd1523638423972ee2e2f5bd76e9f8d157a1e9779189648bff94a6b7",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-24-6033cefafd152363.jpg",
+      "bytes": 122392,
+      "sha256": "6033cefafd1523638423972ee2e2f5bd76e9f8d157a1e9779189648bff94a6b7",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-25-6320ef15efbb3832.jpg",
+      "bytes": 243744,
+      "sha256": "6320ef15efbb3832d3138add2c9c236a4c39f7fe2dc102b55b40c8cb34f00dec",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-25-7807c3ea67d5acba.webp",
+      "bytes": 243294,
+      "sha256": "7807c3ea67d5acbaec7e22109beea6b2f1b2dd8a72f3383d99132f8fdb68ed0f",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-26-7c9229813fdc857b.webp",
+      "bytes": 88444,
+      "sha256": "7c9229813fdc857b8f3d1ca037c16e5fa1e6939db00aac73fc880b3355be6adf",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-26-7c9229813fdc857b.webp",
+      "bytes": 88444,
+      "sha256": "7c9229813fdc857b8f3d1ca037c16e5fa1e6939db00aac73fc880b3355be6adf",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-27-5e122721c1785400.jpg",
+      "bytes": 89885,
+      "sha256": "5e122721c1785400b02f8e7d2faf2e7b40e6dd4b6a7d0da4bb84890e96f871f9",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-27-066e7148e0510016.webp",
+      "bytes": 67272,
+      "sha256": "066e7148e05100167723de2f3d7c0011bfeac4b9799924bf96c6aa4a005a3c7b",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-28-321e63b1cfd5667b.jpg",
+      "bytes": 177370,
+      "sha256": "321e63b1cfd5667b62c961044dddcb39f291d65ce7b5a17c27977896213c2f8d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-28-321e63b1cfd5667b.jpg",
+      "bytes": 177370,
+      "sha256": "321e63b1cfd5667b62c961044dddcb39f291d65ce7b5a17c27977896213c2f8d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-29-73504df2e6f16504.jpg",
+      "bytes": 125148,
+      "sha256": "73504df2e6f16504e1a895841ffd152f4d09eb5148132ff3d75e080e4f5e084c",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-29-a58dd28e9d7ce062.webp",
+      "bytes": 90168,
+      "sha256": "a58dd28e9d7ce062e14ffa00a5297a69d86d1023767ca37f61abe45b483b5dc5",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-30-3ed71e44ddc2de25.jpg",
+      "bytes": 301874,
+      "sha256": "3ed71e44ddc2de253f53e9ffd18e490dd58fa6fe67f44b22ecc690c485703f36",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-30-3ed71e44ddc2de25.jpg",
+      "bytes": 301874,
+      "sha256": "3ed71e44ddc2de253f53e9ffd18e490dd58fa6fe67f44b22ecc690c485703f36",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-31-cb7da68b60b5f965.jpg",
+      "bytes": 130803,
+      "sha256": "cb7da68b60b5f965bd0eaa144a66ae6cfc40a162960ce6c6b76253afc877afba",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-31-fef32d383c166e40.webp",
+      "bytes": 107110,
+      "sha256": "fef32d383c166e409fb9744fb23f920a2c46b751427de5b5bc24d21743e26a69",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-32-cf23193f24685190.jpg",
+      "bytes": 114171,
+      "sha256": "cf23193f246851900c48515bea574f0c46a4ce9076d812bbb4ec3a7f58fd020f",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-32-cf23193f24685190.jpg",
+      "bytes": 114171,
+      "sha256": "cf23193f246851900c48515bea574f0c46a4ce9076d812bbb4ec3a7f58fd020f",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-33-eba979f1a7f023f5.jpg",
+      "bytes": 156207,
+      "sha256": "eba979f1a7f023f5fdd105549663f5ccaa568d5dc302449afebeb6633bf7006b",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-33-eba979f1a7f023f5.jpg",
+      "bytes": 156207,
+      "sha256": "eba979f1a7f023f5fdd105549663f5ccaa568d5dc302449afebeb6633bf7006b",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-34-3f667b1cfb64469c.jpg",
+      "bytes": 191215,
+      "sha256": "3f667b1cfb64469c6fb7bb91c6f2dc4d71a9c52a6884563ff42f698430ccc2c7",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-34-3f667b1cfb64469c.jpg",
+      "bytes": 191215,
+      "sha256": "3f667b1cfb64469c6fb7bb91c6f2dc4d71a9c52a6884563ff42f698430ccc2c7",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-35-e303ed2a192592e1.jpg",
+      "bytes": 157023,
+      "sha256": "e303ed2a192592e1104e05a8ffef957934b409d9cb9da37c89f94b9602f39877",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-35-e303ed2a192592e1.jpg",
+      "bytes": 157023,
+      "sha256": "e303ed2a192592e1104e05a8ffef957934b409d9cb9da37c89f94b9602f39877",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-36-5145a3479c075bb0.jpg",
+      "bytes": 150430,
+      "sha256": "5145a3479c075bb07e530b97572995a2c84b23c3fae258dcff3fb768f6e7bddd",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-36-5145a3479c075bb0.jpg",
+      "bytes": 150430,
+      "sha256": "5145a3479c075bb07e530b97572995a2c84b23c3fae258dcff3fb768f6e7bddd",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-37-6b9217522613f3e1.jpg",
+      "bytes": 182596,
+      "sha256": "6b9217522613f3e17e92da6012ca4cb3ebee06a99b1889a064e598f1ab139806",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-37-6b9217522613f3e1.jpg",
+      "bytes": 182596,
+      "sha256": "6b9217522613f3e17e92da6012ca4cb3ebee06a99b1889a064e598f1ab139806",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-38-f3b7e906771cc9fe.jpg",
+      "bytes": 99997,
+      "sha256": "f3b7e906771cc9fe54c957e47ce2ba6b8c37874916dba3c98d937b02850fef9e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-38-f3b7e906771cc9fe.jpg",
+      "bytes": 99997,
+      "sha256": "f3b7e906771cc9fe54c957e47ce2ba6b8c37874916dba3c98d937b02850fef9e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-39-78e0be5caae40337.jpg",
+      "bytes": 186459,
+      "sha256": "78e0be5caae40337d4e8570c796e0d5bd9c5819fc0537e3a5399b8e1a4a9464e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-39-78e0be5caae40337.jpg",
+      "bytes": 186459,
+      "sha256": "78e0be5caae40337d4e8570c796e0d5bd9c5819fc0537e3a5399b8e1a4a9464e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-40-306612237cdbe3e8.webp",
+      "bytes": 43222,
+      "sha256": "306612237cdbe3e86f4f846267864163e32ce3ebb4cce004fb5552c1a7cf61d2",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-40-306612237cdbe3e8.webp",
+      "bytes": 43222,
+      "sha256": "306612237cdbe3e86f4f846267864163e32ce3ebb4cce004fb5552c1a7cf61d2",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-41-c4bf9e0de1b59264.jpg",
+      "bytes": 177843,
+      "sha256": "c4bf9e0de1b59264d39f618f6d235eb13470f18928b06e6caca005db3246b1be",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-41-c4bf9e0de1b59264.jpg",
+      "bytes": 177843,
+      "sha256": "c4bf9e0de1b59264d39f618f6d235eb13470f18928b06e6caca005db3246b1be",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-42-2d9d4c757c683a4a.jpg",
+      "bytes": 194370,
+      "sha256": "2d9d4c757c683a4a0d46ab527c457e8f81e27af903cffaa3fa1bad65838c8aef",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-42-2d9d4c757c683a4a.jpg",
+      "bytes": 194370,
+      "sha256": "2d9d4c757c683a4a0d46ab527c457e8f81e27af903cffaa3fa1bad65838c8aef",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-43-95b85d45a7fdbc90.jpg",
+      "bytes": 221365,
+      "sha256": "95b85d45a7fdbc90d40d7517d2b392493c0de3c510423f116357d50452404cb3",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-43-95b85d45a7fdbc90.jpg",
+      "bytes": 221365,
+      "sha256": "95b85d45a7fdbc90d40d7517d2b392493c0de3c510423f116357d50452404cb3",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-44-699a9ad51aea80a2.jpg",
+      "bytes": 62213,
+      "sha256": "699a9ad51aea80a2aa1148645e8b34628a7f182cc3e8e72e5290fd2c5d2df1ce",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-44-45b09c61adf2ffba.webp",
+      "bytes": 59182,
+      "sha256": "45b09c61adf2ffba623dec5850a42197bea42ba574f71e69d2c26fc7c32b0e63",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-45-c3f61f0822b64bbd.jpg",
+      "bytes": 158623,
+      "sha256": "c3f61f0822b64bbdc5f1c0d7cb21348c66ea521f7b1295fa72d329f01c5e777d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-45-c3f61f0822b64bbd.jpg",
+      "bytes": 158623,
+      "sha256": "c3f61f0822b64bbdc5f1c0d7cb21348c66ea521f7b1295fa72d329f01c5e777d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-46-957e44737c10eb09.jpg",
+      "bytes": 376273,
+      "sha256": "957e44737c10eb090702fbc26ac4e0457d070232597c5f116d4648eefb534ed7",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-46-957e44737c10eb09.jpg",
+      "bytes": 376273,
+      "sha256": "957e44737c10eb090702fbc26ac4e0457d070232597c5f116d4648eefb534ed7",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-47-0e278c302e601018.jpg",
+      "bytes": 163687,
+      "sha256": "0e278c302e6010187832569a8aa6f599b64532ec63455900a35a09ee6a11cee6",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-47-0e278c302e601018.jpg",
+      "bytes": 163687,
+      "sha256": "0e278c302e6010187832569a8aa6f599b64532ec63455900a35a09ee6a11cee6",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-48-bbd920b64cb88d23.jpg",
+      "bytes": 203022,
+      "sha256": "bbd920b64cb88d23dbd7830851d2df6bdc09e3263fde98ba54f258184dced78d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-48-ce3cd74522496a8f.webp",
+      "bytes": 199578,
+      "sha256": "ce3cd74522496a8f0cc514f176294dec9f6f4904aa61b2572a74e486fd580d1b",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-49-c1cc147aeec2b08d.jpg",
+      "bytes": 114176,
+      "sha256": "c1cc147aeec2b08d90c72b911f38f78e190ab26149b62197b694e42bc8785bbb",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-49-c1cc147aeec2b08d.jpg",
+      "bytes": 114176,
+      "sha256": "c1cc147aeec2b08d90c72b911f38f78e190ab26149b62197b694e42bc8785bbb",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-50-38fa9ef2587d2f3f.jpg",
+      "bytes": 151579,
+      "sha256": "38fa9ef2587d2f3f8b9926c61e688eea6f476629997ce9464683b73da31143c4",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-50-38fa9ef2587d2f3f.jpg",
+      "bytes": 151579,
+      "sha256": "38fa9ef2587d2f3f8b9926c61e688eea6f476629997ce9464683b73da31143c4",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-51-36a8bf643eababa6.jpg",
+      "bytes": 130028,
+      "sha256": "36a8bf643eababa61f22bfb2d7c8d8b8666ce2b38ab1fae696af8a5b093ce883",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-51-36a8bf643eababa6.jpg",
+      "bytes": 130028,
+      "sha256": "36a8bf643eababa61f22bfb2d7c8d8b8666ce2b38ab1fae696af8a5b093ce883",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-52-3c0f92e4cfa8711d.jpg",
+      "bytes": 214588,
+      "sha256": "3c0f92e4cfa8711d9f1fc09985fdfb3457cc4f2d5ad74a08bfe939f803e2f062",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-52-3c0f92e4cfa8711d.jpg",
+      "bytes": 214588,
+      "sha256": "3c0f92e4cfa8711d9f1fc09985fdfb3457cc4f2d5ad74a08bfe939f803e2f062",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-53-f319ce1a93aad502.jpg",
+      "bytes": 323140,
+      "sha256": "f319ce1a93aad5026395735158c97a1d10502169404b46beda2e15a6bf90a20c",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-53-f319ce1a93aad502.jpg",
+      "bytes": 323140,
+      "sha256": "f319ce1a93aad5026395735158c97a1d10502169404b46beda2e15a6bf90a20c",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-54-e6866a407451ee80.jpg",
+      "bytes": 100623,
+      "sha256": "e6866a407451ee805a5ea31208af8a36d2099d029fef27cf5c8420acbd0c808b",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-54-f5c70597323b1950.webp",
+      "bytes": 99262,
+      "sha256": "f5c70597323b1950632a1727d7323a895f901a86aca5cb399552f2984f815004",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-55-28761bea494d5165.webp",
+      "bytes": 126578,
+      "sha256": "28761bea494d516565154d29578d15336c527fc27c4d1354120039a2c7fbf33c",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-55-28761bea494d5165.webp",
+      "bytes": 126578,
+      "sha256": "28761bea494d516565154d29578d15336c527fc27c4d1354120039a2c7fbf33c",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-56-9bb4d01b36b34c82.jpg",
+      "bytes": 168846,
+      "sha256": "9bb4d01b36b34c82ff24e0b53a7c1a5314d60ce7d7d4cddc438e35cc3501b8e4",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-56-9bb4d01b36b34c82.jpg",
+      "bytes": 168846,
+      "sha256": "9bb4d01b36b34c82ff24e0b53a7c1a5314d60ce7d7d4cddc438e35cc3501b8e4",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-57-5ce4c3fe67a40358.jpg",
+      "bytes": 157456,
+      "sha256": "5ce4c3fe67a40358bad5e235fe40a97e90ecbd465f34c7dd80fb65ad3078e739",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-57-7e9f6060a6156e76.webp",
+      "bytes": 109644,
+      "sha256": "7e9f6060a6156e76ba252f1791d682685de17c464e4defae2489308f95c4f4a8",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-58-a5eddba6f0c17128.jpg",
+      "bytes": 288322,
+      "sha256": "a5eddba6f0c17128a82b4fe6ad262ebec4a65d07fda502bebe6a4f950bf3753e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-58-a5eddba6f0c17128.jpg",
+      "bytes": 288322,
+      "sha256": "a5eddba6f0c17128a82b4fe6ad262ebec4a65d07fda502bebe6a4f950bf3753e",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-59-a9cd43b0a9ad55e0.jpg",
+      "bytes": 374323,
+      "sha256": "a9cd43b0a9ad55e046041d31de4d3cbf995c21b3ac05b07823cfc05dbdec9d89",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-59-a9cd43b0a9ad55e0.jpg",
+      "bytes": 374323,
+      "sha256": "a9cd43b0a9ad55e046041d31de4d3cbf995c21b3ac05b07823cfc05dbdec9d89",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "images/photo-60-8723a6397e65b97e.jpg",
+      "bytes": 143520,
+      "sha256": "8723a6397e65b97e910de45d673f7470a640a9635cac58619d05eb01aeb8800d",
+      "contentType": "image/jpeg"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "images/photo-60-d2190fc328f76c4d.webp",
+      "bytes": 127872,
+      "sha256": "d2190fc328f76c4d2acc98796930b324f0d4e1cfb8e384981e04369c54d5ecd5",
+      "contentType": "image/webp"
+    },
+    {
+      "bucket": "lulu-media",
+      "path": "lineup.json",
+      "bytes": 14835,
+      "sha256": "dbe164d11788419847e1672e88491444998c305064e4b592a5ab4f9b5d2af9c6",
+      "contentType": "application/json"
+    },
+    {
+      "bucket": "lulu-originals",
+      "path": "lineup.json",
+      "bytes": 76983,
+      "sha256": "18bf72feb4b2aa997a701e3982f93b66d136522bb6e05be2c1752c16143e4d89",
+      "contentType": "application/json"
+    }
+  ],
+  "assets": [
+    {
+      "id": "film-01",
+      "source": "视频/AQM917Ybee3H4Q63I7zXglOEMep9hvuPNmXCVrdeHF_g5L0AP5AScv3hJNvPksBO-0BLWfXOp6g-Vemgk6WLkge2A-SYt1JC6oO7xFg.mp4",
+      "archive": {
+        "key": "videos/film-01-bba7cd1e2de5f401.mp4",
+        "bytes": 2781012,
+        "sha256": "bba7cd1e2de5f4013b4031563ddc4b4330e6d0ca8db4652051babb83599f8d26"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 13.093197,
+        "frames": "389",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-01-8f103671b608d053.jpg",
+        "bytes": 110578,
+        "sha256": "8f103671b608d05391ec7db57da5a86a2e45716df06f32d94476f2f3232a5c3a"
+      },
+      "delivery": {
+        "key": "videos/film-01-bba7cd1e2de5f401.mp4",
+        "bytes": 2781012,
+        "sha256": "bba7cd1e2de5f4013b4031563ddc4b4330e6d0ca8db4652051babb83599f8d26"
+      }
+    },
+    {
+      "id": "film-02",
+      "source": "视频/AQMK-JDCO26OFTzqjia4PVxpnvHu4DaQ4Tce5CHtOyhOZFpWaognaucl6CVp89fEUzTpwN_QJJzwpYG6k3L_ULyUeNr3z3qBaI7aQqo.mp4",
+      "archive": {
+        "key": "videos/film-02-b4880537dcf887a6.mp4",
+        "bytes": 3923810,
+        "sha256": "b4880537dcf887a6ca0efbc8a5e14d9affc7312cca95fe3be33c32749a35092f"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 20.7,
+        "frames": "621",
+        "audio": false,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-02-2adfd16a8b16a16e.jpg",
+        "bytes": 74182,
+        "sha256": "2adfd16a8b16a16e1d3f8a5542b32429683c9b1b66723913780a9f9ebb0a9cff"
+      },
+      "delivery": {
+        "key": "videos/film-02-b4880537dcf887a6.mp4",
+        "bytes": 3923810,
+        "sha256": "b4880537dcf887a6ca0efbc8a5e14d9affc7312cca95fe3be33c32749a35092f"
+      }
+    },
+    {
+      "id": "film-03",
+      "source": "视频/AQMLGrCIHpg8u19LEeOmOsKXuaLTAgbckIuEX83tsRyEstf9Eer9Gx-hirAi0rrOhmFZ8DgULRt8z8OsIZMsav-7rL0dffI3-zmJOWI.mp4",
+      "archive": {
+        "key": "videos/film-03-66d72a28c5c94def.mp4",
+        "bytes": 2531755,
+        "sha256": "66d72a28c5c94def9ebe8dea0e645bfb15a8835be801257a5ba8c08d987748ad"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 11.328481,
+        "frames": "336",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-03-78066475e8162686.jpg",
+        "bytes": 46756,
+        "sha256": "78066475e8162686f7fdf1577043e6d533790d38f48aac3d5ab69e917ee09b7c"
+      },
+      "delivery": {
+        "key": "videos/film-03-66d72a28c5c94def.mp4",
+        "bytes": 2531755,
+        "sha256": "66d72a28c5c94def9ebe8dea0e645bfb15a8835be801257a5ba8c08d987748ad"
+      }
+    },
+    {
+      "id": "film-04",
+      "source": "视频/AQMMTXRGYuw7XC_XCSjZXu3jgDjFmNAA8e55b-0cnSBHzZ8zCR7btxLkAphuXNFYw4PunDZp-hIbhcDoFfZ4UxpOAFrZ8MRShmbuMBM.mp4",
+      "archive": {
+        "key": "videos/film-04-4b8127731ea812ee.mp4",
+        "bytes": 1720565,
+        "sha256": "4b8127731ea812ee08a57bb326624236016eb067e0c52af1828cd5ffbc3bc21f"
+      },
+      "media": {
+        "width": 576,
+        "height": 1024,
+        "seconds": 7.616145,
+        "frames": "224",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-04-2bd54aa946931399.jpg",
+        "bytes": 52550,
+        "sha256": "2bd54aa946931399da7969c3ae14051aa71450efc1b21f752429a88cd246cb00"
+      },
+      "delivery": {
+        "key": "videos/film-04-4b8127731ea812ee.mp4",
+        "bytes": 1720565,
+        "sha256": "4b8127731ea812ee08a57bb326624236016eb067e0c52af1828cd5ffbc3bc21f"
+      }
+    },
+    {
+      "id": "film-05",
+      "source": "视频/AQMNk9phxZ9SOk9KwPihVPzbzFTewJEiC1lsvwIfUtbbpMSuc6yeamToAayzyhT3-tsPfXHlYAr6jtwKJCdQZxy6BXh8wqQ_NLJDGCo.mp4",
+      "archive": {
+        "key": "videos/film-05-396132586ee3b28f.mp4",
+        "bytes": 3542210,
+        "sha256": "396132586ee3b28fb731bd24dc3b7ecaffe8b972a04aaecfb136c0600b9cce62"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 17.832925,
+        "frames": "533",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-05-0d34e01d8dd4406f.jpg",
+        "bytes": 111784,
+        "sha256": "0d34e01d8dd4406f6e6e5515299a1710540353f883f7c7f60c94962dea050186"
+      },
+      "delivery": {
+        "key": "videos/film-05-396132586ee3b28f.mp4",
+        "bytes": 3542210,
+        "sha256": "396132586ee3b28fb731bd24dc3b7ecaffe8b972a04aaecfb136c0600b9cce62"
+      }
+    },
+    {
+      "id": "film-06",
+      "source": "视频/AQMh_9jKiRixerzCxAStY92r-Oqc4zQ-drOeTuhW8zwwJO4dqfOJT8Ya6d9CuBs8PnxtO-HrSiD3KoAhM4NAon64VXb_xFIsLwF6dOI.mp4",
+      "archive": {
+        "key": "videos/film-06-d415a73796a70968.mp4",
+        "bytes": 10429323,
+        "sha256": "d415a73796a709685ebdf3f779a918db7e8b91593e89dc192a11ddcde9eb4bd9"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 53.635238,
+        "frames": "1605",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-06-021b75ab8d44c0c9.jpg",
+        "bytes": 66015,
+        "sha256": "021b75ab8d44c0c996afe09950e13405e6775ba66404acd6caae32fcc9c1bade"
+      },
+      "delivery": {
+        "key": "videos/film-06-d415a73796a70968.mp4",
+        "bytes": 10429323,
+        "sha256": "d415a73796a709685ebdf3f779a918db7e8b91593e89dc192a11ddcde9eb4bd9"
+      }
+    },
+    {
+      "id": "film-07",
+      "source": "视频/AQMitN2T6POF9qgR6dR1hvaQZQcYJ1jZflUoDoRNXW7rHHUghPNxqvuEjRunH0Q0nmNlhWaueMUAQv3EqTBdXaSk5RdrtxGIbnOif9g.mp4",
+      "archive": {
+        "key": "videos/film-07-cfb36774c3199bb8.mp4",
+        "bytes": 6016605,
+        "sha256": "cfb36774c3199bb8e9ad4ad24bf08a8c169e11c4271f68754fecf4b6aafac161"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 17.1,
+        "frames": "513",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-07-9f30a0d3df500fa7.jpg",
+        "bytes": 152587,
+        "sha256": "9f30a0d3df500fa7306c2eaf5c15f2896eed8a53c51d78f021c8a7bcb291be0a"
+      },
+      "delivery": {
+        "key": "videos/film-07-cfb36774c3199bb8.mp4",
+        "bytes": 6016605,
+        "sha256": "cfb36774c3199bb8e9ad4ad24bf08a8c169e11c4271f68754fecf4b6aafac161"
+      }
+    },
+    {
+      "id": "film-08",
+      "source": "视频/AQMqhCz38PJSlqmJB-OH9maJM3Vn8qhCWQaNGDsqGmwNmDimH9M19qldNRyItDWChqKJZMScJcWeV5hrwHD4qxucAjwb3WXGshLYlPI.mp4",
+      "archive": {
+        "key": "videos/film-08-1a510e896bcc5a38.mp4",
+        "bytes": 2184577,
+        "sha256": "1a510e896bcc5a384254203c1de0da6fca8386355d2f1d7387ca0d23d917f5a4"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 10.051383,
+        "frames": "298",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-08-818be918a59848b8.jpg",
+        "bytes": 106444,
+        "sha256": "818be918a59848b8dd85268e5a443c0382f417f15a3e59ecb69728664cc79b7a"
+      },
+      "delivery": {
+        "key": "videos/film-08-1a510e896bcc5a38.mp4",
+        "bytes": 2184577,
+        "sha256": "1a510e896bcc5a384254203c1de0da6fca8386355d2f1d7387ca0d23d917f5a4"
+      }
+    },
+    {
+      "id": "film-09",
+      "source": "视频/AQMrgX6J3Oqa0UJf6TR_iYacKfDRhVfyoTkc3wCaSTY194ViNbIFuVRXL5Q-sn2w6-rHA_tgqrl4pcJYo5GALRPjVloAGVVojy-bjoc.mp4",
+      "archive": {
+        "key": "videos/film-09-3deeb5f96ab9a357.mp4",
+        "bytes": 8079563,
+        "sha256": "3deeb5f96ab9a35782b0a3afc60dec81a70418162e2105dfc66adf6e1671de45"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 23.611837,
+        "frames": "705",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-09-571cac5e16262e4f.jpg",
+        "bytes": 206139,
+        "sha256": "571cac5e16262e4f0b9c94fed98143d75b8437c6f8845c524f5d14c6a5edb1e9"
+      },
+      "delivery": {
+        "key": "videos/film-09-3deeb5f96ab9a357.mp4",
+        "bytes": 8079563,
+        "sha256": "3deeb5f96ab9a35782b0a3afc60dec81a70418162e2105dfc66adf6e1671de45"
+      }
+    },
+    {
+      "id": "film-10",
+      "source": "视频/AQMuDsF3ILtmu-ZY-AC1tSuSJFPv04U_338kJwlQ_bT4Y92z5beYm74r6vtfgVmtxW8q7JdXl9SD8a_h4pStLx0mEzGiaeu7TAmK1hM.mp4",
+      "archive": {
+        "key": "videos/film-10-1d399908dcdd51a0.mp4",
+        "bytes": 4526940,
+        "sha256": "1d399908dcdd51a000bef609b24467ffb0f3ef19a205eea0e133b8f6d6460ac8"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 24.1,
+        "frames": "723",
+        "audio": false,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-10-6d5268b7f2ff0823.jpg",
+        "bytes": 87109,
+        "sha256": "6d5268b7f2ff08231742797cd2b325e33cfbc293a2d85c93ec6e54ee39ae115d"
+      },
+      "delivery": {
+        "key": "videos/film-10-1d399908dcdd51a0.mp4",
+        "bytes": 4526940,
+        "sha256": "1d399908dcdd51a000bef609b24467ffb0f3ef19a205eea0e133b8f6d6460ac8"
+      }
+    },
+    {
+      "id": "film-11",
+      "source": "视频/AQMwu7zkoc_DOQx4BxWstu90m1q15rDT7sk48N_g8pQjjVPakHrMZQwfpwaXC156o7Wax32V0sFAwRDv_FAPi4jnylKUEE-bKleumiE.mp4",
+      "archive": {
+        "key": "videos/film-11-caf9b98f0ec4a466.mp4",
+        "bytes": 3655324,
+        "sha256": "caf9b98f0ec4a466f5a296ecf2708170b47501fb98e9c97eede931304d2a8272"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 19.780544,
+        "frames": "590",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-11-69ca27295a055242.jpg",
+        "bytes": 110297,
+        "sha256": "69ca27295a0552429c9d5a0e8c22c18b40a067af543c7add95dbf160f02b258d"
+      },
+      "delivery": {
+        "key": "videos/film-11-caf9b98f0ec4a466.mp4",
+        "bytes": 3655324,
+        "sha256": "caf9b98f0ec4a466f5a296ecf2708170b47501fb98e9c97eede931304d2a8272"
+      }
+    },
+    {
+      "id": "film-12",
+      "source": "视频/AQN0EN9Bb1kNdMgWjZj8puivBh9lD1G--MNCyhLvadE8QQAPOwLXiv7e7UB2Z0aCYyUoDGEi6K3u25C8LjB_RwNgDea1DuG2XJGwZSU.mp4",
+      "archive": {
+        "key": "videos/film-12-1b202b84680f4f37.mp4",
+        "bytes": 1907667,
+        "sha256": "1b202b84680f4f379ad6a165ee10cce7d5ae512d4c34a3b97d1e0966f48bb267"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 6.986349,
+        "frames": "206",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-12-67662333d8810b13.jpg",
+        "bytes": 71091,
+        "sha256": "67662333d8810b133a7ae6d8dc6400590d5ee9c08c24a7c666d4b2af6fa32eb4"
+      },
+      "delivery": {
+        "key": "videos/film-12-1b202b84680f4f37.mp4",
+        "bytes": 1907667,
+        "sha256": "1b202b84680f4f379ad6a165ee10cce7d5ae512d4c34a3b97d1e0966f48bb267"
+      }
+    },
+    {
+      "id": "film-13",
+      "source": "视频/AQN65tQ7MC8DLhu55G-FxBtF0rIBgkcgVcvC5g2WA6Thtu3U5EBInaMU_LG8aDsIkIQqrbU8ayxRV7jcANiVRK15DXTuM12xBXlgS7A.mp4",
+      "archive": {
+        "key": "videos/film-13-76fb69504559906e.mp4",
+        "bytes": 3405397,
+        "sha256": "76fb69504559906e8b0441290b3705ecc31ac9cf546308f2c664511ddd2acbf2"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 14.166667,
+        "frames": "425",
+        "audio": false,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-13-1167ec446bb26e42.jpg",
+        "bytes": 211820,
+        "sha256": "1167ec446bb26e42dccebe815cecbce30952315cb085a5d52636661c1020f59a"
+      },
+      "delivery": {
+        "key": "videos/film-13-76fb69504559906e.mp4",
+        "bytes": 3405397,
+        "sha256": "76fb69504559906e8b0441290b3705ecc31ac9cf546308f2c664511ddd2acbf2"
+      }
+    },
+    {
+      "id": "film-14",
+      "source": "视频/AQNHufjkxI4VhUJ4g14JryEJ1D2H3Orihhwv0NpogXDhRtnuQXC6SSsY1Z1mBQ3Z4EVpXM-HgEfKpZc_chuP6qT45jk1gfXH3n9amCM.mp4",
+      "archive": {
+        "key": "videos/film-14-c04b4102b1b7e37c.mp4",
+        "bytes": 1454718,
+        "sha256": "c04b4102b1b7e37c7104c69af8e324db2eb7be00484032b0fc3ef873cb6935e3"
+      },
+      "media": {
+        "width": 576,
+        "height": 1024,
+        "seconds": 10.306803,
+        "frames": "308",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-14-4827b2c2ac4f36f1.jpg",
+        "bytes": 32989,
+        "sha256": "4827b2c2ac4f36f1e94064411251d106b50bf77cac067edeb0eca642fe05d267"
+      },
+      "delivery": {
+        "key": "videos/film-14-c04b4102b1b7e37c.mp4",
+        "bytes": 1454718,
+        "sha256": "c04b4102b1b7e37c7104c69af8e324db2eb7be00484032b0fc3ef873cb6935e3"
+      }
+    },
+    {
+      "id": "film-15",
+      "source": "视频/AQNVGKQo2iMATPPegKfLSDXboVJcXuQyTIjPKd6TIsFG_fP106Ync_8KZP3NMg1cn5fPtkYHXkZKRoP5nPhYep3El0idbQLR316zVHI.mp4",
+      "archive": {
+        "key": "videos/film-15-1c958c93154f6edb.mp4",
+        "bytes": 1947394,
+        "sha256": "1c958c93154f6edb0d24cc09c504d6e441ef3045847075c2b9ca8e6f92499b11"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 7.5,
+        "frames": "225",
+        "audio": false,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-15-a1a27ef2c5a200a2.jpg",
+        "bytes": 57304,
+        "sha256": "a1a27ef2c5a200a27dbe5685d843591d015f3de373c75fd80be7b4563cb1cf2b"
+      },
+      "delivery": {
+        "key": "videos/film-15-1c958c93154f6edb.mp4",
+        "bytes": 1947394,
+        "sha256": "1c958c93154f6edb0d24cc09c504d6e441ef3045847075c2b9ca8e6f92499b11"
+      }
+    },
+    {
+      "id": "film-16",
+      "source": "视频/AQO5FYpK2mNBwFf2CZtLB3m4H71Hm_GeqNrWNOiPh6ofMCAaOU6rOPZSSq91T7zx9VRbNmbcFj9ZmbxpMsMN9dt_SqLpVaLxZ3WntrE.mp4",
+      "archive": {
+        "key": "videos/film-16-d68a09d369a6d598.mp4",
+        "bytes": 5172370,
+        "sha256": "d68a09d369a6d598a315377504f8ac75a1d466af0b0f1fa9d5bbc18fa0e8b63a"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 10.933741,
+        "frames": "325",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-16-b2d778eca54d6ee8.jpg",
+        "bytes": 160536,
+        "sha256": "b2d778eca54d6ee8e5d3718f80a8a03ba830af45c10fa700afc91db0f35de51b"
+      },
+      "delivery": {
+        "key": "videos/film-16-d68a09d369a6d598.mp4",
+        "bytes": 5172370,
+        "sha256": "d68a09d369a6d598a315377504f8ac75a1d466af0b0f1fa9d5bbc18fa0e8b63a"
+      }
+    },
+    {
+      "id": "film-17",
+      "source": "视频/AQO9FvG4O-YiSmNsDYZwTu8uepEZxb6G_nJYByR35zY3DiQQBwIpZbZ8cU0rXPYi94v2opxURpk0arO1AXbAudH0AqIj40Nphmqjnkg.mp4",
+      "archive": {
+        "key": "videos/film-17-7f0c81c138a31076.mp4",
+        "bytes": 9859047,
+        "sha256": "7f0c81c138a31076441121eb5e4cc822910c5052ccb3d2092730475742165292"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 20.361043,
+        "frames": "608",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-17-bf594046079d7b08.jpg",
+        "bytes": 157964,
+        "sha256": "bf594046079d7b08fe6013c9b9a6631f934f28b70a3add6ac021b1b59511b88e"
+      },
+      "delivery": {
+        "key": "videos/film-17-7f0c81c138a31076.mp4",
+        "bytes": 9859047,
+        "sha256": "7f0c81c138a31076441121eb5e4cc822910c5052ccb3d2092730475742165292"
+      }
+    },
+    {
+      "id": "film-18",
+      "source": "视频/AQOHin_Rqm8ozSw0GvQr1KBy8RzUgQmL94L0KLmFSVz3V0KP-Y_GBqORTxdas8wjWBUfXafRXLbkRVsZi-mMSLWwpBfeDa9jLLWiZMo.mp4",
+      "archive": {
+        "key": "videos/film-18-215f6f8d13ec58fc.mp4",
+        "bytes": 2041924,
+        "sha256": "215f6f8d13ec58fc9c181ea429f15f02e9ab9b5eedebf16d2cf0f4d1327baf56"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 11.119501,
+        "frames": "330",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-18-af3c10b7f3e5c17e.jpg",
+        "bytes": 119353,
+        "sha256": "af3c10b7f3e5c17e51ecc9cf3bddf3615d6420d7d6a599cb2ee77eade6253fe5"
+      },
+      "delivery": {
+        "key": "videos/film-18-215f6f8d13ec58fc.mp4",
+        "bytes": 2041924,
+        "sha256": "215f6f8d13ec58fc9c181ea429f15f02e9ab9b5eedebf16d2cf0f4d1327baf56"
+      }
+    },
+    {
+      "id": "film-19",
+      "source": "视频/AQP0gyTU5KXy-IHqjQhqKAva7TqgLvBnuNFfZTwKKb1uCjc9hgbCxAhZWBYvkEtADSrOGqhFBgAFxd62GeYihu_j1JUOtMK8jfxSsW8.mp4",
+      "archive": {
+        "key": "videos/film-19-cb6c97d58622f5df.mp4",
+        "bytes": 2441936,
+        "sha256": "cb6c97d58622f5df0b47058e34f8536de9869d0752202d94bd4146c35da6f8be"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 16.390431,
+        "frames": "490",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-19-0b6c2fe796132f8a.jpg",
+        "bytes": 142823,
+        "sha256": "0b6c2fe796132f8aac37c31d937f0291ebd703ee5c1dcf2f081b122fea750fe8"
+      },
+      "delivery": {
+        "key": "videos/film-19-cb6c97d58622f5df.mp4",
+        "bytes": 2441936,
+        "sha256": "cb6c97d58622f5df0b47058e34f8536de9869d0752202d94bd4146c35da6f8be"
+      }
+    },
+    {
+      "id": "film-20",
+      "source": "视频/AQPBUn1bPzzkdKPv7FCtbnsBi8ilkhVvWF480QEeNCExRDKu6D2uEi1AzAxbUF6ITRlzC7CMEdUk5JvbAS_wZC8lJH2OHCelwjsBZ7Q.mp4",
+      "archive": {
+        "key": "videos/film-20-230fcf45c19f01e7.mp4",
+        "bytes": 5279693,
+        "sha256": "230fcf45c19f01e74c53fd9299361b5918aaa3d3d3b26ded411a15f5c61b2853"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 33.851837,
+        "frames": "811",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-20-431cc0e96957690f.jpg",
+        "bytes": 82385,
+        "sha256": "431cc0e96957690f6ce0dfb1c4cf40d78998b6069bb25f6e386c9daba9cf426a"
+      },
+      "delivery": {
+        "key": "videos/film-20-230fcf45c19f01e7.mp4",
+        "bytes": 5279693,
+        "sha256": "230fcf45c19f01e74c53fd9299361b5918aaa3d3d3b26ded411a15f5c61b2853"
+      }
+    },
+    {
+      "id": "film-21",
+      "source": "视频/AQPCSnIDcGp33UEbycvMhinIqc-Z9KjM8LS8pklCyZ9MifstAJZBdChdzHv3eWcm7h8GQH_HzcZVbwz5MfVTI2xFDdbFzDzrcIsKrlM.mp4",
+      "archive": {
+        "key": "videos/film-21-2512ad1b21cf7d4e.mp4",
+        "bytes": 3981017,
+        "sha256": "2512ad1b21cf7d4ecf550a2e692112e8af77b14f778a0e0331de8183ddb0e196"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 15.066893,
+        "frames": "448",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-21-c4377fe724e4392a.jpg",
+        "bytes": 65021,
+        "sha256": "c4377fe724e4392a952c167856c4aff48136af54e9c537c53088bd4ce0e9316c"
+      },
+      "delivery": {
+        "key": "videos/film-21-2512ad1b21cf7d4e.mp4",
+        "bytes": 3981017,
+        "sha256": "2512ad1b21cf7d4ecf550a2e692112e8af77b14f778a0e0331de8183ddb0e196"
+      }
+    },
+    {
+      "id": "film-22",
+      "source": "视频/AQPRLVPGn3EGc7sritkHbaT9YNRbWsKjQcb92QZkMFtJZDXxQ-wblLbb1znEb9lVD_wPDIOXNq5vgorXLkEr8g2ATMvTcrTYWOukAUQ.mp4",
+      "archive": {
+        "key": "videos/film-22-99e32253f4bb4b2c.mp4",
+        "bytes": 1836428,
+        "sha256": "99e32253f4bb4b2c1877fe607bde46b5124fe482a8c59e5d853c84415a58145f"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 11.258821,
+        "frames": "334",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-22-3235c9cb9a3769c2.jpg",
+        "bytes": 33638,
+        "sha256": "3235c9cb9a3769c2940643de7f9605b5ad43fc1c00d7b45b2e66b0aee566af7e"
+      },
+      "delivery": {
+        "key": "videos/film-22-99e32253f4bb4b2c.mp4",
+        "bytes": 1836428,
+        "sha256": "99e32253f4bb4b2c1877fe607bde46b5124fe482a8c59e5d853c84415a58145f"
+      }
+    },
+    {
+      "id": "film-23",
+      "source": "视频/AQPu5vcllJW-rlpkhpH1d-sMySq7QlUVg6xxdCFGlXrXpvdvEwiRFFP_SNgpL3xEu1txPSB4XQaSkKDVrUmc2GyinGihCtMABByKupY.mp4",
+      "archive": {
+        "key": "videos/film-23-d1d2535a1bd59b45.mp4",
+        "bytes": 3229061,
+        "sha256": "d1d2535a1bd59b45dc17ac3bef762779c7fdbfbd8a9163126fd246f82f319a5c"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 14.114875,
+        "frames": "420",
+        "audio": true,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-23-18047025e625fe24.jpg",
+        "bytes": 45560,
+        "sha256": "18047025e625fe24a0a9025bd6888f4938ed3dfaeb1da0febc44f957bcdd2a5d"
+      },
+      "delivery": {
+        "key": "videos/film-23-d1d2535a1bd59b45.mp4",
+        "bytes": 3229061,
+        "sha256": "d1d2535a1bd59b45dc17ac3bef762779c7fdbfbd8a9163126fd246f82f319a5c"
+      }
+    },
+    {
+      "id": "film-24",
+      "source": "视频/AQPxqOK2g2tEoh6-uIubk64j1gycw4JlJ9dpG9-RrhCTn7kXc_DTgUWr13E_ej_J050COYLEBwxlkooksG6smqT4kiqZ-woDC34mq_E.mp4",
+      "archive": {
+        "key": "videos/film-24-c81b50cc90074631.mp4",
+        "bytes": 14495621,
+        "sha256": "c81b50cc90074631f673284f1e9a1fa4ce3b6975009f6d446063bfd969de013e"
+      },
+      "media": {
+        "width": 720,
+        "height": 1280,
+        "seconds": 45.633333,
+        "frames": "1369",
+        "audio": false,
+        "encoding": "Original MP4 retained after encode comparison"
+      },
+      "poster": {
+        "key": "frames/film-24-ce6bc183499c386b.jpg",
+        "bytes": 133107,
+        "sha256": "ce6bc183499c386b45754a904c2a546e67864e23f48846a45d520664ff2723f3"
+      },
+      "delivery": {
+        "key": "videos/film-24-c81b50cc90074631.mp4",
+        "bytes": 14495621,
+        "sha256": "c81b50cc90074631f673284f1e9a1fa4ce3b6975009f6d446063bfd969de013e"
+      }
+    },
+    {
+      "id": "photo-01",
+      "source": "图片/470173081_18044106992184640_4901105543221657373_n.jpg",
+      "archive": {
+        "key": "images/photo-01-926280fd09e931e2.jpg",
+        "bytes": 189561,
+        "sha256": "926280fd09e931e28e3f53acd942117c84869d3121ba8e4356bf351b49be539a"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1350,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-01-926280fd09e931e2.jpg",
+        "bytes": 189561,
+        "sha256": "926280fd09e931e28e3f53acd942117c84869d3121ba8e4356bf351b49be539a"
+      }
+    },
+    {
+      "id": "photo-02",
+      "source": "图片/473421635_18047429825184640_8915220290959846822_n.jpg",
+      "archive": {
+        "key": "images/photo-02-7e86de9b8a0c8238.jpg",
+        "bytes": 177439,
+        "sha256": "7e86de9b8a0c8238b645da89d31c0f192b06cbfaa6136621ca493465e7a118df"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1343,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-02-7e86de9b8a0c8238.jpg",
+        "bytes": 177439,
+        "sha256": "7e86de9b8a0c8238b645da89d31c0f192b06cbfaa6136621ca493465e7a118df"
+      }
+    },
+    {
+      "id": "photo-03",
+      "source": "图片/504174974_18511547923009111_4379322061442376753_n.jpg",
+      "archive": {
+        "key": "images/photo-03-412d324f96f99594.jpg",
+        "bytes": 194016,
+        "sha256": "412d324f96f99594965b64ba6b6fb1b4eb2c53e98d190725b15c5932f6f89e4d"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1313,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-03-412d324f96f99594.jpg",
+        "bytes": 194016,
+        "sha256": "412d324f96f99594965b64ba6b6fb1b4eb2c53e98d190725b15c5932f6f89e4d"
+      }
+    },
+    {
+      "id": "photo-04",
+      "source": "图片/526209507_18522489538058013_2233421664896427766_n.jpg",
+      "archive": {
+        "key": "images/photo-04-04d4830b31286fba.jpg",
+        "bytes": 83671,
+        "sha256": "04d4830b31286fba2643bb05d9d3a970c2545f2ecd3a7b144ce6375abe0f34d3"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-04-04d4830b31286fba.jpg",
+        "bytes": 83671,
+        "sha256": "04d4830b31286fba2643bb05d9d3a970c2545f2ecd3a7b144ce6375abe0f34d3"
+      }
+    },
+    {
+      "id": "photo-05",
+      "source": "图片/619342915_17992626578913230_6583003261117078309_n.jpg",
+      "archive": {
+        "key": "images/photo-05-b4be854d6c7a0d7a.jpg",
+        "bytes": 191114,
+        "sha256": "b4be854d6c7a0d7a3bec502e1c2c1d88f9b146c7efc8e5d7afdbf6043419324f"
+      },
+      "media": {
+        "width": 1176,
+        "height": 1470,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-05-b4be854d6c7a0d7a.jpg",
+        "bytes": 191114,
+        "sha256": "b4be854d6c7a0d7a3bec502e1c2c1d88f9b146c7efc8e5d7afdbf6043419324f"
+      }
+    },
+    {
+      "id": "photo-06",
+      "source": "图片/641783361_18575855578009914_514115469885388027_n.jpg",
+      "archive": {
+        "key": "images/photo-06-817d30ff888acdd4.jpg",
+        "bytes": 194749,
+        "sha256": "817d30ff888acdd46cffb76fb130b643e2e41db928c20d6b4fdfdbf1ee394525"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 2.051
+      },
+      "delivery": {
+        "key": "images/photo-06-f92d37e74a591f4a.webp",
+        "bytes": 185350,
+        "sha256": "f92d37e74a591f4a300bd4b1fdb7971190298c4be77857e08daabed1bc95536a"
+      }
+    },
+    {
+      "id": "photo-07",
+      "source": "图片/654013912_17998149110918142_7127076866070222138_n.jpg",
+      "archive": {
+        "key": "images/photo-07-57f81e0c7c1da766.jpg",
+        "bytes": 224053,
+        "sha256": "57f81e0c7c1da766c3886879efa0bd6637caafb692c550a299050e54d488d4d6"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1343,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-07-57f81e0c7c1da766.jpg",
+        "bytes": 224053,
+        "sha256": "57f81e0c7c1da766c3886879efa0bd6637caafb692c550a299050e54d488d4d6"
+      }
+    },
+    {
+      "id": "photo-08",
+      "source": "图片/655288328_18082690460346146_9044237293668483907_n.jpg",
+      "archive": {
+        "key": "images/photo-08-ad642aea3d8bd69e.jpg",
+        "bytes": 89422,
+        "sha256": "ad642aea3d8bd69eb367a8f141498acf1e29292ac5e53e0e571b75955d7228a4"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1346,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-08-ad642aea3d8bd69e.jpg",
+        "bytes": 89422,
+        "sha256": "ad642aea3d8bd69eb367a8f141498acf1e29292ac5e53e0e571b75955d7228a4"
+      }
+    },
+    {
+      "id": "photo-09",
+      "source": "图片/808883534_18635738512009914_8726543747574490559_n.jpg",
+      "archive": {
+        "key": "images/photo-09-f47cee1cf0e763bf.jpg",
+        "bytes": 123999,
+        "sha256": "f47cee1cf0e763bf4a49c91e3bc4d67003d972d400f06102b3b0a9c551d1461c"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.74
+      },
+      "delivery": {
+        "key": "images/photo-09-3642c13a188d30d9.webp",
+        "bytes": 95214,
+        "sha256": "3642c13a188d30d9170d4227bf216d0a1b1e0d96636078d489a488d7ce865a68"
+      }
+    },
+    {
+      "id": "photo-10",
+      "source": "图片/837303237_18107899382340359_2573593753253232200_n.jpg",
+      "archive": {
+        "key": "images/photo-10-46a7367556e8cb0d.jpg",
+        "bytes": 399680,
+        "sha256": "46a7367556e8cb0d0dfc270644868e33bbc5e5a8a60b86be274ea21013c8ad05"
+      },
+      "media": {
+        "width": 1760,
+        "height": 2347,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.479
+      },
+      "delivery": {
+        "key": "images/photo-10-e9fad4419290ecd0.webp",
+        "bytes": 178562,
+        "sha256": "e9fad4419290ecd00722b8e1f3d4eee9e01c0304c760d6fca2a9fbf98ed75be0"
+      }
+    },
+    {
+      "id": "photo-11",
+      "source": "图片/841903540_18005542317006348_7811795969470305629_n.jpg",
+      "archive": {
+        "key": "images/photo-11-1ef45021b8a26d12.jpg",
+        "bytes": 92011,
+        "sha256": "1ef45021b8a26d124921dfd1a634814b8161365b51436e192538c3e0fe430e1e"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1439,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.416
+      },
+      "delivery": {
+        "key": "images/photo-11-4d6bebd2f818689e.webp",
+        "bytes": 78354,
+        "sha256": "4d6bebd2f818689e33923335f12015020bed97bce91bbefa2ecf542ca431cacd"
+      }
+    },
+    {
+      "id": "photo-12",
+      "source": "图片/846346886_18635073310062815_2695719101666694264_n.jpg",
+      "archive": {
+        "key": "images/photo-12-1f8c564790b9a35a.jpg",
+        "bytes": 151113,
+        "sha256": "1f8c564790b9a35a58378b218258fce935ecfb2b210b248c302dfe88928bee98"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-12-1f8c564790b9a35a.jpg",
+        "bytes": 151113,
+        "sha256": "1f8c564790b9a35a58378b218258fce935ecfb2b210b248c302dfe88928bee98"
+      }
+    },
+    {
+      "id": "photo-13",
+      "source": "图片/848170184_17988516591069384_2202517985432350736_n.jpg",
+      "archive": {
+        "key": "images/photo-13-973f2fe6ea87efe0.jpg",
+        "bytes": 214368,
+        "sha256": "973f2fe6ea87efe0804d5c5ef48e08c5e22e72b538bc6718a10b4d61597970e2"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-13-973f2fe6ea87efe0.jpg",
+        "bytes": 214368,
+        "sha256": "973f2fe6ea87efe0804d5c5ef48e08c5e22e72b538bc6718a10b4d61597970e2"
+      }
+    },
+    {
+      "id": "photo-14",
+      "source": "图片/896596696_18010888755006348_8057489638633586283_n.jpg",
+      "archive": {
+        "key": "images/photo-14-47495d8ff3c29e1e.jpg",
+        "bytes": 164350,
+        "sha256": "47495d8ff3c29e1ed4187b55d295d44b59b35ac14bbe07741a54d85e9b885274"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-14-47495d8ff3c29e1e.jpg",
+        "bytes": 164350,
+        "sha256": "47495d8ff3c29e1ed4187b55d295d44b59b35ac14bbe07741a54d85e9b885274"
+      }
+    },
+    {
+      "id": "photo-15",
+      "source": "图片/902559287_18116208626578411_8552968292496308553_n.jpg",
+      "archive": {
+        "key": "images/photo-15-4ffb773687a99190.jpg",
+        "bytes": 144850,
+        "sha256": "4ffb773687a9919030375001c26057ff062837a3809c19f44dfb192c79238f22"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.538
+      },
+      "delivery": {
+        "key": "images/photo-15-94e5f201b7155642.webp",
+        "bytes": 116628,
+        "sha256": "94e5f201b7155642c3962d926d268d9423f95dad312821150da6d528223c9a37"
+      }
+    },
+    {
+      "id": "photo-16",
+      "source": "图片/902825824_18648070642036542_7569687270774553940_n.jpg",
+      "archive": {
+        "key": "images/photo-16-68019bca8117f0cb.jpg",
+        "bytes": 358173,
+        "sha256": "68019bca8117f0cb7d6b49f66b58a923e404bb56a965f2073deb4a414c282536"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-16-68019bca8117f0cb.jpg",
+        "bytes": 358173,
+        "sha256": "68019bca8117f0cb7d6b49f66b58a923e404bb56a965f2073deb4a414c282536"
+      }
+    },
+    {
+      "id": "photo-17",
+      "source": "图片/910765614_18657714463001633_7975326657501478212_n.jpg",
+      "archive": {
+        "key": "images/photo-17-e3ce73979bd373f6.jpg",
+        "bytes": 162446,
+        "sha256": "e3ce73979bd373f6f6553557521d08d77034d0db8894b0c54c227f0e6d8205ce"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1341,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-17-e3ce73979bd373f6.jpg",
+        "bytes": 162446,
+        "sha256": "e3ce73979bd373f6f6553557521d08d77034d0db8894b0c54c227f0e6d8205ce"
+      }
+    },
+    {
+      "id": "photo-18",
+      "source": "图片/912260166_18644171779008503_6326893319652209004_n.jpg",
+      "archive": {
+        "key": "images/photo-18-f290fa4b94280073.jpg",
+        "bytes": 119325,
+        "sha256": "f290fa4b94280073b4a6ef561835665447db9b430278d247d6876a8c94810c6e"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.351
+      },
+      "delivery": {
+        "key": "images/photo-18-953d2507f1ae1cbc.webp",
+        "bytes": 83722,
+        "sha256": "953d2507f1ae1cbc958347bb1de6b59fb17a08a773d83cc5122037c20cd0db57"
+      }
+    },
+    {
+      "id": "photo-19",
+      "source": "图片/913912490_18659663032051810_614357629776999454_n.jpg",
+      "archive": {
+        "key": "images/photo-19-1d330a2d7a481021.jpg",
+        "bytes": 174395,
+        "sha256": "1d330a2d7a481021e9a052abc6456c6ed60fb84657d6b35297622a8b85a88772"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-19-1d330a2d7a481021.jpg",
+        "bytes": 174395,
+        "sha256": "1d330a2d7a481021e9a052abc6456c6ed60fb84657d6b35297622a8b85a88772"
+      }
+    },
+    {
+      "id": "photo-20",
+      "source": "图片/915820068_18651374800020239_6788833972735889394_n.jpg",
+      "archive": {
+        "key": "images/photo-20-c8a8d9a096b6d5e5.jpg",
+        "bytes": 304983,
+        "sha256": "c8a8d9a096b6d5e5c88cda6ec21ac5efa18082a5a05a32c756fe04e84e3ee7c6"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1438,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-20-c8a8d9a096b6d5e5.jpg",
+        "bytes": 304983,
+        "sha256": "c8a8d9a096b6d5e5c88cda6ec21ac5efa18082a5a05a32c756fe04e84e3ee7c6"
+      }
+    },
+    {
+      "id": "photo-21",
+      "source": "图片/916042791_17900344494680931_9205234542293761614_n.jpg",
+      "archive": {
+        "key": "images/photo-21-96a844f369dd5e2b.jpg",
+        "bytes": 308680,
+        "sha256": "96a844f369dd5e2bace0aa3defd1923293ac72b2f1382ae99d77e87b3ad75cad"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 2.267
+      },
+      "delivery": {
+        "key": "images/photo-21-cb2a31826a19b1f1.webp",
+        "bytes": 299836,
+        "sha256": "cb2a31826a19b1f181f1baeb7e961da3fb0ae2641e0d556d3cca7e7b737b1439"
+      }
+    },
+    {
+      "id": "photo-22",
+      "source": "图片/916105383_18645840274029281_1110830390451551081_n.jpg",
+      "archive": {
+        "key": "images/photo-22-7ed4cc44579dbde1.jpg",
+        "bytes": 193816,
+        "sha256": "7ed4cc44579dbde12d0befd36ab20fa7fe951c04af522db94103252537fbf2e9"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 2.144
+      },
+      "delivery": {
+        "key": "images/photo-22-1c8e505f978e42fd.webp",
+        "bytes": 162702,
+        "sha256": "1c8e505f978e42fd513d453bb759531727ab9b77f63755fc586f7f9112523e66"
+      }
+    },
+    {
+      "id": "photo-23",
+      "source": "图片/918400189_18649179220060582_4033408035717538357_n.jpg",
+      "archive": {
+        "key": "images/photo-23-715ad24daa45ab86.jpg",
+        "bytes": 125078,
+        "sha256": "715ad24daa45ab868a975ea4c48da68774b9cb04c09c7bd0a65af4fd3d816dbe"
+      },
+      "media": {
+        "width": 1080,
+        "height": 810,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-23-715ad24daa45ab86.jpg",
+        "bytes": 125078,
+        "sha256": "715ad24daa45ab868a975ea4c48da68774b9cb04c09c7bd0a65af4fd3d816dbe"
+      }
+    },
+    {
+      "id": "photo-24",
+      "source": "图片/919046813_17956182762303332_3294998150402683651_n.jpg",
+      "archive": {
+        "key": "images/photo-24-6033cefafd152363.jpg",
+        "bytes": 122392,
+        "sha256": "6033cefafd1523638423972ee2e2f5bd76e9f8d157a1e9779189648bff94a6b7"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1357,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-24-6033cefafd152363.jpg",
+        "bytes": 122392,
+        "sha256": "6033cefafd1523638423972ee2e2f5bd76e9f8d157a1e9779189648bff94a6b7"
+      }
+    },
+    {
+      "id": "photo-25",
+      "source": "图片/921670253_18643246768014150_6728879096098849470_n.jpg",
+      "archive": {
+        "key": "images/photo-25-6320ef15efbb3832.jpg",
+        "bytes": 243744,
+        "sha256": "6320ef15efbb3832d3138add2c9c236a4c39f7fe2dc102b55b40c8cb34f00dec"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 2.04
+      },
+      "delivery": {
+        "key": "images/photo-25-7807c3ea67d5acba.webp",
+        "bytes": 243294,
+        "sha256": "7807c3ea67d5acbaec7e22109beea6b2f1b2dd8a72f3383d99132f8fdb68ed0f"
+      }
+    },
+    {
+      "id": "photo-26",
+      "source": "图片/923965208_18103988423358038_5829288180775154840_n.webp",
+      "archive": {
+        "key": "images/photo-26-7c9229813fdc857b.webp",
+        "bytes": 88444,
+        "sha256": "7c9229813fdc857b8f3d1ca037c16e5fa1e6939db00aac73fc880b3355be6adf"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-26-7c9229813fdc857b.webp",
+        "bytes": 88444,
+        "sha256": "7c9229813fdc857b8f3d1ca037c16e5fa1e6939db00aac73fc880b3355be6adf"
+      }
+    },
+    {
+      "id": "photo-27",
+      "source": "图片/924924719_18110769863573766_3692241189865536254_n.jpg",
+      "archive": {
+        "key": "images/photo-27-5e122721c1785400.jpg",
+        "bytes": 89885,
+        "sha256": "5e122721c1785400b02f8e7d2faf2e7b40e6dd4b6a7d0da4bb84890e96f871f9"
+      },
+      "media": {
+        "width": 1080,
+        "height": 810,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.757
+      },
+      "delivery": {
+        "key": "images/photo-27-066e7148e0510016.webp",
+        "bytes": 67272,
+        "sha256": "066e7148e05100167723de2f3d7c0011bfeac4b9799924bf96c6aa4a005a3c7b"
+      }
+    },
+    {
+      "id": "photo-28",
+      "source": "图片/926625870_17980720155141168_5520044687778774299_n.jpg",
+      "archive": {
+        "key": "images/photo-28-321e63b1cfd5667b.jpg",
+        "bytes": 177370,
+        "sha256": "321e63b1cfd5667b62c961044dddcb39f291d65ce7b5a17c27977896213c2f8d"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1350,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-28-321e63b1cfd5667b.jpg",
+        "bytes": 177370,
+        "sha256": "321e63b1cfd5667b62c961044dddcb39f291d65ce7b5a17c27977896213c2f8d"
+      }
+    },
+    {
+      "id": "photo-29",
+      "source": "图片/926787503_17922863865461988_4642908129001999021_n.jpg",
+      "archive": {
+        "key": "images/photo-29-73504df2e6f16504.jpg",
+        "bytes": 125148,
+        "sha256": "73504df2e6f16504e1a895841ffd152f4d09eb5148132ff3d75e080e4f5e084c"
+      },
+      "media": {
+        "width": 720,
+        "height": 960,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 2.077
+      },
+      "delivery": {
+        "key": "images/photo-29-a58dd28e9d7ce062.webp",
+        "bytes": 90168,
+        "sha256": "a58dd28e9d7ce062e14ffa00a5297a69d86d1023767ca37f61abe45b483b5dc5"
+      }
+    },
+    {
+      "id": "photo-30",
+      "source": "图片/926787513_18122589116591867_4947624072013361505_n.jpg",
+      "archive": {
+        "key": "images/photo-30-3ed71e44ddc2de25.jpg",
+        "bytes": 301874,
+        "sha256": "3ed71e44ddc2de253f53e9ffd18e490dd58fa6fe67f44b22ecc690c485703f36"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1434,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-30-3ed71e44ddc2de25.jpg",
+        "bytes": 301874,
+        "sha256": "3ed71e44ddc2de253f53e9ffd18e490dd58fa6fe67f44b22ecc690c485703f36"
+      }
+    },
+    {
+      "id": "photo-31",
+      "source": "图片/927676223_18435848581194932_946155512022560623_n.jpg",
+      "archive": {
+        "key": "images/photo-31-cb7da68b60b5f965.jpg",
+        "bytes": 130803,
+        "sha256": "cb7da68b60b5f965bd0eaa144a66ae6cfc40a162960ce6c6b76253afc877afba"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.623
+      },
+      "delivery": {
+        "key": "images/photo-31-fef32d383c166e40.webp",
+        "bytes": 107110,
+        "sha256": "fef32d383c166e409fb9744fb23f920a2c46b751427de5b5bc24d21743e26a69"
+      }
+    },
+    {
+      "id": "photo-32",
+      "source": "图片/928172822_18115443935272132_591910590097961786_n.jpg",
+      "archive": {
+        "key": "images/photo-32-cf23193f24685190.jpg",
+        "bytes": 114171,
+        "sha256": "cf23193f246851900c48515bea574f0c46a4ce9076d812bbb4ec3a7f58fd020f"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-32-cf23193f24685190.jpg",
+        "bytes": 114171,
+        "sha256": "cf23193f246851900c48515bea574f0c46a4ce9076d812bbb4ec3a7f58fd020f"
+      }
+    },
+    {
+      "id": "photo-33",
+      "source": "图片/928496597_18654299926059481_2063898268005411481_n.jpg",
+      "archive": {
+        "key": "images/photo-33-eba979f1a7f023f5.jpg",
+        "bytes": 156207,
+        "sha256": "eba979f1a7f023f5fdd105549663f5ccaa568d5dc302449afebeb6633bf7006b"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-33-eba979f1a7f023f5.jpg",
+        "bytes": 156207,
+        "sha256": "eba979f1a7f023f5fdd105549663f5ccaa568d5dc302449afebeb6633bf7006b"
+      }
+    },
+    {
+      "id": "photo-34",
+      "source": "图片/929969813_18650475403056069_9094574544148957684_n.jpg",
+      "archive": {
+        "key": "images/photo-34-3f667b1cfb64469c.jpg",
+        "bytes": 191215,
+        "sha256": "3f667b1cfb64469c6fb7bb91c6f2dc4d71a9c52a6884563ff42f698430ccc2c7"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-34-3f667b1cfb64469c.jpg",
+        "bytes": 191215,
+        "sha256": "3f667b1cfb64469c6fb7bb91c6f2dc4d71a9c52a6884563ff42f698430ccc2c7"
+      }
+    },
+    {
+      "id": "photo-35",
+      "source": "图片/932987613_18642922705031179_9094971278498509986_n.jpg",
+      "archive": {
+        "key": "images/photo-35-e303ed2a192592e1.jpg",
+        "bytes": 157023,
+        "sha256": "e303ed2a192592e1104e05a8ffef957934b409d9cb9da37c89f94b9602f39877"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-35-e303ed2a192592e1.jpg",
+        "bytes": 157023,
+        "sha256": "e303ed2a192592e1104e05a8ffef957934b409d9cb9da37c89f94b9602f39877"
+      }
+    },
+    {
+      "id": "photo-36",
+      "source": "图片/933628198_18654301108042799_7680093933956456646_n.jpg",
+      "archive": {
+        "key": "images/photo-36-5145a3479c075bb0.jpg",
+        "bytes": 150430,
+        "sha256": "5145a3479c075bb07e530b97572995a2c84b23c3fae258dcff3fb768f6e7bddd"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-36-5145a3479c075bb0.jpg",
+        "bytes": 150430,
+        "sha256": "5145a3479c075bb07e530b97572995a2c84b23c3fae258dcff3fb768f6e7bddd"
+      }
+    },
+    {
+      "id": "photo-37",
+      "source": "图片/933628924_18474854143191412_3400241096934936904_n.jpg",
+      "archive": {
+        "key": "images/photo-37-6b9217522613f3e1.jpg",
+        "bytes": 182596,
+        "sha256": "6b9217522613f3e17e92da6012ca4cb3ebee06a99b1889a064e598f1ab139806"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-37-6b9217522613f3e1.jpg",
+        "bytes": 182596,
+        "sha256": "6b9217522613f3e17e92da6012ca4cb3ebee06a99b1889a064e598f1ab139806"
+      }
+    },
+    {
+      "id": "photo-38",
+      "source": "图片/934866272_18444522451199819_695483220103033872_n.jpg",
+      "archive": {
+        "key": "images/photo-38-f3b7e906771cc9fe.jpg",
+        "bytes": 99997,
+        "sha256": "f3b7e906771cc9fe54c957e47ce2ba6b8c37874916dba3c98d937b02850fef9e"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1080,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-38-f3b7e906771cc9fe.jpg",
+        "bytes": 99997,
+        "sha256": "f3b7e906771cc9fe54c957e47ce2ba6b8c37874916dba3c98d937b02850fef9e"
+      }
+    },
+    {
+      "id": "photo-39",
+      "source": "图片/935516944_18352518628284118_4761396394094028913_n.jpg",
+      "archive": {
+        "key": "images/photo-39-78e0be5caae40337.jpg",
+        "bytes": 186459,
+        "sha256": "78e0be5caae40337d4e8570c796e0d5bd9c5819fc0537e3a5399b8e1a4a9464e"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1428,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-39-78e0be5caae40337.jpg",
+        "bytes": 186459,
+        "sha256": "78e0be5caae40337d4e8570c796e0d5bd9c5819fc0537e3a5399b8e1a4a9464e"
+      }
+    },
+    {
+      "id": "photo-40",
+      "source": "图片/936019279_17988402315139736_1371576092437084030_n.webp",
+      "archive": {
+        "key": "images/photo-40-306612237cdbe3e8.webp",
+        "bytes": 43222,
+        "sha256": "306612237cdbe3e86f4f846267864163e32ce3ebb4cce004fb5552c1a7cf61d2"
+      },
+      "media": {
+        "width": 1080,
+        "height": 800,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-40-306612237cdbe3e8.webp",
+        "bytes": 43222,
+        "sha256": "306612237cdbe3e86f4f846267864163e32ce3ebb4cce004fb5552c1a7cf61d2"
+      }
+    },
+    {
+      "id": "photo-41",
+      "source": "图片/936230001_18657764872008581_774687461754702031_n.jpg",
+      "archive": {
+        "key": "images/photo-41-c4bf9e0de1b59264.jpg",
+        "bytes": 177843,
+        "sha256": "c4bf9e0de1b59264d39f618f6d235eb13470f18928b06e6caca005db3246b1be"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-41-c4bf9e0de1b59264.jpg",
+        "bytes": 177843,
+        "sha256": "c4bf9e0de1b59264d39f618f6d235eb13470f18928b06e6caca005db3246b1be"
+      }
+    },
+    {
+      "id": "photo-42",
+      "source": "图片/936635750_17976999576204951_611131032305290839_n.jpg",
+      "archive": {
+        "key": "images/photo-42-2d9d4c757c683a4a.jpg",
+        "bytes": 194370,
+        "sha256": "2d9d4c757c683a4a0d46ab527c457e8f81e27af903cffaa3fa1bad65838c8aef"
+      },
+      "media": {
+        "width": 1080,
+        "height": 810,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-42-2d9d4c757c683a4a.jpg",
+        "bytes": 194370,
+        "sha256": "2d9d4c757c683a4a0d46ab527c457e8f81e27af903cffaa3fa1bad65838c8aef"
+      }
+    },
+    {
+      "id": "photo-43",
+      "source": "图片/937482273_18660869368046106_5156491769960388562_n.jpg",
+      "archive": {
+        "key": "images/photo-43-95b85d45a7fdbc90.jpg",
+        "bytes": 221365,
+        "sha256": "95b85d45a7fdbc90d40d7517d2b392493c0de3c510423f116357d50452404cb3"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-43-95b85d45a7fdbc90.jpg",
+        "bytes": 221365,
+        "sha256": "95b85d45a7fdbc90d40d7517d2b392493c0de3c510423f116357d50452404cb3"
+      }
+    },
+    {
+      "id": "photo-44",
+      "source": "图片/937979557_18103657799418540_3462304359040618413_n.jpg",
+      "archive": {
+        "key": "images/photo-44-699a9ad51aea80a2.jpg",
+        "bytes": 62213,
+        "sha256": "699a9ad51aea80a2aa1148645e8b34628a7f182cc3e8e72e5290fd2c5d2df1ce"
+      },
+      "media": {
+        "width": 1080,
+        "height": 809,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.554
+      },
+      "delivery": {
+        "key": "images/photo-44-45b09c61adf2ffba.webp",
+        "bytes": 59182,
+        "sha256": "45b09c61adf2ffba623dec5850a42197bea42ba574f71e69d2c26fc7c32b0e63"
+      }
+    },
+    {
+      "id": "photo-45",
+      "source": "图片/938706446_18423244618082278_7958156152218972679_n.jpg",
+      "archive": {
+        "key": "images/photo-45-c3f61f0822b64bbd.jpg",
+        "bytes": 158623,
+        "sha256": "c3f61f0822b64bbdc5f1c0d7cb21348c66ea521f7b1295fa72d329f01c5e777d"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-45-c3f61f0822b64bbd.jpg",
+        "bytes": 158623,
+        "sha256": "c3f61f0822b64bbdc5f1c0d7cb21348c66ea521f7b1295fa72d329f01c5e777d"
+      }
+    },
+    {
+      "id": "photo-46",
+      "source": "图片/938744665_18663147529003627_8427525121355932842_n.jpg",
+      "archive": {
+        "key": "images/photo-46-957e44737c10eb09.jpg",
+        "bytes": 376273,
+        "sha256": "957e44737c10eb090702fbc26ac4e0457d070232597c5f116d4648eefb534ed7"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-46-957e44737c10eb09.jpg",
+        "bytes": 376273,
+        "sha256": "957e44737c10eb090702fbc26ac4e0457d070232597c5f116d4648eefb534ed7"
+      }
+    },
+    {
+      "id": "photo-47",
+      "source": "图片/940761469_18120574235005474_4289892501906544333_n.jpg",
+      "archive": {
+        "key": "images/photo-47-0e278c302e601018.jpg",
+        "bytes": 163687,
+        "sha256": "0e278c302e6010187832569a8aa6f599b64532ec63455900a35a09ee6a11cee6"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-47-0e278c302e601018.jpg",
+        "bytes": 163687,
+        "sha256": "0e278c302e6010187832569a8aa6f599b64532ec63455900a35a09ee6a11cee6"
+      }
+    },
+    {
+      "id": "photo-48",
+      "source": "图片/941172611_18429431635153922_2619500955172012334_n.jpg",
+      "archive": {
+        "key": "images/photo-48-bbd920b64cb88d23.jpg",
+        "bytes": 203022,
+        "sha256": "bbd920b64cb88d23dbd7830851d2df6bdc09e3263fde98ba54f258184dced78d"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.854
+      },
+      "delivery": {
+        "key": "images/photo-48-ce3cd74522496a8f.webp",
+        "bytes": 199578,
+        "sha256": "ce3cd74522496a8f0cc514f176294dec9f6f4904aa61b2572a74e486fd580d1b"
+      }
+    },
+    {
+      "id": "photo-49",
+      "source": "图片/942003289_18677306002047185_8693055030522289185_n.jpg",
+      "archive": {
+        "key": "images/photo-49-c1cc147aeec2b08d.jpg",
+        "bytes": 114176,
+        "sha256": "c1cc147aeec2b08d90c72b911f38f78e190ab26149b62197b694e42bc8785bbb"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-49-c1cc147aeec2b08d.jpg",
+        "bytes": 114176,
+        "sha256": "c1cc147aeec2b08d90c72b911f38f78e190ab26149b62197b694e42bc8785bbb"
+      }
+    },
+    {
+      "id": "photo-50",
+      "source": "图片/942361900_18446032993196488_8779404499424239618_n.jpg",
+      "archive": {
+        "key": "images/photo-50-38fa9ef2587d2f3f.jpg",
+        "bytes": 151579,
+        "sha256": "38fa9ef2587d2f3f8b9926c61e688eea6f476629997ce9464683b73da31143c4"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-50-38fa9ef2587d2f3f.jpg",
+        "bytes": 151579,
+        "sha256": "38fa9ef2587d2f3f8b9926c61e688eea6f476629997ce9464683b73da31143c4"
+      }
+    },
+    {
+      "id": "photo-51",
+      "source": "图片/943568242_18647702299036733_8148767441364225583_n.jpg",
+      "archive": {
+        "key": "images/photo-51-36a8bf643eababa6.jpg",
+        "bytes": 130028,
+        "sha256": "36a8bf643eababa61f22bfb2d7c8d8b8666ce2b38ab1fae696af8a5b093ce883"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-51-36a8bf643eababa6.jpg",
+        "bytes": 130028,
+        "sha256": "36a8bf643eababa61f22bfb2d7c8d8b8666ce2b38ab1fae696af8a5b093ce883"
+      }
+    },
+    {
+      "id": "photo-52",
+      "source": "图片/943834124_18647695894007331_4076472079672482550_n.jpg",
+      "archive": {
+        "key": "images/photo-52-3c0f92e4cfa8711d.jpg",
+        "bytes": 214588,
+        "sha256": "3c0f92e4cfa8711d9f1fc09985fdfb3457cc4f2d5ad74a08bfe939f803e2f062"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1422,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-52-3c0f92e4cfa8711d.jpg",
+        "bytes": 214588,
+        "sha256": "3c0f92e4cfa8711d9f1fc09985fdfb3457cc4f2d5ad74a08bfe939f803e2f062"
+      }
+    },
+    {
+      "id": "photo-53",
+      "source": "图片/944426692_18642412828033306_8143727119118582727_n.jpg",
+      "archive": {
+        "key": "images/photo-53-f319ce1a93aad502.jpg",
+        "bytes": 323140,
+        "sha256": "f319ce1a93aad5026395735158c97a1d10502169404b46beda2e15a6bf90a20c"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-53-f319ce1a93aad502.jpg",
+        "bytes": 323140,
+        "sha256": "f319ce1a93aad5026395735158c97a1d10502169404b46beda2e15a6bf90a20c"
+      }
+    },
+    {
+      "id": "photo-54",
+      "source": "图片/944701711_18651309706036412_2116592704343122666_n.jpg",
+      "archive": {
+        "key": "images/photo-54-e6866a407451ee80.jpg",
+        "bytes": 100623,
+        "sha256": "e6866a407451ee805a5ea31208af8a36d2099d029fef27cf5c8420acbd0c808b"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.694
+      },
+      "delivery": {
+        "key": "images/photo-54-f5c70597323b1950.webp",
+        "bytes": 99262,
+        "sha256": "f5c70597323b1950632a1727d7323a895f901a86aca5cb399552f2984f815004"
+      }
+    },
+    {
+      "id": "photo-55",
+      "source": "图片/945223801_18108180677558629_7430219708931930290_n.webp",
+      "archive": {
+        "key": "images/photo-55-28761bea494d5165.webp",
+        "bytes": 126578,
+        "sha256": "28761bea494d516565154d29578d15336c527fc27c4d1354120039a2c7fbf33c"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1350,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-55-28761bea494d5165.webp",
+        "bytes": 126578,
+        "sha256": "28761bea494d516565154d29578d15336c527fc27c4d1354120039a2c7fbf33c"
+      }
+    },
+    {
+      "id": "photo-56",
+      "source": "图片/945311489_18353791939249383_7166449902978977409_n.jpg",
+      "archive": {
+        "key": "images/photo-56-9bb4d01b36b34c82.jpg",
+        "bytes": 168846,
+        "sha256": "9bb4d01b36b34c82ff24e0b53a7c1a5314d60ce7d7d4cddc438e35cc3501b8e4"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1428,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-56-9bb4d01b36b34c82.jpg",
+        "bytes": 168846,
+        "sha256": "9bb4d01b36b34c82ff24e0b53a7c1a5314d60ce7d7d4cddc438e35cc3501b8e4"
+      }
+    },
+    {
+      "id": "photo-57",
+      "source": "图片/945399974_18664428505052684_6790253966449706024_n.jpg",
+      "archive": {
+        "key": "images/photo-57-5ce4c3fe67a40358.jpg",
+        "bytes": 157456,
+        "sha256": "5ce4c3fe67a40358bad5e235fe40a97e90ecbd465f34c7dd80fb65ad3078e739"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.839
+      },
+      "delivery": {
+        "key": "images/photo-57-7e9f6060a6156e76.webp",
+        "bytes": 109644,
+        "sha256": "7e9f6060a6156e76ba252f1791d682685de17c464e4defae2489308f95c4f4a8"
+      }
+    },
+    {
+      "id": "photo-58",
+      "source": "图片/946700346_18401305876205248_5930398530122843098_n.jpg",
+      "archive": {
+        "key": "images/photo-58-a5eddba6f0c17128.jpg",
+        "bytes": 288322,
+        "sha256": "a5eddba6f0c17128a82b4fe6ad262ebec4a65d07fda502bebe6a4f950bf3753e"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-58-a5eddba6f0c17128.jpg",
+        "bytes": 288322,
+        "sha256": "a5eddba6f0c17128a82b4fe6ad262ebec4a65d07fda502bebe6a4f950bf3753e"
+      }
+    },
+    {
+      "id": "photo-59",
+      "source": "图片/948198149_18187381816430675_1448622594106361560_n.jpg",
+      "archive": {
+        "key": "images/photo-59-a9cd43b0a9ad55e0.jpg",
+        "bytes": 374323,
+        "sha256": "a9cd43b0a9ad55e046041d31de4d3cbf995c21b3ac05b07823cfc05dbdec9d89"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "Source quality retained after Q90 comparison"
+      },
+      "delivery": {
+        "key": "images/photo-59-a9cd43b0a9ad55e0.jpg",
+        "bytes": 374323,
+        "sha256": "a9cd43b0a9ad55e046041d31de4d3cbf995c21b3ac05b07823cfc05dbdec9d89"
+      }
+    },
+    {
+      "id": "photo-60",
+      "source": "图片/950242890_18656039338027903_4431844278683108501_n.jpg",
+      "archive": {
+        "key": "images/photo-60-8723a6397e65b97e.jpg",
+        "bytes": 143520,
+        "sha256": "8723a6397e65b97e910de45d673f7470a640a9635cac58619d05eb01aeb8800d"
+      },
+      "media": {
+        "width": 1080,
+        "height": 1440,
+        "encoding": "WebP Q90",
+        "max_channel_rms": 1.84
+      },
+      "delivery": {
+        "key": "images/photo-60-d2190fc328f76c4d.webp",
+        "bytes": 127872,
+        "sha256": "d2190fc328f76c4d2acc98796930b324f0d4e1cfb8e384981e04369c54d5ecd5"
+      }
+    }
+  ],
+  "nativeSources": [
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/AppIcon.appiconset/AppIcon.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/dacbb4c2bcb2d95a4b9745adbb0cf3af4ca30feb01004d5e12655fef46664aa1.png",
+      "sha256": "dacbb4c2bcb2d95a4b9745adbb0cf3af4ca30feb01004d5e12655fef46664aa1",
+      "bytes": 774009,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/AppIcon.appiconset/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/2dbe292b596bc2167df23c064d860f8558bdbb5774aaf3bf991e29b885ac8d62.json",
+      "sha256": "2dbe292b596bc2167df23c064d860f8558bdbb5774aaf3bf991e29b885ac8d62",
+      "bytes": 203,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/BoothInk.colorset/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/e1dc610383a783030821e617a195b6b34c56a9611cc0e9126f34c46a692c9bd6.json",
+      "sha256": "e1dc610383a783030821e617a195b6b34c56a9611cc0e9126f34c46a692c9bd6",
+      "bytes": 317,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/10e3b5dc202f1cd9fad1f688c8fc9fe9e9669bf3f8295e67d216b10fd99b6f49.json",
+      "sha256": "10e3b5dc202f1cd9fad1f688c8fc9fe9e9669bf3f8295e67d216b10fd99b6f49",
+      "bytes": 40,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-back.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-heart.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-member.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-messages.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-mic.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-phones.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-play.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-plus.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-radio.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-rooms.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-save.imageset/Contents.json",
+        "App/Resources/Artwork.xcassets/Dial-search.imageset/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/858aa204eaeea2db97fd71d3738411a331beb717e7245f417a557cbec2c0fef5.json",
+      "sha256": "858aa204eaeea2db97fd71d3738411a331beb717e7245f417a557cbec2c0fef5",
+      "bytes": 215,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-back.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/c76deb4c26035806da5992a5e62858ff101f6f603c754e32fd949ff1d9adb482.png",
+      "sha256": "c76deb4c26035806da5992a5e62858ff101f6f603c754e32fd949ff1d9adb482",
+      "bytes": 4284,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-heart.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/ab9be4e56c05c2d224e292b9b8093d1d75db185e80b92a6fad57ebbb1f75865b.png",
+      "sha256": "ab9be4e56c05c2d224e292b9b8093d1d75db185e80b92a6fad57ebbb1f75865b",
+      "bytes": 6667,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-member.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/35504ccd99af7ee02ccb427df85c27f96c6bab82830a25491722b12821055dac.png",
+      "sha256": "35504ccd99af7ee02ccb427df85c27f96c6bab82830a25491722b12821055dac",
+      "bytes": 6737,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-messages.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/39f4a8b6d0b9ce0ae9a946daef222f5936adde286d92fe8f5f1151056d888c1c.png",
+      "sha256": "39f4a8b6d0b9ce0ae9a946daef222f5936adde286d92fe8f5f1151056d888c1c",
+      "bytes": 6891,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-mic.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/e6c6cc4cf931c06c43c823f71c9d78852d23e7704622e737a962c73220a93df5.png",
+      "sha256": "e6c6cc4cf931c06c43c823f71c9d78852d23e7704622e737a962c73220a93df5",
+      "bytes": 7132,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-phones.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/b68044561f8912caa12a60b00e069068ae201989c9e0cd79f8aa6a7e3aa80d7b.png",
+      "sha256": "b68044561f8912caa12a60b00e069068ae201989c9e0cd79f8aa6a7e3aa80d7b",
+      "bytes": 6219,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-play.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/a03fdc738107f40e7605d5374b13b94c5629858f864c6f5591319f6688332d2a.png",
+      "sha256": "a03fdc738107f40e7605d5374b13b94c5629858f864c6f5591319f6688332d2a",
+      "bytes": 6059,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-plus.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/d6f073c990384fc9830deb1ca521879405b548e4b5066fe42026116699626e7a.png",
+      "sha256": "d6f073c990384fc9830deb1ca521879405b548e4b5066fe42026116699626e7a",
+      "bytes": 3660,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-radio.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/58f0b30748b11aa92ed555f09f8204b7e46dbec674e022db8358cb230e66ef2a.png",
+      "sha256": "58f0b30748b11aa92ed555f09f8204b7e46dbec674e022db8358cb230e66ef2a",
+      "bytes": 8548,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-rooms.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/7d88e7bb7c424a2e0d2801a58036e0c9116b442fd7be6d0071824219d903f573.png",
+      "sha256": "7d88e7bb7c424a2e0d2801a58036e0c9116b442fd7be6d0071824219d903f573",
+      "bytes": 8426,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-save.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/c8553a97856be8a4382a51506095c334e3ec3d1177f56cc305187ea291b166f4.png",
+      "sha256": "c8553a97856be8a4382a51506095c334e3ec3d1177f56cc305187ea291b166f4",
+      "bytes": 5336,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Dial-search.imageset/mark.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/e0c6d9821c280f1ac37d6129231814f3c3f9446408f5d73e70ff15dfd33fc067.png",
+      "sha256": "e0c6d9821c280f1ac37d6129231814f3c3f9446408f5d73e70ff15dfd33fc067",
+      "bytes": 6786,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/LaunchEmblem.imageset/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/5c0a55ead56ac329ba0df496d2afe94bedffa48b45915eb4757a3763ba6f01d1.json",
+      "sha256": "5c0a55ead56ac329ba0df496d2afe94bedffa48b45915eb4757a3763ba6f01d1",
+      "bytes": 156,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/LaunchEmblem.imageset/LaunchEmblem.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/7e17f4d48eeee924c000e4321e3bb62547fdf981c67bff534fac30250fd120b7.jpg",
+      "sha256": "7e17f4d48eeee924c000e4321e3bb62547fdf981c67bff534fac30250fd120b7",
+      "bytes": 5500,
+      "contentType": "image/jpeg"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/PortraitPlate.imageset/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/e2237327d9daeb51b2c8e05cae8cc4c37bbd3fcc415eb7aa150e811b3c465a99.json",
+      "sha256": "e2237327d9daeb51b2c8e05cae8cc4c37bbd3fcc415eb7aa150e811b3c465a99",
+      "bytes": 157,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/PortraitPlate.imageset/PortraitPlate.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/829f38fe30cbf42ca1a4972120193d0e56dbbb316ba969f2d38660d866e46fe2.jpg",
+      "sha256": "829f38fe30cbf42ca1a4972120193d0e56dbbb316ba969f2d38660d866e46fe2",
+      "bytes": 26861,
+      "contentType": "image/jpeg"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Sleeve-headphones.imageset/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/f7e4f8ee74aa3a46610d717ad269c1575fc3f9c8e70b86951ec538f070a5d894.json",
+      "sha256": "f7e4f8ee74aa3a46610d717ad269c1575fc3f9c8e70b86951ec538f070a5d894",
+      "bytes": 161,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Sleeve-headphones.imageset/Sleeve-headphones.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/ac87b43d8bac205aee10d303d1691a8bfb434fba72542f6c4d72746ef7adcf93.jpg",
+      "sha256": "ac87b43d8bac205aee10d303d1691a8bfb434fba72542f6c4d72746ef7adcf93",
+      "bytes": 40516,
+      "contentType": "image/jpeg"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Sleeve-microphone.imageset/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/2cabeabf6dd4680e78223082ca77671c1391b271f620bf0b4c10c1e90d9dfea2.json",
+      "sha256": "2cabeabf6dd4680e78223082ca77671c1391b271f620bf0b4c10c1e90d9dfea2",
+      "bytes": 161,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Sleeve-microphone.imageset/Sleeve-microphone.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/89a3c77c18166f0bc8a9cde1b498d12bce60470e19e2c858966ff7e9d07beb68.jpg",
+      "sha256": "89a3c77c18166f0bc8a9cde1b498d12bce60470e19e2c858966ff7e9d07beb68",
+      "bytes": 47909,
+      "contentType": "image/jpeg"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Sleeve-tape.imageset/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/4b564dd3b6167dd3eb9d4f520b49c026896cbe0289bd6fb837945cac79599482.json",
+      "sha256": "4b564dd3b6167dd3eb9d4f520b49c026896cbe0289bd6fb837945cac79599482",
+      "bytes": 155,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Sleeve-tape.imageset/Sleeve-tape.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/9d087de3f88c49eef78c321567f4e4de6480dcd9f8987221b0e365eb9ed6761f.jpg",
+      "sha256": "9d087de3f88c49eef78c321567f4e4de6480dcd9f8987221b0e365eb9ed6761f",
+      "bytes": 59017,
+      "contentType": "image/jpeg"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Sleeve-vinyl.imageset/Contents.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/2d308ec0ec053c8c34f4555116d29a96f820ec8a29b7892e35cde93e04ac6eb0.json",
+      "sha256": "2d308ec0ec053c8c34f4555116d29a96f820ec8a29b7892e35cde93e04ac6eb0",
+      "bytes": 156,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Artwork.xcassets/Sleeve-vinyl.imageset/Sleeve-vinyl.jpg"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/8e7b5f941dccf84faa01a522c822527ac20d76df23f564e9ec9ee7d3139748f1.jpg",
+      "sha256": "8e7b5f941dccf84faa01a522c822527ac20d76df23f564e9ec9ee7d3139748f1",
+      "bytes": 53155,
+      "contentType": "image/jpeg"
+    },
+    {
+      "files": [
+        "App/Resources/PrivacyInfo.xcprivacy"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/80786716c3d3883870940efc2559177240bc5ce812f5ea63801f0a12d9159c91.xcprivacy",
+      "sha256": "80786716c3d3883870940efc2559177240bc5ce812f5ea63801f0a12d9159c91",
+      "bytes": 359,
+      "contentType": "text/plain"
+    },
+    {
+      "files": [
+        "App/Resources/StudioConfiguration.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/e8db812f8767f5e82e0313508bc58ab5150a39ddcfb1dbbec7d9eced0d3add7c.json",
+      "sha256": "e8db812f8767f5e82e0313508bc58ab5150a39ddcfb1dbbec7d9eced0d3add7c",
+      "bytes": 897,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "App/Resources/Type/DMSerifText-Italic.ttf"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/d016b81df5cd7462188a0ba11dc343ce2897dffa39fb1fcff0fef0bb7684364e.ttf",
+      "sha256": "d016b81df5cd7462188a0ba11dc343ce2897dffa39fb1fcff0fef0bb7684364e",
+      "bytes": 71156,
+      "contentType": "font/ttf"
+    },
+    {
+      "files": [
+        "App/Resources/Type/DMSerifText-License.txt"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/aa49c876a28d8c0b0a3027d6c25b9c607eee8c0fb96165011d42a6ace1408fe1.txt",
+      "sha256": "aa49c876a28d8c0b0a3027d6c25b9c607eee8c0fb96165011d42a6ace1408fe1",
+      "bytes": 4512,
+      "contentType": "text/plain"
+    },
+    {
+      "files": [
+        "assets/brand/Art-direction.md"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/565024aea096119b8a63c90c9592a5348012379cc096d391bd721bbb65aa8527.md",
+      "sha256": "565024aea096119b8a63c90c9592a5348012379cc096d391bd721bbb65aa8527",
+      "bytes": 2113,
+      "contentType": "text/markdown"
+    },
+    {
+      "files": [
+        "assets/brand/Sleeve-plates.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/8619a5269efaf1fce28fc7a79b48eabc6d8cc76f0d01484132f9b3fe572cae60.png",
+      "sha256": "8619a5269efaf1fce28fc7a79b48eabc6d8cc76f0d01484132f9b3fe572cae60",
+      "bytes": 2461968,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "assets/brand/original-asset-plan.json"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/8f0e157677c242ce7e9746bde71d720bfe130d9884ef2587021e82736eaec8fb.json",
+      "sha256": "8f0e157677c242ce7e9746bde71d720bfe130d9884ef2587021e82736eaec8fb",
+      "bytes": 9209,
+      "contentType": "application/json"
+    },
+    {
+      "files": [
+        "assets/navigation/Dial-marks.png"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/a7058ae5ae3fbde500c89b053237572398e0a3b32ce27d3db312fb09eb50e9a6.png",
+      "sha256": "a7058ae5ae3fbde500c89b053237572398e0a3b32ce27d3db312fb09eb50e9a6",
+      "bytes": 581011,
+      "contentType": "image/png"
+    },
+    {
+      "files": [
+        "assets/navigation/Line-icons.md"
+      ],
+      "bucket": "lulu-native-assets",
+      "path": "native/071f80dfb67c465fb91308e99dd356603be37fcc6ee223cce8a08f776139561b.md",
+      "sha256": "071f80dfb67c465fb91308e99dd356603be37fcc6ee223cce8a08f776139561b",
+      "bytes": 1180,
+      "contentType": "text/markdown"
+    }
+  ]
 }

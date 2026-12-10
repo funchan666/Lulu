@@ -55,21 +55,21 @@ struct HostPage: View {
                 if library.archive.members[id] == nil {
                     let url = lineup.object(host.portrait)
                     Color.clear.aspectRatio(2.5, contentMode: .fit)
-                        .overlay { MediaArtwork(url: url, plate: "PortraitPlate", missing: !lineup.preview && url == nil) }
+                        .overlay { MediaArtwork(url: url, plate: "PortraitPlate", missing: url == nil) }
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
                 HStack(spacing: 13) {
                     HostPortrait(host: host, size: 62)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(host.name).font(.title2.bold())
-                        Text([host.region, host.language].filter { !$0.isEmpty }.joined(separator: " · ")).hint()
+                        let details = [host.region, host.language].filter { !$0.isEmpty }
+                        if !details.isEmpty { Text(details.joined(separator: " · ")).hint() }
                     }
                 }
                 if !host.bio.isEmpty { Text(host.bio) }
                 if let interests = library.archive.members[id]?.card.interests, !interests.isEmpty {
                     Text(interests.joined(separator: " · ")).hint()
                 }
-                if library.archive.members[id] == nil && lineup.preview { Text("Preview host · Reserved portrait").hint() }
                 if id == library.actorID {
                     ActionLink("Edit profile") { nav.push(.editProfile) }
                 } else {

@@ -40,24 +40,15 @@ struct AccountSecurity: View {
     @EnvironmentObject private var nav: DeskNavigation
     @EnvironmentObject private var library: StudioLibrary
     @State private var reveal = false
-    @State private var status: String?
-    @State private var checking = false
     var body: some View {
         Page("Account security") {
             if let member = access.member {
-                Text(member.appleUser == nil ? "Email account" : "Sign in with Apple").font(.headline)
+                Text("Email account").font(.headline)
                 if let email = member.email {
                     let domain = email.split(separator: "@").last.map(String.init) ?? ""
                     Text(reveal ? email : "•••@" + domain).textSelection(.enabled)
                     ActionLink(reveal ? "Conceal email" : "Reveal email") { reveal.toggle() }
                 } else { Text("No email shared with Lulu.").hint() }
-                if member.appleUser != nil {
-                    ActionLink(checking ? "Checking…" : "Check Apple credential") {
-                        checking = true
-                        Task { status = await access.validateApple(); checking = false }
-                    }.disabled(checking)
-                    if let status { Text(status).hint() }
-                }
                 RowAction(title: "Edit profile") { nav.push(.editProfile) }
                 RowAction(title: "Manage accounts") { nav.push(.accounts) }
             }
@@ -74,7 +65,7 @@ struct AccountSwitcher: View {
             ForEach(access.knownAccounts, id: \.id) { identity in
                 let name = library.archive.members[identity.key]?.card.name ?? identity.suggestedName
                 if identity.id == access.member?.id { Text(name + " · Current").font(.headline) }
-                else { RowAction(title: name, detail: identity.appleUser == nil ? "Email sign-in" : "Apple sign-in") { proposed = identity.appleUser == nil ? (identity.email ?? "") : "" } }
+                else { RowAction(title: name, detail: "Email sign-in") { proposed = identity.email } }
             }
             ActionLink("Add another account") { proposed = "" }
             if let proposed {

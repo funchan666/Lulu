@@ -129,7 +129,7 @@ struct ProgramPage: View {
             if let program {
                 VStack { SheetClose(title: program.title)
                     let url = lineup.object(program.cover)
-                    MediaArtwork(url: url, plate: program.sleeve.artwork, missing: !lineup.preview && url == nil, fit: true)
+                    MediaArtwork(url: url, plate: program.sleeve.artwork, missing: url == nil, fit: true)
                     if url != nil { ActionLink("Reload image") { lineup.refresh() } }
                 }.background(Ink.ground)
             }

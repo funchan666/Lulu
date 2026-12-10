@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 63;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -14,7 +14,6 @@
 		1B17394AB84B6826A3F2D821 /* MediaAcquisition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779AC4DF92C90AF6B1A7CE8B /* MediaAcquisition.swift */; };
 		2B44B346564B440BD3AFA758 /* DiscoveryPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C58C2D219FF7BC8E8654823 /* DiscoveryPages.swift */; };
 		2C4E2BE8307229E02E632D0A /* RunningOrderPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF80F8CF7634859455F3AF60 /* RunningOrderPages.swift */; };
-		305CF23A71210005CB5CBA0C /* LineupPreview.json in Resources */ = {isa = PBXBuildFile; fileRef = FB68892CF5317B8B9E3DC4BA /* LineupPreview.json */; };
 		33877F14459F149B2D0F7831 /* BrowseTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02131167A3580F75DBA98C76 /* BrowseTools.swift */; };
 		4BBA886F95726FD27A14F83E /* WaitingCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9441FCEFE8735DC94402FDB /* WaitingCall.swift */; };
 		516E1E0F25F553976F509646 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */; };
@@ -55,7 +54,7 @@
 
 /* Begin PBXFileReference section */
 		02131167A3580F75DBA98C76 /* BrowseTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseTools.swift; sourceTree = "<group>"; };
-		056B0C7FD2CE46E1FF7405ED /* Lulu.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Lulu.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		056B0C7FD2CE46E1FF7405ED /* Lulu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lulu.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		08FA2037777A724858636790 /* ProgramDiscussion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramDiscussion.swift; sourceTree = "<group>"; };
 		1086B4FF781D0D897E8F40A6 /* Lineup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lineup.swift; sourceTree = "<group>"; };
 		11A2F0A5BBB8A1F279ABA318 /* PublicPictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicPictures.swift; sourceTree = "<group>"; };
@@ -76,7 +75,7 @@
 		59F9084EB86426C39E5C0003 /* RadioShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioShell.swift; sourceTree = "<group>"; };
 		5C58C2D219FF7BC8E8654823 /* DiscoveryPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryPages.swift; sourceTree = "<group>"; };
 		6A4F28A7BFE4F2080BD96DF5 /* PlaybackDesk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackDesk.swift; sourceTree = "<group>"; };
-		6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		755E9BE76E44CD6F8952450A /* CueTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueTrack.swift; sourceTree = "<group>"; };
 		779AC4DF92C90AF6B1A7CE8B /* MediaAcquisition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaAcquisition.swift; sourceTree = "<group>"; };
 		7B9CBC40F6D8ED54FC1379D5 /* PrivateMediaPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateMediaPages.swift; sourceTree = "<group>"; };
@@ -98,7 +97,6 @@
 		E4B5DAF898F602CCE00DDBF7 /* RoomDesk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomDesk.swift; sourceTree = "<group>"; };
 		EA39F7064A3BCEB4C1A8C401 /* StudioReminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioReminder.swift; sourceTree = "<group>"; };
 		F111F2BC4D65CD33E55A6F86 /* ListenerActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListenerActions.swift; sourceTree = "<group>"; };
-		FB68892CF5317B8B9E3DC4BA /* LineupPreview.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = LineupPreview.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -106,7 +104,6 @@
 			isa = PBXGroup;
 			children = (
 				2FCDDB4B34A4BB9F5806E42E /* Artwork.xcassets */,
-				FB68892CF5317B8B9E3DC4BA /* LineupPreview.json */,
 				6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */,
 				561AAD1C509600487D996277 /* StudioConfiguration.json */,
 				5D6838179FD799182BE39F05 /* Type */,
@@ -288,11 +285,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
-				TargetAttributes = {
-					F13899624F54B527B7139D1B = {
-						ProvisioningStyle = Automatic;
-					};
-				};
 			};
 			buildConfigurationList = CD2FFA92F875EAD1124578D3 /* Build configuration list for PBXProject "Lulu" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -304,7 +296,6 @@
 			);
 			mainGroup = CCC18DCF4729402AF8FC4DDC;
 			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -321,7 +312,6 @@
 				ED0CB043F4F3FF0E20E88957 /* Artwork.xcassets in Resources */,
 				EBC41FFDD9DF9101EA67A119 /* DMSerifText-Italic.ttf in Resources */,
 				75BF6EB7BBF805684F343E82 /* DMSerifText-License.txt in Resources */,
-				305CF23A71210005CB5CBA0C /* LineupPreview.json in Resources */,
 				516E1E0F25F553976F509646 /* PrivacyInfo.xcprivacy in Resources */,
 				9795704E4B3A16D232C05EE9 /* StudioConfiguration.json in Resources */,
 			);
@@ -517,7 +507,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/Support/Lulu.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Support/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -527,7 +519,11 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.funchan666.lulu;
 				PRODUCT_NAME = Lulu;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
@@ -538,7 +534,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/Support/Lulu.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Support/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -548,7 +546,11 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.funchan666.lulu;
 				PRODUCT_NAME = Lulu;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;

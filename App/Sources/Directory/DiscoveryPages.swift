@@ -8,7 +8,7 @@ struct ProgramArtwork: View {
         let owned = library.visibleBooths().first { $0.id == program.id }
         let localURL = owned?.performance.flatMap { MediaCabinet.url($0, poster: true) } ?? owned?.cover.flatMap { MediaCabinet.url($0) }
         let url = localURL ?? lineup.object(program.cover)
-        MediaArtwork(url: url, plate: program.sleeve.artwork, missing: !lineup.preview && owned == nil && url == nil)
+        MediaArtwork(url: url, plate: program.sleeve.artwork, missing: owned == nil && url == nil)
             .id(lineup.revision).clipped()
     }
 }
@@ -21,7 +21,7 @@ struct HostPortrait: View {
     var body: some View {
         let member = library.archive.members[host.id]
         let url = member?.card.avatar.flatMap { MediaCabinet.url($0) } ?? lineup.object(host.avatar)
-        MediaArtwork(url: url, plate: "PortraitPlate", missing: member == nil && !lineup.preview && url == nil)
+        MediaArtwork(url: url, plate: "PortraitPlate", missing: member == nil && url == nil)
             .id(lineup.revision).frame(width: size, height: size).clipShape(Circle())
     }
 }
@@ -125,8 +125,12 @@ struct DialPage: View {
             }
             HStack { SectionName("On the dial"); Spacer(); ActionLink("Rankings") { nav.push(.rankings) } }
             if !items.isEmpty {
-                ForEach(rows) { program in ProgramRow(program: program); Divider().overlay(Ink.rule) }
-                if lineup.preview { Text("Preview lineup · Reserved artwork").hint() }
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    ForEach(rows) { program in
+                        ProgramRow(program: program)
+                        Divider().overlay(Ink.rule)
+                    }
+                }
             } else if !lineup.loading && lineup.issue == nil {
                 EmptyMessage(title: "No matching programs", detail: "Choose another topic or follow a host to add their programs here.")
                 ActionLink("Find a host") { nav.push(.search) }

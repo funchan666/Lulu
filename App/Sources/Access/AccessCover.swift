@@ -1,4 +1,3 @@
-import AuthenticationServices
 import SwiftUI
 import WebKit
 
@@ -8,7 +7,7 @@ enum PolicyLeaf: String, Identifiable {
     var paragraphs: [String] {
         switch self {
         case .terms: return [
-            "Use Lulu to explore the lineup, keep a running order and rehearse a room. An email account is local to this installation. Apple sign-in identifies you through Apple.",
+            "Use Lulu to explore the lineup, keep a running order and rehearse a room. An email account is local to this installation.",
             "Submit only media you own or have permission to use. Studio posts stay in your private outbox. Local room activity is visible only as described on each screen.",
             "Coin packs are consumable. Confirm the amount and Apple’s local price before purchasing. Your balance and stamps are kept on this device."
         ]
@@ -16,7 +15,7 @@ enum PolicyLeaf: String, Identifiable {
             "Lulu keeps the active identity and password verifier in the device Keychain. Your profile, notes, follows, wallet and room drafts are stored in protected files on this device.",
             "Library selections and camera recordings enter your studio only when you save them. If you list a profile in the local directory, other accounts on this device can see its name, portrait and bio. Mutual followers can exchange messages on this device.",
             "You can opt in to age and gender filters independently of listing a profile. A listed room can show local visits, room messages and gifts. A daily check-in notification is optional and can be turned off in Settings.",
-            "Apple handles sign-in and purchases. When an online lineup is configured, Lulu requests its catalog and media from the configured storage provider. Account deletion in Settings removes your local data and media."
+            "Apple handles in-app purchases. When an online lineup is configured, Lulu requests its catalog and media from the configured storage provider. Account deletion in Settings removes your local data and media."
         ]
         case .rules: return [
             "Ask before sharing someone’s image, recording or private information. Use recordings and photographs you have the rights to share.",
@@ -105,7 +104,6 @@ struct AccessCover: View {
     @State private var password = ""
     @State private var accepted = false
     @State private var policy: PolicyLeaf?
-    @State private var authenticatingApple = false
     @FocusState private var focus: Input?
     private enum Input { case email, password }
     var body: some View {
@@ -161,16 +159,6 @@ struct AccessCover: View {
                         Text(access.working ? "Opening studio…" : form).frame(maxWidth: .infinity)
                     }.buttonStyle(ConsoleButton())
                 }
-                SignInWithAppleButton(.continue) { request in
-                    authenticatingApple = true
-                    request.requestedScopes = [.fullName, .email]
-                } onCompletion: { result in
-                    authenticatingApple = false
-                    if accepted { access.apple(result) }
-                }
-                .signInWithAppleButtonStyle(.white).frame(height: 48)
-                .disabled(!accepted || access.working)
-                if authenticatingApple { Text("Waiting for Apple…").hint() }
             }.frame(maxWidth: 480).padding(.horizontal, 24).padding(.vertical, 20).frame(maxWidth: .infinity)
         }.disabled(access.working).scrollDismissesKeyboard(.interactively)
         .background(Ink.ground.ignoresSafeArea()).foregroundStyle(Ink.paper)
@@ -181,7 +169,7 @@ struct AccessCover: View {
     }
 
     private func enter() {
-        guard !access.working, !authenticatingApple else { return }
+        guard !access.working else { return }
         guard accepted else { access.issue = "Read and agree to the terms and privacy policy to continue."; return }
         guard let form else { return }
         if form == "Create account", password != confirmation { access.issue = "The two passwords must match."; return }

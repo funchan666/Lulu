@@ -68,7 +68,6 @@ import SwiftUI
                 if next != .active { playback.pause() }
                 if next == .active {
                     Task {
-                        await access.validateApple()
                         if !access.restoring, library.storageIssue == nil { await StudioReminder.reconcile(library) }
                     }
                 }

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 启动加载、恢复会话、登出后返回入口 | 启动、Me → Settings | 已有。恢复 Keychain 身份后打开该账号的资料、草稿和钱包。切号重新创建导航栈。 |
 | 欢迎页、邮箱登录、邮箱注册 | 欢迎页 → Sign in with email / Create an account | 补齐。两种操作分别处理。登录输错邮箱不会建立新账号，注册校验两次密码，支持显示密码、清空和返回。 |
-| Apple 登录、协议同意和文档 | 欢迎页 → Apple / Terms / Privacy | 已有系统 Apple 授权。补齐在线协议加载中、失败和重试。正式协议链接留空期间读随包说明。 |
+| Apple 登录、协议同意和文档 | 欢迎页 → Terms / Privacy | 按当前要求移除 Apple 登录，保留协议同意、在线加载、失败重试和随包说明。 |
 | 首次资料补全 | 首次进入 Live → Set up your profile | 补齐。可选择头像、昵称、地区、兴趣和个人详情，也可跳过。以后从 Me 继续；已有账号不会被要求重新填写。 |
 | 首次钱包赠礼 | Me → Wallet → Welcome credit | 补齐。每个账号可主动领一次 12 枚 Lulu 体验币。领取后写入账本和活动消息。 |
 
@@ -39,7 +39,7 @@ Nana 参照：[首页](../../Nana/NanaHarbor/Features/Home/WaterlineWelcomeView.
 | 创建视频舞台、保存待用设置 | Live → 加号 → Video stage | 补齐完整草稿，重进可取回封面或本机录像、席位、目标、标签及可见性。创建后媒体归入新舞台。 |
 | 房主资料、关注、观众、麦位 | 房间 → 房主 / Room options → Room audience | 补齐观众详情。本机访问记录列出可见资料；可打开已署名座位的资料，空位可以试坐。目标访问数单独显示。 |
 | 房间聊天、快捷发言和分享 | Room chat / Room options → Share room | 补齐独立于节目评论的房内消息、快捷短语与系统分享。发送写入该房间记录，分享内容是房名和简介。 |
-| 录像活动与回放 | 有记录的节目 → Replay notes | 补齐时间码、署名、随播放器时间出现的回放文字和完整记录。正式目录可提供回放和座位数据；占位版不会自行产生观众发言或礼物。 |
+| 录像活动与回放 | 有记录的节目 → Replay notes | 补齐时间码、署名、随播放器时间出现的回放文字和完整记录。正式目录可提供回放和座位数据；本目录不生成观众发言或礼物。 |
 | 房内赠礼排行、房间热度 | Room options → Room activity | 补齐礼物流水、送礼人排序、访问人数和房间访问排行。赠礼回执、访问和消息均取自本机实际操作。 |
 | 连麦排队、准备、计时、取消和退出 | Room options → Mic rehearsal | 补齐本机排队、轮到自己后的计时、麦克风及镜头排练提示。可主动结束，离开房间或进入后台会结束排练。没有远端接通。 |
 | 点歌、播放/暂停、音量、静音、停止 | 房间 → Booth music | 补齐六个可试听的原创短伴奏，按需生成至可清理缓存；也可导入自己的音频。播放跟随共享播放器，中断或离房会暂停或停止。 |
@@ -76,14 +76,14 @@ Nana 参照：[消息、好友与相册](../../Nana/NanaHarbor/Features/Inbox/Wa
 | 意见反馈 | Settings → Feedback drafts | 补齐反馈分类、草稿恢复和按主题保存。反馈保存在当前账号。 |
 | 隐私、黑名单和社区规则 | Settings → Privacy controls / Blocked people / Community rules | 补齐余额遮蔽、邮箱遮蔽、轮播偏好、设备权限入口、举报资料恢复。既有拉黑和解除拉黑保留。 |
 | 通知权限和每日提醒 | Settings → Notifications | 补齐系统授权、状态、设置入口、开关和每日当地时间 20:00 的提醒。退出或切号时按账号撤销、恢复计划。 |
-| 关于、协议、安全与账号切换 | Settings → About Lulu / Account security / Accounts on this device | 补齐版本号、凭证状态查询、邮箱显隐、已有账号选择和重新认证。退出与删除账号仍需确认。 |
+| 关于、协议、安全与账号切换 | Settings → About Lulu / Account security / Accounts on this device | 补齐版本号、邮箱显隐、已有账号选择和重新认证。退出与删除账号仍需确认。 |
 | 存储用量、缓存清理 | Settings → Storage | 补齐当前账号媒体用量、可重建音频缓存用量和确认清理。清理只删除可重新生成的伴奏，保留作品、消息、钱包和草稿。 |
 
 Nana 参照：[作者、钱包、签到和设置](../../Nana/NanaHarbor/Features/Profile/YourShoreView.swift)、[金币与赠礼](../../Nana/NanaHarbor/Shared/Commerce/NanaCoinStore.swift)。Lulu 实现见 [公开相册](../App/Sources/Studio/PublicPictures.swift)、[商店与背包](../App/Sources/Wallet/WalletPages.swift)、[签到日历](../App/Sources/Studio/JournalMonth.swift)、[设置](../App/Sources/Studio/SettingsDetails.swift) 和 [通知](../App/Sources/Studio/StudioReminder.swift)。
 
 ## 实际交付条件
 
-- 视频、人物图及头像沿用四个示例作者、六个示例节目的占位图。图、片与正式存储目录就绪后可按 17 个槽位替换。预览作者的年龄和性别仅供演示筛选，正式目录可省略。[素材交接](../MediaHandoff/README.md)
+- 60 张图片进入四个栏目相册、头像和封面，24 段视频进入舞台或短片。目录由 Lulu 独立项目在线提供。[素材交接](../MediaHandoff/README.md)
 - Nana 的自动欢迎粉丝、循环模拟发言和样例礼物不作为 Lulu 的真实活动。Lulu 已有实际关注、排练、聊天和赠礼这四种本机数据来源。跨设备消息、线上举报投递、实时音视频及商店支付仍需各自的正式服务或配置。[本机数据模型](../App/Sources/Studio/StudioRecords.swift)
 - UI 延用 Lulu 的炭黑底、暖白正文、杏色操作和一次一张主封面。新操作集中在二级页、可展开的选项或系统授权页。马甲包、Duo、UI Taste 和 Impeccable 用于约束功能范围、容器自适应、信息层级与交互密度。
 - 静态核对覆盖四个根页面、38 个导航目的地，另有独立的全屏播放器和交互面板。38 个 Swift 文件全部归入 Lulu target，19 组图片与图标、一个颜色资源、共享 Scheme、权限配置和七个空商品 ID 已核对。按照项目约定，本轮未执行编译、静态分析器、测试、模拟器或真机验证。
