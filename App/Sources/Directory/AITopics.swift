@@ -3,6 +3,7 @@ import SwiftUI
 enum CreatorTopic: String, CaseIterable, Identifiable {
     case captions, shots, questions
     var id: Self { self }
+    static let suggestionCost = 5
 
     var title: String {
         switch self {
@@ -123,6 +124,7 @@ struct AITopicsPage: View {
                 }
             }
             VStack(alignment: .leading, spacing: 13) {
+                Text("Each AI suggestion costs \(CreatorTopic.suggestionCost) coins. You can write and save your own ideas for free.").hint()
                 Text(topic.prompt).font(.title2.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 TextField("Describe your idea…", text: idea, axis: .vertical)
@@ -146,7 +148,8 @@ struct AITopicsPage: View {
                 }.buttonStyle(ConsoleButton(filled: !idea.wrappedValue.trimmed.isEmpty))
                     .disabled(idea.wrappedValue.trimmed.isEmpty)
             }.padding(.vertical, 8)
-            RowAction(title: "Saved ideas", detail: String(CreatorTopic.allCases.filter { !(library.mine.drafts["topic." + $0.rawValue] ?? "").isEmpty }.count)) {
+            let draftCount = CreatorTopic.allCases.filter { !(library.mine.drafts["topic." + $0.rawValue] ?? "").isEmpty }.count
+            RowAction(title: "Saved ideas", detail: String(draftCount + (library.mine.workshopSuggestions?.count ?? 0))) {
                 nav.push(.savedTopics)
             }
         }
@@ -156,6 +159,7 @@ struct AITopicsPage: View {
 struct TopicWorkshop: View {
     let topic: CreatorTopic
     var initialIdea: String? = nil
+    @EnvironmentObject private var nav: DeskNavigation
     @State private var opened = false
     @EnvironmentObject private var library: StudioLibrary
     @State private var idea = ""
@@ -197,10 +201,12 @@ struct TopicWorkshop: View {
             }), axis: .vertical).lineLimit(2...6).entryStyle()
                 .disabled(request != nil)
             generationControls
+            if let feedback { Text(feedback).hint() }
             if !result.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("AI suggestion").font(.caption.bold()).foregroundStyle(Ink.onAccent)
                     Text(result).foregroundStyle(Ink.onAccent).textSelection(.enabled)
+                    Text("Review the wording and facts before sharing.").font(.footnote).foregroundStyle(Ink.onAccent)
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading).paperCard(fill: Ink.lilac, edge: .clear)
             }
             FlowChoices {
@@ -227,7 +233,6 @@ struct TopicWorkshop: View {
                     }.buttonStyle(.plain)
                 }
             }
-            if let feedback { Text(feedback).hint() }
         }
         .onAppear {
             guard !opened else { return }
@@ -237,17 +242,40 @@ struct TopicWorkshop: View {
             result = initialIdea == nil ? (library.mine.drafts[key + ".result"] ?? "") : ""
         }
         .task(id: request) {
-            guard let current = request else { return }
+            guard let current = request, let owner = library.actorID else { return }
+            defer { if request == current { request = nil } }
+            let prompt = idea.trimmed
+            guard !prompt.isEmpty, library.mine.balance >= CreatorTopic.suggestionCost else {
+                feedback = "You need \(CreatorTopic.suggestionCost) coins for a suggestion."
+                return
+            }
+            if let warning = CommunityText.objection(in: prompt) { feedback = warning; return }
             do {
-                let text = try await CloudWorkshop.generate(topic: topic, idea: idea.trimmed)
-                guard !Task.isCancelled, request == current else { return }
-                guard !text.trimmed.isEmpty else { throw StudioIssue("No suggestion came back. Try again with another detail.") }
+                let text = try await CloudWorkshop.generate(topic: topic, idea: prompt).trimmed
+                guard !Task.isCancelled, request == current, library.actorID == owner else { return }
+                guard !text.isEmpty else { throw StudioIssue("No suggestion came back. Try again with another detail.") }
+                guard CommunityText.objection(in: text) == nil else {
+                    feedback = "This suggestion couldn’t be shown. No coins were spent."
+                    return
+                }
+                // Keep the charge and its readable result in the same atomic account write.
+                let entryID = "workshop-" + current.uuidString
+                guard library.edit({ book in
+                    guard !book.coins.contains(where: { $0.id == entryID }) else { return }
+                    guard book.balance >= CreatorTopic.suggestionCost else {
+                        throw StudioIssue("Your balance changed. No coins were spent.")
+                    }
+                    book.coins.append(CoinEntry(id: entryID, delta: -CreatorTopic.suggestionCost,
+                                                reason: "AI suggestion · " + topic.toolName))
+                    if book.workshopSuggestions == nil { book.workshopSuggestions = [] }
+                    book.workshopSuggestions?.append(WorkshopAnswer(id: current, workshopTopic: topic.rawValue, creatorPrompt: prompt, suggestedCopy: text))
+                }) else { feedback = "Couldn’t complete this request. No coins were spent."; return }
                 result = text
+                feedback = "Saved in Saved ideas · \(CreatorTopic.suggestionCost) coins spent."
             } catch {
-                guard !Task.isCancelled, request == current else { return }
+                guard !Task.isCancelled, request == current, library.actorID == owner else { return }
                 feedback = (error as? StudioIssue)?.message ?? "Couldn’t reach the workshop. Your idea is still here."
             }
-            if request == current { request = nil }
         }
         .task(id: guideAttempt) {
             guideFailed = false
@@ -258,17 +286,33 @@ struct TopicWorkshop: View {
     }
 
     @ViewBuilder private var generationControls: some View {
-        if confirming {
-            Text("Send this idea to Groq?").font(.headline)
-            Text("Supabase will forward the text above and the workshop task to Groq to generate one suggestion. Your profile, chats and photos are excluded. You can keep editing without sending the request.").hint()
-            FlowChoices {
-                Button("Send this idea to Groq") { confirming = false; feedback = nil; request = UUID() }
-                    .buttonStyle(ConsoleButton())
-                ActionLink("Continue editing") { confirming = false }
+        let cost = CreatorTopic.suggestionCost
+        if request != nil {
+            ResourceActivity("Writing your suggestion…")
+            ActionLink("Cancel request") {
+                request = nil
+                feedback = "Request cancelled. No coins were spent."
             }
+        } else if library.mine.balance < cost {
+            Text("A suggestion costs \(cost) coins. You need more coins to generate one.").hint()
+            ActionLink("Open wallet") { nav.push(.wallet) }
+        } else if confirming {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Send this idea to Groq?").font(.headline)
+                Text("Supabase sends the idea above and the selected task to Groq to generate a suggestion. Supabase also receives a random daily identifier to limit requests. Leave out private details.").hint()
+                Text("A successful suggestion is saved to your account’s Saved ideas for \(cost) coins. Failed or cancelled requests cost 0 coins.").hint()
+                Button("Send to Groq · \(cost) coins") {
+                    guard request == nil, !idea.trimmed.isEmpty, library.mine.balance >= cost else { return }
+                    confirming = false; feedback = nil; request = UUID()
+                }.buttonStyle(ConsoleButton())
+                FlowChoices {
+                    ActionLink("Continue editing") { confirming = false }
+                    ActionLink("Privacy policy") { nav.push(.policy(.privacy)) }
+                }
+            }.padding(14).paperCard(radius: 14)
         } else {
-            Button(request == nil ? "Get an AI suggestion" : "Writing…") { confirming = true }
-                .buttonStyle(ConsoleButton()).disabled(idea.trimmed.isEmpty || request != nil)
+            Button("Review AI request · \(cost) coins") { confirming = true }
+                .buttonStyle(ConsoleButton()).disabled(idea.trimmed.isEmpty)
         }
     }
 }
@@ -276,13 +320,51 @@ struct TopicWorkshop: View {
 struct SavedTopicIdeas: View {
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var nav: DeskNavigation
+    @State private var expanded: UUID?
+    @State private var deleting: UUID?
     var body: some View {
+        let suggestions = library.mine.workshopSuggestions ?? []
         let topics = CreatorTopic.allCases.filter { library.mine.drafts["topic." + $0.rawValue] != nil }
         Page("Topic ideas") {
             if topics.isEmpty {
                 EmptyMessage(title: "No saved ideas yet", detail: "Start with a clip, then save your caption here.")
                 Button("Write a caption") { nav.push(.topic(.captions)) }.buttonStyle(ConsoleButton())
             }
+            if !suggestions.isEmpty {
+                SectionName("AI suggestions")
+                ForEach(suggestions.reversed()) { suggestion in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Button {
+                            deleting = nil
+                            expanded = expanded == suggestion.id ? nil : suggestion.id
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(CreatorTopic(rawValue: suggestion.workshopTopic)?.toolName ?? "Suggestion")
+                                    .font(.caption.weight(.semibold)).foregroundStyle(Ink.link)
+                                Text(suggestion.creatorPrompt).font(.headline).multilineTextAlignment(.leading)
+                            }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(PaperPress()).accessibilityValue(expanded == suggestion.id ? "Expanded" : "Collapsed")
+                        if expanded == suggestion.id {
+                            Text(suggestion.suggestedCopy).textSelection(.enabled)
+                            if deleting == suggestion.id {
+                                Text("Delete this saved answer and its prompt? The charge stays in Transactions.").hint()
+                                FlowChoices {
+                                    ActionLink("Delete suggestion") {
+                                        if library.edit({ $0.workshopSuggestions?.removeAll { $0.id == suggestion.id } }) {
+                                            deleting = nil; expanded = nil
+                                        }
+                                    }
+                                    ActionLink("Keep suggestion") { deleting = nil }
+                                }
+                            } else {
+                                ActionLink("Remove from saved ideas") { deleting = suggestion.id }
+                            }
+                        }
+                    }
+                    Divider().overlay(Ink.rule)
+                }
+            }
+            if !topics.isEmpty { SectionName("Your drafts") }
             ForEach(topics) { topic in
                 RowAction(title: topic.title) { nav.push(.topic(topic)) }
                 Text(library.mine.drafts["topic." + topic.rawValue] ?? "").hint()

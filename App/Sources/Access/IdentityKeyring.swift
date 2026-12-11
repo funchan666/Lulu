@@ -50,20 +50,6 @@ struct MemberIdentity: Codable, Equatable {
 private struct KeyringIndex: Codable {
     var members: [MemberIdentity] = []
     var active: UUID?
-    var rehearsalProvisioned: Bool?
-}
-
-struct RehearsalAccounts: Decodable {
-    let host: MemberIdentity
-    let producer: MemberIdentity
-
-    static let bundled: Self? = {
-        guard let url = Bundle.main.url(forResource: "RehearsalAccounts", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let pair = try? JSONDecoder().decode(Self.self, from: data),
-              pair.host.supportsEmailSignIn, pair.producer.supportsEmailSignIn else { return nil }
-        return pair
-    }()
 }
 
 private enum PasswordProof {
@@ -90,17 +76,12 @@ private enum PasswordProof {
     @Published private(set) var member: MemberIdentity?
     @Published private(set) var restoring = true
     @Published private(set) var working = false
+    @Published private(set) var pendingDeletion: UUID?
+    @Published private(set) var deletionIssue: String?
     @Published var issue: String?
     private var index = KeyringIndex()
     @Published var entryEmail: String?
     var knownAccounts: [MemberIdentity] { index.members.filter(\.supportsEmailSignIn) }
-    var activeRehearsal: RehearsalAccounts? {
-        guard let pair = RehearsalAccounts.bundled, let member,
-              member.id == pair.host.id || member.id == pair.producer.id,
-              index.members.contains(where: { $0.id == pair.host.id }),
-              index.members.contains(where: { $0.id == pair.producer.id }) else { return nil }
-        return pair
-    }
     func switchAccount(email: String?) {
         signOut()
         if member == nil { entryEmail = email ?? "" }
@@ -113,21 +94,11 @@ private enum PasswordProof {
             if let data = try ProtectedRecord.load("members-v1") {
                 index = try JSONDecoder().decode(KeyringIndex.self, from: data)
             }
-            if index.rehearsalProvisioned != true, let pair = RehearsalAccounts.bundled {
-                let examples = [pair.host, pair.producer]
-                let conflicts = index.members.contains { member in
-                    examples.contains { $0.id == member.id || $0.email == member.email }
+            if let token = try ProtectedRecord.load("deleting-member"), !token.isEmpty {
+                guard let text = String(data: token, encoding: .utf8), let id = UUID(uuidString: text) else {
+                    throw StudioIssue("The pending account deletion could not be read.")
                 }
-                if !conflicts { index.members.append(contentsOf: examples) }
-                // Persist with the next normal Keychain write, including sign-in or deletion.
-                index.rehearsalProvisioned = true
-            } else if let host = RehearsalAccounts.bundled?.host,
-                      let position = index.members.firstIndex(where: { $0.id == host.id }),
-                      index.members[position] != host,
-                      !index.members.contains(where: { $0.id != host.id && $0.email == host.email }) {
-                var migrated = index
-                migrated.members[position] = host
-                try save(migrated)
+                pendingDeletion = id
             }
             if let active = index.active {
                 if let identity = knownAccounts.first(where: { $0.id == active }) {
@@ -196,27 +167,26 @@ private enum PasswordProof {
         } catch { issue = error.localizedDescription }
     }
 
-    func delete(_ id: UUID, from library: StudioLibrary) {
-        guard member?.id == id, !working else { return }
-        working = true
-        Task { @MainActor in
-            defer { working = false }
-            do {
-                try await CommunityPublishing.close(id.uuidString)
-                try ProtectedRecord.save(Data(id.uuidString.utf8), as: "deleting-member")
-                try finishDeletion(id, library: library)
-            } catch { library.notice = "Account deletion is incomplete. " + error.localizedDescription }
-        }
+    func delete(_ id: UUID) {
+        guard member?.id == id, pendingDeletion == nil, !working else { return }
+        do {
+            try ProtectedRecord.save(Data(id.uuidString.utf8), as: "deleting-member")
+            deletionIssue = nil
+            pendingDeletion = id
+        } catch { issue = error.localizedDescription }
     }
 
-    func resumeDeletion(in library: StudioLibrary) {
-        guard readable else { return }
+    func resumeDeletion(in library: StudioLibrary) async {
+        guard readable, let id = pendingDeletion, !working else { return }
+        working = true
+        deletionIssue = nil
+        defer { working = false }
         do {
-            if let token = try ProtectedRecord.load("deleting-member"),
-               let text = String(data: token, encoding: .utf8), let id = UUID(uuidString: text) {
-                try finishDeletion(id, library: library)
-            }
-        } catch { issue = error.localizedDescription }
+            if library.storageIssue != nil { library.reopen() }
+            try await CommunityPublishing.close(id.uuidString)
+            try finishDeletion(id, library: library)
+            pendingDeletion = nil
+        } catch { deletionIssue = error.localizedDescription }
     }
 
     private func finishDeletion(_ id: UUID, library: StudioLibrary) throws {

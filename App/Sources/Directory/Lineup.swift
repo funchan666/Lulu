@@ -25,8 +25,6 @@ struct HostCard: Codable, Identifiable, Hashable {
     var gallery: [String]?
     // Optional for older published catalogs. These IDs describe relationships between catalog hosts only.
     var followingHostIDs: [String]?
-    var age: Int?
-    var gender: String?
 }
 
 struct ReplayCue: Codable, Identifiable, Hashable {
@@ -133,12 +131,21 @@ struct Lineup: Codable {
     }
 }
 
-struct CoinOffer: Codable, Identifiable {
-    let id: String
-    let productID: String
-    let coins: Int
-    let plannedUSD: String
-    var bonusCoins: Int?
+struct StudioCoinPack: Identifiable {
+    let storeProductID: String
+    let creditedCoins: Int
+    var id: String { storeProductID }
+
+    static let catalog: [Self] = [
+        .init(storeProductID: "jaqlusnydgfilmlz", creditedCoins: 96),
+        .init(storeProductID: "ivxjfuyizlhqbkqn", creditedCoins: 204),
+        .init(storeProductID: "rsjneggkexkkvpzs", creditedCoins: 540),
+        .init(storeProductID: "uuichloattiqsrwq", creditedCoins: 1152),
+        .init(storeProductID: "sfydazcjyuwjnymb", creditedCoins: 2448),
+        .init(storeProductID: "vsmqletrhynkpdaw", creditedCoins: 4536),
+        .init(storeProductID: "wbsymbsegmsgzxwi", creditedCoins: 6864),
+        .init(storeProductID: "bnqbmwnbmrsrsvlv", creditedCoins: 14400)
+    ]
 }
 
 struct StudioConfiguration: Decodable {
@@ -148,7 +155,6 @@ struct StudioConfiguration: Decodable {
     let websiteURL: String
     let termsURL: String
     let privacyURL: String
-    static let offersURL = projectURL.appendingPathComponent("storage/v1/object/public/lulu-media/studio-ui-v1/offers-v1.json")
 
     private static let bundled: StudioConfiguration? = {
         guard let url = Bundle.main.url(forResource: "StudioConfiguration", withExtension: "json"),
@@ -216,8 +222,20 @@ enum StudioHTTP {
         refresh()
     }
 
-    func object(_ key: String?) -> URL? {
-        guard let key, let root = StudioConfiguration.https(StudioConfiguration.current.mediaRoot), root.query == nil, root.fragment == nil,
+    func recordingURL(_ key: String?) -> URL? {
+        guard let key, key.hasPrefix("videos/"), let url = storageURL(key),
+              ["mp4", "mov", "m4v"].contains(url.pathExtension.lowercased()) else { return nil }
+        return url
+    }
+
+    func artworkURL(_ key: String?) -> URL? {
+        guard let key, key.hasPrefix("images/") || key.hasPrefix("frames/"), let url = storageURL(key),
+              ["jpg", "jpeg", "webp", "png", "heic"].contains(url.pathExtension.lowercased()) else { return nil }
+        return url
+    }
+
+    private func storageURL(_ key: String) -> URL? {
+        guard let root = StudioConfiguration.https(StudioConfiguration.current.mediaRoot), root.query == nil, root.fragment == nil,
               !key.hasPrefix("/"), !key.contains("%"), !key.contains("\\"), !key.contains(":"),
               !key.contains("?"), !key.contains("#") else { return nil }
         let parts = key.split(separator: "/", omittingEmptySubsequences: false)
@@ -235,7 +253,7 @@ enum StudioHTTP {
             do {
                 guard StudioConfiguration.readable else { throw StudioIssue("The studio configuration could not be read.") }
                 guard connected else { throw StudioIssue("The lineup is offline. Reconnect and retry.") }
-                guard let url = object("lineup.json") else { throw StudioIssue("The media address could not be read.") }
+                guard let url = storageURL("lineup.json") else { throw StudioIssue("The media address could not be read.") }
                 async let copyRequest = try? CommunityPublishing.catalogCopy()
                 let data = try await StudioHTTP.bytes(at: url)
                 var current = try JSONDecoder().decode(Lineup.self, from: data).checked()
@@ -256,7 +274,7 @@ enum StudioHTTP {
                 try Task.checkCancellation()
                 if !catalogReady { list = current }
                 catalogReady = true
-                if let roomsURL = object("voice-rooms-v1.json") {
+                if let roomsURL = storageURL("voice-rooms-v1.json") {
                     do {
                         let bytes = try await StudioHTTP.bytes(at: roomsURL)
                         let rooms = try JSONDecoder().decode([Program].self, from: bytes)

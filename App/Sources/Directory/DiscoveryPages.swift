@@ -12,7 +12,7 @@ struct ProgramArtwork: View {
     var body: some View {
         let owned = library.visibleBooths().first { $0.id == program.id }
         let localURL = owned?.performance.flatMap { MediaCabinet.url($0, poster: true) } ?? owned?.cover.flatMap { MediaCabinet.url($0) }
-        let url = localURL ?? lineup.object(program.cover)
+        let url = localURL ?? lineup.artworkURL(program.cover)
         MediaArtwork(url: url, plate: program.sleeve.artwork, missing: owned == nil && url == nil, fit: fit, cropAlignment: cropAlignment, extendBackdrop: extendBackdrop, feedCover: feedCover)
             .clipped()
     }
@@ -25,7 +25,7 @@ struct HostPortrait: View {
     @EnvironmentObject private var lineup: LineupDesk
     var body: some View {
         let member = library.archive.members[host.id]
-        let url = member?.card.avatar.flatMap { MediaCabinet.url($0) } ?? lineup.object(host.avatar)
+        let url = member?.card.avatar.flatMap { MediaCabinet.url($0) } ?? lineup.artworkURL(host.avatar)
         MediaArtwork(url: url, plate: "PortraitPlate", missing: member == nil && url == nil)
             .frame(width: size, height: size).clipShape(Circle())
     }
@@ -120,7 +120,7 @@ struct VideoFeedPage: View {
             return (booth.id, file)
         })
         let videos = library.programs(in: lineup.list).filter {
-            ($0.kind == .clip || $0.kind == .stage) && (localMovies[$0.id] != nil || lineup.object($0.video) != nil) &&
+            ($0.kind == .clip || $0.kind == .stage) && (localMovies[$0.id] != nil || lineup.recordingURL($0.video) != nil) &&
                 (selection != "Following" || library.mine.follows.contains($0.hostID))
         }
         let ranked = videos.map { post in
@@ -170,7 +170,7 @@ struct VideoFeedPage: View {
                                     let visible = max(0, min(frame.maxY, viewport.size.height) - max(frame.minY, 0))
                                     return visible > frame.height * 0.55
                                 } action: { headerVisible = $0 }
-                            FeedActions(post: selected, url: localMovies[selected.id] ?? lineup.object(selected.video))
+                            FeedActions(post: selected, url: localMovies[selected.id] ?? lineup.recordingURL(selected.video))
                                 .padding(.horizontal, 10).padding(.vertical, 2)
                         }.paperCard(radius: 16, edge: .clear)
                     }
@@ -245,7 +245,7 @@ struct VideoFeedPage: View {
         return VStack(alignment: .leading, spacing: 5) {
             Text("Behind the clips").font(.headline.bold().italic())
             HStack {
-                ActionLink("AI captions", icon: .topics) { nav.push(.topic(.captions)) }
+                ActionLink("Frame press", icon: .feed) { nav.push(.framePress(nil)) }
                 Spacer(minLength: 4)
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) {
@@ -274,7 +274,7 @@ private struct VideoWall: View {
         let columns = typeSize.isAccessibilitySize ? 1 : max(1, min(3, Int((availableWidth + 12) / 151)))
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns), spacing: 20) {
             ForEach(posts) { post in
-                if let url = localMovies[post.id] ?? lineup.object(post.video) {
+                if let url = localMovies[post.id] ?? lineup.recordingURL(post.video) {
                     VideoTile(post: post, url: url) { options(post) }
                 }
             }
@@ -380,7 +380,7 @@ private struct FeaturedCarousel: View {
     private var moving: Bool { enabled && !reduceMotion && !voiceOver && !dragging }
     private var movie: URL? {
         guard let post = posts.first(where: { $0.id == current }) else { return nil }
-        return localMovies[current] ?? lineup.object(post.video)
+        return localMovies[current] ?? lineup.recordingURL(post.video)
     }
 
     var body: some View {
@@ -633,7 +633,7 @@ struct RoomCoverCard: View {
                             if !gallery.isEmpty {
                                 VStack(spacing: 2) {
                                     ForEach(Array(gallery.enumerated()), id: \.offset) { _, photo in
-                                        MediaArtwork(url: lineup.object(photo), plate: room.sleeve.artwork)
+                                        MediaArtwork(url: lineup.artworkURL(photo), plate: room.sleeve.artwork)
                                             .frame(width: max(0, box.size.width * 0.39 - 2),
                                                    height: (box.size.height - CGFloat(gallery.count - 1) * 2) / CGFloat(gallery.count)).clipped()
                                     }

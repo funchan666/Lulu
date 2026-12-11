@@ -144,7 +144,7 @@ struct StudioSettings: View {
             ])
             settingsGroup("Help and support", [
                 .init("Safety and reports") { safety = true },
-                .init("Feedback drafts") { nav.push(.feedback) },
+                .init("Contact support") { nav.push(.feedback) },
                 .init("About") { nav.push(.about) }
             ])
             settingsGroup("Policies", [
@@ -173,7 +173,7 @@ struct StudioSettings: View {
                     Button {
                         pending = nil
                         if action == .signOut { access.signOut() }
-                        else if let member = access.member { access.delete(member.id, from: library) }
+                        else if let member = access.member { access.delete(member.id) }
                     } label: {
                         Text(action == .signOut ? "Confirm sign out" : "Permanently delete account")
                             .frame(maxWidth: .infinity)
@@ -289,22 +289,33 @@ struct BlockedPage: View {
 }
 
 struct FeedbackPage: View {
+    @Environment(\.openURL) private var openURL
+    @State private var mailUnavailable = false
     @EnvironmentObject private var library: StudioLibrary
     @State private var message = ""
     @State private var topic = "Suggestion"
     @State private var owner: String?
     var body: some View {
-        Page("Feedback drafts") {
+        Page("Contact support") {
             ChoiceStrip(options: ["Suggestion", "Account", "Playback", "Wallet", "Other"], choice: $topic)
             TextField("What would you like to tell us?", text: $message, axis: .vertical).lineLimit(3...8).entryStyle()
-            Text("Your feedback is saved as a private draft.").hint()
-            Button("Save feedback") {
-                let value = String(message.trimmed.prefix(1500))
+            Text("Open your email app to review and send your message.").hint()
+            Button("Compose email") { compose(topic + " · " + message.trimmed) }
+                .buttonStyle(ConsoleButton()).disabled(message.trimmed.isEmpty)
+            if mailUnavailable {
+                Text("Email could not open. Send your message to " + SafetyContact.email + ".")
+                    .hint().textSelection(.enabled)
+            }
+            ActionLink("Save draft") {
+                let value = message.trimmed
                 guard !value.isEmpty else { return }
                 if library.edit({ $0.feedback.append(topic + " · " + value); $0.drafts["feedback.message"] = nil; $0.drafts["feedback.topic"] = nil }) { message = "" }
-            }.buttonStyle(ConsoleButton()).disabled(message.trimmed.isEmpty)
+            }.disabled(message.trimmed.isEmpty)
+            if !library.mine.feedback.isEmpty { SectionName("Saved drafts") }
             ForEach(Array(library.mine.feedback.enumerated().reversed()), id: \.offset) { record in
-                Text(record.element); Divider().overlay(Ink.rule)
+                Text(record.element).textSelection(.enabled)
+                ActionLink("Email this draft") { compose(record.element) }
+                Divider().overlay(Ink.rule)
             }
         }.onAppear {
             owner = library.actorID
@@ -314,6 +325,15 @@ struct FeedbackPage: View {
             guard owner == library.actorID else { return }
             library.edit { $0.drafts["feedback.message"] = message.isEmpty ? nil : message; $0.drafts["feedback.topic"] = message.isEmpty ? nil : topic }
         }
+    }
+    private func compose(_ body: String) {
+        mailUnavailable = false
+        var parts = URLComponents()
+        parts.scheme = "mailto"
+        parts.path = SafetyContact.email
+        parts.queryItems = [URLQueryItem(name: "subject", value: "Lulu feedback"), URLQueryItem(name: "body", value: body)]
+        guard let url = parts.url else { mailUnavailable = true; return }
+        openURL(url) { opened in mailUnavailable = !opened }
     }
 }
 

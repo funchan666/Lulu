@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct WalletPage: View {
@@ -8,7 +9,7 @@ struct WalletPage: View {
     @State private var guideOpen = false
 
     var body: some View {
-        let available = coins.offers.filter { coins.products[$0.productID] != nil }
+        let available = coins.offers.filter { coins.products[$0.storeProductID] != nil }
         Page("Wallet") {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .bottom, spacing: 12) {
@@ -21,6 +22,10 @@ struct WalletPage: View {
             Divider().overlay(Ink.rule)
             VStack(alignment: .leading, spacing: 6) {
                 SectionName("Where to spend coins")
+                ActionLink("Frame press") { nav.push(.framePress(nil)) }
+                Text("The first saved contact sheet from each video costs \(FramePress.firstPrintCost) coins. Previewing and printing the same clip again are free.").hint()
+                Text("AI suggestions").font(.subheadline.bold()).padding(.top, 6)
+                Text("AI Topics costs \(CreatorTopic.suggestionCost) coins per saved AI result, including captions, shot lists and conversation starters. Opening a saved result is free.").hint()
                 Button { nav.push(.shop) } label: {
                     HStack {
                         Text("Stamp shop").font(.subheadline.bold())
@@ -32,7 +37,7 @@ struct WalletPage: View {
                     Text("Paid stamps cost \(low)–\(high) coins each. Free stamps are marked in the shop.").hint()
                 }
                 Text("Video stage gifts").font(.subheadline.bold()).padding(.top, 6)
-                Text("On another host’s video stage, open Room options → Give a stamp. Choose Wallet to pay for the gift, or Bag to use stamps you already own at no extra cost.").hint()
+                Text("On a stage that accepts gifts, open Room options → Give a stamp. Choose Wallet to pay for the gift, or Bag to use stamps you already own at no extra cost.").hint()
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -51,9 +56,9 @@ struct WalletPage: View {
                 if let status = coins.status { Text(status).hint() }
                 if coins.purchasing { ResourceActivity("Waiting for Apple…") }
                 FlowChoices {
-                    ActionLink("Refresh prices") { Task { await coins.fetch() } }
+                    ActionLink("Refresh prices") { coins.fetch() }
                         .disabled(coins.loading || coins.purchasing)
-                    ActionLink("Restore purchases") { Task { await coins.restore() } }
+                    ActionLink("Check unfinished purchases") { Task { await coins.reconcilePurchases() } }
                         .disabled(coins.purchasing)
                 }
             }.padding(.top, 6)
@@ -71,9 +76,9 @@ struct WalletPage: View {
                     .font(.footnote.weight(.semibold)).foregroundStyle(Ink.link).frame(minHeight: 44)
             }.buttonStyle(PaperPress()).accessibilityValue(guideOpen ? "Expanded" : "Collapsed")
             if guideOpen {
-                Text("Daily check-ins earn 5 coins. You can collect the 12-coin welcome credit once. Open Transactions to see purchases, spending and refunds. Restore purchases checks with Apple for eligible transactions.").hint()
+                Text("Daily check-ins earn 5 coins. You can collect the 12-coin welcome credit once. Open Transactions to see purchases, spending and refunds. Check unfinished purchases retries delivery of paid coins.").hint()
             }
-        }.task { await coins.fetch() }
+        }.task { coins.fetch() }
     }
 
     private var transactions: some View {
@@ -83,23 +88,20 @@ struct WalletPage: View {
         }.buttonStyle(PaperPress())
     }
 
-    @ViewBuilder private func pack(_ offer: CoinOffer) -> some View {
-        if let product = coins.products[offer.productID] {
+    @ViewBuilder private func pack(_ offer: StudioCoinPack) -> some View {
+        if let product = coins.products[offer.storeProductID] {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("\(offer.coins.formatted()) coins").font(.headline).monospacedDigit()
-                    if let bonus = offer.bonusCoins, bonus > 0, bonus < offer.coins {
-                        Text("Includes \(bonus.formatted()) bonus coins").font(.footnote).foregroundStyle(Ink.subtle)
-                    }
+                    Text("\(offer.creditedCoins.formatted()) coins").font(.headline).monospacedDigit()
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                Button { Task { await coins.purchase(offer) } } label: {
-                    Text(product.displayPrice).font(.subheadline.weight(.semibold))
+                Button { coins.purchase(offer) } label: {
+                    Text(product.walletPrice).font(.subheadline.weight(.semibold))
                         .foregroundStyle(Ink.link).padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Ink.link.opacity(0.09), in: Capsule())
                         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }.buttonStyle(PaperPress()).disabled(coins.purchasing || coins.loading)
-                    .accessibilityLabel("Buy " + offer.coins.formatted() + " coins for " + product.displayPrice)
+                    .accessibilityLabel("Buy " + offer.creditedCoins.formatted() + " coins for " + product.walletPrice)
             }.padding(.vertical, 6)
         }
     }

@@ -16,7 +16,7 @@ enum DeskTab: String, CaseIterable {
 enum DeskPage: Hashable {
     case video(String), topic(CreatorTopic), composeTopic(CreatorTopic, String), savedTopics, comments(String)
     case search, chart, room(String), host(String), chat(String), order(String), createRoom
-    case create, videoStage, publish, outbox, post(UUID), editProfile, wallet, ledger, collection, relations(String)
+    case framePress(UUID?), create, videoStage, publish, outbox, post(UUID), editProfile, wallet, ledger, collection, relations(String)
     case roomDirectory(String?), publicPhotos(String, initialPhoto: String? = nil), level, bag
     case preferences, reminders, about, security, accounts, storage, bulletin(String)
     case checkIn, shop, settings, blocked, notices, feedback, policy(PolicyLeaf), orders, album
@@ -26,20 +26,16 @@ enum DeskPage: Hashable {
     @Published var tab: DeskTab = .feed
     @Published var paths: [DeskTab: [DeskPage]] = [:]
     @Published var contactPrompt: PrivateContactRequest?
-    @Published var videoPreview: PrivateContactRequest?
 
-    func openContact(_ kind: PrivateContactRequest.Kind, with peer: String, in library: StudioLibrary) {
-        guard let owner = library.actorID, owner != peer, !library.hasBlock(peer) else { return }
-        let request = PrivateContactRequest(kind: kind, owner: owner, peer: peer)
+    func openChat(with peer: String, in library: StudioLibrary) {
+        guard let owner = library.actorID, owner != peer, library.archive.members[peer] != nil, !library.hasBlock(peer) else { return }
+        let request = PrivateContactRequest(owner: owner, peer: peer)
         guard library.mutual(peer) else {
             contactPrompt = request
             return
         }
         contactPrompt = nil
-        switch kind {
-        case .message: push(.chat(peer))
-        case .video: videoPreview = request
-        }
+        push(.chat(peer))
     }
 
     func push(_ page: DeskPage) {
@@ -114,9 +110,6 @@ struct RadioShell: View {
                 }
             }
         }
-        .fullScreenCover(item: $nav.videoPreview) { request in
-            VideoVisitPage(visit: request).onAppear { playback.stop() }
-        }
         .environmentObject(nav)
         .onChange(of: nav.tab) { _, _ in playback.stop() }
     }
@@ -171,6 +164,7 @@ struct RadioShell: View {
         case .createRoom: SetUpBooth()
         case .create: CreationDesk()
         case .videoStage: SetUpBooth(video: true)
+        case .framePress(let postID): FramePressPage(privatePostID: postID)
         case .publish: NewSleevePost()
         case .outbox: OutboxPage()
         case .post(let id): PrivatePostPage(id: id)

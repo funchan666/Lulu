@@ -11,19 +11,12 @@ enum CommunityText {
             ["我要杀了你", "我要殺了你", "我要人肉你"].contains(where: { folded.contains($0) }) {
             return "Edit this text before sharing. Threats and harassment violate the community rules."
         }
+        let solicitations = ["send me nudes", "send nudes", "sell nudes", "paid sex", "pay for sex", "sex for money", "buy my nudes"]
+        if solicitations.contains(where: { padded.contains(" " + $0 + " ") }) ||
+            ["裸聊交易", "有偿约炮", "有償約炮", "出售裸照"].contains(where: { folded.contains($0) }) {
+            return "Sexual solicitation is not allowed. Edit your message before sharing."
+        }
         return nil
-    }
-}
-
-extension PersonalCard {
-    var age: Int? {
-        guard let birthday else { return nil }
-        let format = DateFormatter()
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.calendar = Calendar(identifier: .gregorian)
-        format.dateFormat = "yyyy-MM-dd"
-        guard let date = format.date(from: birthday) else { return nil }
-        return Calendar(identifier: .gregorian).dateComponents([.year], from: date, to: Date()).year
     }
 }
 

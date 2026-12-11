@@ -18,11 +18,16 @@ enum Ink {
     static let lilac = Color(red: 0.80, green: 0.73, blue: 0.97)
     static let coral = Color(red: 1, green: 0.56, blue: 0.51)
     static let rule = Color("LuluDivider")
+    static let reading = Font.custom("Barlow-Regular", size: 17, relativeTo: .body)
+    static let supporting = Font.custom("Barlow-Regular", size: 16, relativeTo: .subheadline)
+    static let compactAction = Font.custom("BarlowSemiCondensed-SemiBold", size: 16, relativeTo: .subheadline)
+    static let actionLabel = Font.custom("BarlowSemiCondensed-SemiBold", size: 18, relativeTo: .headline)
+    static let sectionHeading = Font.custom("BarlowSemiCondensed-SemiBold", size: 23, relativeTo: .title3)
     static func title(_ size: CGFloat = 36) -> Font { .custom("DMSerifText-Italic", size: size, relativeTo: .largeTitle) }
 }
 
 extension Text {
-    func hint() -> some View { font(.subheadline).foregroundStyle(Ink.subtle).fixedSize(horizontal: false, vertical: true) }
+    func hint() -> some View { font(Ink.supporting).foregroundStyle(Ink.subtle).fixedSize(horizontal: false, vertical: true) }
 }
 
 /// Shared touch feedback for cards and controls that supply their own artwork.
@@ -47,7 +52,7 @@ struct ConsoleButton: ButtonStyle {
         let pressed = configuration.isPressed && enabled
         let shape = Capsule()
         return configuration.label
-            .font(.body.weight(.semibold)).multilineTextAlignment(.center)
+            .font(Ink.actionLabel).multilineTextAlignment(.center)
             .padding(.horizontal, 18).padding(.vertical, 9).frame(minWidth: 44, minHeight: 46)
             .foregroundStyle(filled ? Color.white : Ink.link)
             .background {
@@ -69,7 +74,7 @@ struct CreateAction: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Glyph(name: "plus", size: 15)
-                Text(title).font(.subheadline.weight(.bold))
+                Text(title).font(Ink.compactAction)
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 13).padding(.vertical, 7)
@@ -88,7 +93,7 @@ struct FollowButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 if !isFollowing { Glyph(name: "plus", size: 12) }
-                Text(isFollowing ? "Following" : "Follow").font(.subheadline.weight(.semibold))
+                Text(isFollowing ? "Following" : "Follow").font(Ink.compactAction)
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
             .foregroundStyle(isFollowing ? Ink.link : Color.white)
@@ -113,7 +118,7 @@ struct ActionLink: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 if let icon { Glyph(name: icon.rawValue, size: 16) }
-                Text(text).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(Ink.compactAction).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 10).padding(.vertical, 5)
             .foregroundStyle(Ink.link)
@@ -200,7 +205,7 @@ struct ChoiceStrip: View {
                     Button {
                         choice = option
                     } label: {
-                        Text(option).font(.subheadline.weight(choice == option ? .semibold : .regular))
+                        Text(option).font(choice == option ? Ink.compactAction : Ink.supporting)
                             .foregroundStyle(choice == option ? (pills ? Color.white : Ink.link) : Ink.subtle)
                             .padding(.horizontal, pills ? 12 : 4)
                             .padding(.vertical, pills ? 6 : 0)
@@ -279,7 +284,7 @@ struct TabHeading<Actions: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.title3.weight(.heavy)).italic()
+            Text(title).font(Ink.title(25))
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)
             actions()
@@ -293,7 +298,7 @@ struct TabSearchField: View {
 
     var body: some View {
         HStack {
-            TextField(prompt, text: $query).font(.subheadline).submitLabel(.search)
+            TextField(prompt, text: $query).font(Ink.supporting).submitLabel(.search)
             Glyph(name: "search", size: 16)
         }.padding(.horizontal, 14).frame(minHeight: 44)
             .background(Ink.mediaShade.opacity(0.76), in: Capsule())
@@ -326,7 +331,7 @@ struct Page<Actions: View, Content: View>: View {
                 HStack(spacing: 8) {
                     if back { GlyphButton(name: "back", label: "Back", action: goBack) }
                     if back && Actions.self == EmptyView.self {
-                        Text(title).font(.headline.weight(.semibold))
+                        Text(title).font(Ink.actionLabel)
                             .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                             .frame(maxWidth: .infinity)
                         Color.clear.frame(width: 44, height: 1).accessibilityHidden(true)
@@ -393,7 +398,7 @@ struct ResourceActivity: View {
     var body: some View {
         HStack(spacing: 12) {
             LoadingTrack()
-            Text(title).font(.subheadline).foregroundStyle(Ink.subtle)
+            Text(title).font(Ink.supporting).foregroundStyle(Ink.subtle)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 8)
@@ -408,9 +413,9 @@ struct RowAction: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 16) {
-                Text(title).font(.body.weight(.medium))
+                Text(title).font(Ink.reading)
                 Spacer(minLength: 6)
-                if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Ink.subtle).multilineTextAlignment(.trailing) }
+                if !detail.isEmpty { Text(detail).font(Ink.supporting).foregroundStyle(Ink.subtle).multilineTextAlignment(.trailing) }
                 Glyph(name: "back", size: 12).rotationEffect(.degrees(180)).foregroundStyle(Ink.subtle)
             }.padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 48)
                 .paperCard(radius: 12, edge: .clear)
@@ -442,7 +447,7 @@ struct EmptyMessage: View {
     let detail: String
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.headline)
+            Text(title).font(Ink.actionLabel)
             Text(detail).hint()
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading).paperCard()
     }
@@ -451,5 +456,5 @@ struct EmptyMessage: View {
 struct SectionName: View {
     let title: String
     init(_ title: String) { self.title = title }
-    var body: some View { Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader) }
+    var body: some View { Text(title).font(Ink.sectionHeading).accessibilityAddTraits(.isHeader) }
 }

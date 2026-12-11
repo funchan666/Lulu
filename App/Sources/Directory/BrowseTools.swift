@@ -39,15 +39,9 @@ struct RoomDirectory: View {
 struct DiscoveryFilter: Codable, Equatable {
     var region = "Any region"
     var language = "Any language"
-    var gender = "Any gender"
-    var minimum: Int?
-    var maximum: Int?
     func includes(_ host: HostCard) -> Bool {
         if region != "Any region" && host.region != region { return false }
         if language != "Any language" && host.language != language { return false }
-        if gender != "Any gender" && host.gender?.caseInsensitiveCompare(gender) != .orderedSame { return false }
-        if let minimum, (host.age ?? Int.min) < minimum { return false }
-        if let maximum, (host.age ?? Int.max) > maximum { return false }
         return true
     }
 }
@@ -69,7 +63,9 @@ struct SearchPage: View {
     var body: some View {
         let hosts = library.hosts(in: lineup.list)
         let eligible = hosts.filter(filter.includes)
-        let people = eligible.filter { matches([$0.name, $0.bio, $0.region, $0.language]) }
+        let people = eligible.filter { host in
+            matches([host.name, host.bio, host.region, host.language] + (library.archive.members[host.id]?.card.interests ?? []))
+        }
         let programs = library.programs(in: lineup.list).filter { program in
             let post = program.kind == .photo || program.kind == .clip
             return (facet == "All" || (facet == "Rooms" && !post) || (facet == "Posts" && post) || (facet == "Clips" && program.kind == .clip)) &&
@@ -103,21 +99,6 @@ struct SearchPage: View {
             Page("Search filters") {
                 ChoiceStrip(options: ["Any region"] + Set(hosts.map(\.region).filter { !$0.isEmpty }).sorted(), choice: $draft.region)
                 ChoiceStrip(options: ["Any language"] + Set(hosts.map(\.language).filter { !$0.isEmpty }).sorted(), choice: $draft.language)
-                ChoiceStrip(options: ["Any gender"] + Set(["Woman", "Man", "Nonbinary"] + hosts.compactMap(\.gender)).sorted(), choice: $draft.gender)
-                PreferenceLine(title: "Limit by age", enabled: draft.minimum != nil) {
-                    if draft.minimum == nil { draft.minimum = 18; draft.maximum = 70 }
-                    else { draft.minimum = nil; draft.maximum = nil }
-                }
-                if let lo = draft.minimum, let hi = draft.maximum {
-                    FlowChoices {
-                        ForEach([18...30, 31...45, 46...70], id: \.lowerBound) { range in
-                            ActionLink("\(range.lowerBound)–\(range.upperBound)") { draft.minimum = range.lowerBound; draft.maximum = range.upperBound }
-                        }
-                    }
-                    NumberAdjuster(title: "Minimum age", value: Binding(get: { lo }, set: { draft.minimum = $0 }), bounds: 18...hi)
-                    NumberAdjuster(title: "Maximum age", value: Binding(get: { hi }, set: { draft.maximum = $0 }), bounds: lo...70)
-                }
-                Text("Age and gender match profiles that share those details. Posts are searched by their words.").hint()
                 FlowChoices {
                     Button("Apply") { if library.edit({ $0.directoryFilter = draft == DiscoveryFilter() ? nil : draft }) { editing = false } }.buttonStyle(ConsoleButton())
                     ActionLink("Reset") { draft = DiscoveryFilter() }

@@ -83,7 +83,7 @@ struct ProgramPage: View {
             if let program {
                 VStack { SheetClose(title: program.title)
                     ProgramArtwork(program: program, fit: true)
-                    if lineup.object(program.cover) != nil { ActionLink("Reload image") { lineup.retryArtwork() } }
+                    if lineup.artworkURL(program.cover) != nil { ActionLink("Reload image") { lineup.retryArtwork() } }
                 }.background(Ink.ground)
             }
         }
@@ -302,7 +302,7 @@ struct ProgramPage: View {
 
     @ViewBuilder private func stage(_ program: Program) -> some View {
         let local = library.visibleBooths().first { $0.id == program.id }
-        let movie = local?.performance.flatMap { MediaCabinet.url($0) } ?? lineup.object(program.video)
+        let movie = local?.performance.flatMap { MediaCabinet.url($0) } ?? lineup.recordingURL(program.video)
         VStack(alignment: .leading, spacing: 7) {
             Color.black.aspectRatio(program.kind == .photo ? 0.92 : 1.55, contentMode: .fit)
                 .overlay {
@@ -378,7 +378,7 @@ struct VideoPostDetail: View {
     var body: some View {
         let post = library.programs(in: lineup.list).first { $0.id == id }
         let recording = library.visibleBooths().first { $0.id == id }?.performance.flatMap { MediaCabinet.url($0) }
-            ?? lineup.object(post?.video)
+            ?? lineup.recordingURL(post?.video)
         VStack(spacing: 0) {
             HStack {
                 GlyphButton(name: "back", label: "Back") {
@@ -647,10 +647,11 @@ struct ReportPanel: View {
 }
 
 struct SafetyContact: View {
+    static let email = "Lusenbolwww28256@outlook.com"
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("Safety support").font(.headline)
-            Link("Lusenbolwww28256@outlook.com", destination: URL(string: "mailto:Lusenbolwww28256@outlook.com")!)
+            Link(Self.email, destination: URL(string: "mailto:" + Self.email)!)
                 .font(.subheadline).foregroundStyle(Ink.link).frame(minHeight: 44)
                 .textSelection(.enabled)
         }

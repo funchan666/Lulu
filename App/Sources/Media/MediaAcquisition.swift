@@ -3,13 +3,31 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum CaptureGate {
-    static func request(_ type: AVMediaType) async -> Bool {
-        switch AVCaptureDevice.authorizationStatus(for: type) {
-        case .authorized: return true
-        case .notDetermined: return await AVCaptureDevice.requestAccess(for: type)
-        default: return false
+private enum CapturePermission {
+    case ready, declined, cancelled
+    case previouslyDenied(AVMediaType), restricted(AVMediaType)
+
+    @MainActor static func check(recordingVideo: Bool) async -> Self {
+        let inputs: [AVMediaType] = recordingVideo ? [.video, .audio] : [.video]
+        // Check locked inputs before requesting any additional access.
+        for input in inputs {
+            switch AVCaptureDevice.authorizationStatus(for: input) {
+            case .denied: return .previouslyDenied(input)
+            case .restricted: return .restricted(input)
+            case .authorized, .notDetermined: break
+            @unknown default: return .restricted(input)
+            }
         }
+        for input in inputs {
+            guard !Task.isCancelled else { return .cancelled }
+            switch AVCaptureDevice.authorizationStatus(for: input) {
+            case .authorized: continue
+            case .notDetermined:
+                if !(await AVCaptureDevice.requestAccess(for: input)) { return .declined }
+            default: return .declined
+            }
+        }
+        return .ready
     }
 }
 
@@ -25,6 +43,7 @@ struct MediaPickerActions: View {
     var movies = false
     var postComposer = false
     var profilePhoto = false
+    var videoLibraryOnly = false
     let receive: (PickedMedia) -> Void
     @EnvironmentObject private var library: StudioLibrary
     @Environment(\.openURL) private var openURL
@@ -36,7 +55,9 @@ struct MediaPickerActions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if postComposer {
+            if videoLibraryOnly {
+                sourceButton("Choose a video", glyph: "feed") { openLibrary(.videos) }
+            } else if postComposer {
                 VStack(alignment: .leading, spacing: 12) {
                     sourceGroup("From your library", photo: "Choose photo", video: "Choose video", camera: false)
                     sourceGroup("Use the camera", photo: "Take photo", video: "Record video", camera: true)
@@ -60,7 +81,7 @@ struct MediaPickerActions: View {
         .disabled(busy)
         .sheet(item: $route) { selected in
             if [.photos, .videos, .library].contains(selected.route) {
-                PhotoSource(filter: selected.route == .videos ? .videos : (selected.route == .library && movies ? .any(of: [.images, .videos]) : .images), allowsMovie: selected.route == .videos || (selected.route == .library && movies), picked: { accept($0, request: selected) }, cancel: { cancel(selected) })
+                PhotoSource(keepOriginalVideo: videoLibraryOnly, filter: selected.route == .videos ? .videos : (selected.route == .library && movies ? .any(of: [.images, .videos]) : .images), allowsMovie: selected.route == .videos || (selected.route == .library && movies), picked: { accept($0, request: selected) }, cancel: { cancel(selected) })
             } else {
                 CameraSource(movie: selected.route == .movie, preferFrontCamera: profilePhoto, picked: { accept($0, request: selected) }, cancel: { cancel(selected) })
             }
@@ -107,14 +128,17 @@ struct MediaPickerActions: View {
         }
         busy = true
         permission = Task { @MainActor in
-            let camera = await CaptureGate.request(.video)
-            let sound = movie && camera ? await CaptureGate.request(.audio) : true
-            guard !Task.isCancelled, library.actorID == key else { busy = false; return }
+            let access = await CapturePermission.check(recordingVideo: movie)
             busy = false
-            if camera && sound { route = SourceRequest(route: movie ? .movie : .camera, owner: key) }
-            else {
+            guard !Task.isCancelled, library.actorID == key else { return }
+            switch access {
+            case .ready: route = SourceRequest(route: movie ? .movie : .camera, owner: key)
+            case .declined, .cancelled: break
+            case .previouslyDenied(let input):
+                message = input == .audio ? "Recording with sound is unavailable while microphone access is off." : "The camera is unavailable while camera access is off."
                 needsSettings = true
-                message = movie ? "Allow camera and microphone access in Settings to record." : "Allow camera access in Settings to take a photo."
+            case .restricted(let input):
+                message = input == .audio ? "Microphone access is restricted." : "Camera access is restricted."
             }
         }
     }
@@ -131,6 +155,7 @@ struct MediaPickerActions: View {
 }
 
 private struct PhotoSource: UIViewControllerRepresentable {
+    let keepOriginalVideo: Bool
     let filter: PHPickerFilter
     let allowsMovie: Bool
     let picked: (Result<PickedMedia, Error>) -> Void
@@ -140,6 +165,7 @@ private struct PhotoSource: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> PHPickerViewController {
         var options = PHPickerConfiguration(photoLibrary: .shared())
         options.filter = filter
+        if keepOriginalVideo { options.preferredAssetRepresentationMode = .current }
         options.selectionLimit = 1
         let controller = PHPickerViewController(configuration: options)
         controller.delegate = context.coordinator

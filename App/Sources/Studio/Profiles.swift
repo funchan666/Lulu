@@ -220,7 +220,7 @@ struct HostPage: View {
             if let host = library.host(id, in: lineup.list) {
                 let programs = library.programs(in: lineup.list).filter { $0.hostID == id }
                 let portrait = library.archive.members[id]?.card.avatar.flatMap { MediaCabinet.url($0) }
-                    ?? lineup.object(host.portrait) ?? lineup.object(host.avatar)
+                    ?? lineup.artworkURL(host.portrait) ?? lineup.artworkURL(host.avatar)
                 PhotoProfile(photo: portrait) {
                     if id != library.actorID {
                         Button { blocking = true } label: {
@@ -240,13 +240,10 @@ struct HostPage: View {
                     }
                     if id == library.actorID {
                         Button("Edit profile") { nav.push(.editProfile) }.buttonStyle(ConsoleButton())
-                    } else {
-                        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-                        layout {
-                            Button { nav.openContact(.message, with: id, in: library) } label: { ProfileContactLabel(title: "Message", glyph: "messages") }
-                                .buttonStyle(PaperPress())
-                            VideoVisitButton(peer: id, profileStyle: true)
-                        }
+                    } else if library.archive.members[id] != nil {
+                        Button { nav.openChat(with: id, in: library) } label: {
+                            ProfileContactLabel(title: "Message", glyph: "messages")
+                        }.buttonStyle(PaperPress())
                     }
                     ChoiceStrip(options: ["Posts", "Rooms", "Photos"], choice: $shelf)
                     mediaShelf(programs: programs, host: host)
@@ -383,8 +380,7 @@ struct RelationsPage: View {
                             }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 .contentShape(Rectangle())
                         }.buttonStyle(PaperPress())
-                        GlyphButton(name: "messages", label: "Message " + person.name) { nav.openContact(.message, with: person.id, in: library) }
-                        VideoVisitButton(peer: person.id, compact: true)
+                        GlyphButton(name: "messages", label: "Message " + person.name) { nav.openChat(with: person.id, in: library) }
                     }.padding(10).paperCard(radius: 14, edge: .clear)
                 } else { HostRow(host: person) }
             }
@@ -428,10 +424,6 @@ struct ProfileEditor: View {
     @Environment(\.detailReturn) private var detailReturn
     @State private var card = PersonalCard(name: "")
     @State private var interests = ""
-    @State private var birthday = ""
-    @State private var gender = ""
-    @State private var details = false
-    @State private var pickingDate = false
     @State private var pick: PickedMedia?
     @State private var removeAvatar = false
     @State private var saving = false
@@ -459,37 +451,19 @@ struct ProfileEditor: View {
                 }
             }
             TextField("Interests, separated by commas", text: $interests).entryStyle()
-            ActionLink(details ? "Hide personal details" : "Personal details") { details.toggle() }
-            if details {
-                TextField("Birthday (YYYY-MM-DD)", text: $birthday).keyboardType(.numbersAndPunctuation).entryStyle()
-                ActionLink("Choose birthday") { pickingDate = true }
-                TextField("Gender (optional)", text: $gender).entryStyle()
-                FlowChoices {
-                    ForEach(["Woman", "Man", "Nonbinary", "Clear"], id: \.self) { option in
-                        ActionLink(option) { gender = option == "Clear" ? "" : option }
-                    }
-                }
-                PreferenceLine(title: "Include age and gender in profile searches", enabled: card.searchableDetails == true) {
-                    card.searchableDetails = !(card.searchableDetails ?? false)
-                }
-                Text("Your full birthday stays private. Search can use age and gender only when you enable this option and list your profile.").hint()
-            }
             Button { card.discoverable.toggle() } label: {
                 HStack { Text("List my profile in the studio directory"); Spacer(); Text(card.discoverable ? "On" : "Off").foregroundStyle(card.discoverable ? Ink.link : Ink.subtle) }
                     .frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityValue(card.discoverable ? "On" : "Off")
-            Text("Profiles are visible to accounts sharing this installation. Your private album and outbox are hidden.").hint()
+            Text("Listing lets other accounts on this iPhone find your profile. Your album and private posts stay yours.").hint()
         }.disabled(saving)
         .onAppear {
             if !initialized {
                 card = library.mine.card
                 interests = card.interests.joined(separator: ", ")
-                birthday = card.birthday ?? ""
-                gender = card.gender ?? ""
                 initialized = true
             }
         }.onDisappear { writer?.cancel() }
-        .studioSheet(isPresented: $pickingDate) { BirthdayEntry(value: $birthday) }
     }
 
     private var photoSection: some View {
@@ -515,21 +489,8 @@ struct ProfileEditor: View {
         guard !saving, let account = library.actorID else { return }
         issue = nil
         guard !card.name.trimmed.isEmpty else { issue = "Add a display name."; return }
-        guard library.mayShare([card.name, card.bio, card.region, interests, gender].joined(separator: " ")) else { return }
+        guard library.mayShare([card.name, card.bio, card.region, interests, card.language ?? ""].joined(separator: " ")) else { return }
         var edited = card
-        let date = birthday.trimmed
-        if !date.isEmpty {
-            let format = DateFormatter()
-            format.locale = Locale(identifier: "en_US_POSIX")
-            format.calendar = Calendar(identifier: .gregorian)
-            format.dateFormat = "yyyy-MM-dd"
-            format.isLenient = false
-            guard let value = format.date(from: date), value <= Date(), format.string(from: value) == date else {
-                issue = "Enter a valid birthday in YYYY-MM-DD format."; return
-            }
-        }
-        edited.birthday = date.isEmpty ? nil : date
-        edited.gender = gender.trimmed.isEmpty ? nil : String(gender.trimmed.prefix(40))
         edited.name = String(card.name.trimmed.prefix(40))
         edited.bio = String(card.bio.trimmed.prefix(180))
         edited.region = String(card.region.trimmed.prefix(60))

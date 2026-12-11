@@ -22,11 +22,11 @@ struct PublicPictures: View {
                 result.append(Picture(id: "avatar-" + avatar.file, title: "Profile photo", url: MediaCabinet.url(avatar), plate: "PortraitPlate"))
             }
         } else {
-            if let url = lineup.object(host.portrait ?? host.avatar) {
+            if let url = lineup.artworkURL(host.portrait ?? host.avatar) {
                 result.append(Picture(id: "portrait", title: host.name, url: url, plate: "PortraitPlate"))
             }
             for key in host.gallery ?? [] where key != host.portrait && !result.contains(where: { $0.id == key }) {
-                if let url = lineup.object(key) { result.append(Picture(id: key, title: host.name, url: url, plate: "PortraitPlate")) }
+                if let url = lineup.artworkURL(key) { result.append(Picture(id: key, title: host.name, url: url, plate: "PortraitPlate")) }
             }
         }
         let booths = library.visibleBooths().filter { $0.program.hostID == host.id }
@@ -35,7 +35,7 @@ struct PublicPictures: View {
             if let booth, !booth.listed || library.archive.members[host.id]?.card.discoverable != true { continue }
             let local = booth?.cover.flatMap { MediaCabinet.url($0) } ?? booth?.performance.flatMap { MediaCabinet.url($0, poster: true) }
             if booth != nil && local == nil { continue }
-            let cover = local ?? lineup.object(program.cover)
+            let cover = local ?? lineup.artworkURL(program.cover)
             guard let cover, !result.contains(where: { $0.url == cover }) else { continue }
             result.append(Picture(id: "cover-" + program.id, title: program.title, url: cover, plate: program.sleeve.artwork))
         }

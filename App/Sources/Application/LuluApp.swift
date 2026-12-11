@@ -24,6 +24,14 @@ import SwiftUI
                     Group {
                         if showingLaunch || access.restoring {
                             StudioLaunch()
+                        } else if access.pendingDeletion != nil {
+                            VStack(alignment: .leading, spacing: 12) {
+                                if let error = access.deletionIssue {
+                                    Text("Account deletion is incomplete").font(.headline)
+                                    Text(error).hint()
+                                    ActionLink("Retry deletion") { Task { await access.resumeDeletion(in: library) } }
+                                } else { ResourceActivity("Removing account data…") }
+                            }.padding(24)
                         } else if let id = access.member {
                             if library.actorID == id.key, library.storageIssue == nil {
                                 RadioShell().id(id.id)
@@ -32,8 +40,7 @@ import SwiftUI
                                     Text(library.storageIssue ?? "Your studio is unavailable.")
                                     ActionLink("Retry") {
                                         library.reopen()
-                                        access.resumeDeletion(in: library)
-                                        library.open(access.member, rehearsal: access.activeRehearsal)
+                                        library.open(access.member)
                                     }
                                 }
                             }
@@ -42,20 +49,26 @@ import SwiftUI
                 }
             .environmentObject(access).environmentObject(lineup).environmentObject(playback)
             .environmentObject(library).environmentObject(coins)
+            .font(Ink.reading)
             .preferredColorScheme(.dark)
             .foregroundStyle(Ink.text).tint(Ink.link)
             .task {
                 await access.restore()
-                access.resumeDeletion(in: library)
-                library.open(access.member, rehearsal: access.activeRehearsal)
+                library.open(access.pendingDeletion == nil ? access.member : nil)
                 coins.listen()
                 showingLaunch = false
                 if access.member == nil, library.storageIssue == nil { await StudioReminder.reconcile(library) }
             }
+            .task(id: access.pendingDeletion) {
+                guard access.pendingDeletion != nil else { return }
+                playback.stop()
+                library.open(nil)
+                await access.resumeDeletion(in: library)
+            }
             .onChange(of: access.member?.id) { _, _ in
                 playback.stop()
                 library.notice = nil
-                library.open(access.member, rehearsal: access.activeRehearsal)
+                library.open(access.pendingDeletion == nil ? access.member : nil)
             }
             .task(id: phase) {
                 guard phase == .active else { return }

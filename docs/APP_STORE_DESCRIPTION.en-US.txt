@@ -1,10 +1,10 @@
-Watch short videos, follow creators and find a favorite again by searching your saved or liked posts. Choose a photo or video and save it privately, or submit it for review to share it in the community feed.
+Turn a moment in your own video into a print. In Frame press, pick three frames, adjust their timing and arrange them with a title and timecodes. Save the finished contact sheet in your Lulu album or share the JPEG.
 
-Browse rooms by topic, see the hosts and guests, and join the conversation with a written reply. Save a room to return to it later. Rooms you create and their conversations are available to accounts on the same device.
+Watch recorded shorts streamed from Lulu’s Supabase-hosted catalog and community feed. Take a photo, record a clip or choose one from your library. Keep it private or submit it for review. Follow creators, like posts, write comments, and report or block from the content controls.
 
-AI Topics helps you draft a caption, plan a short video or write a conversation starter. Explore examples or choose to send an idea to Groq for a suggestion. Save an idea in Me to pick it up later.
-
-Send messages, photos and clips to mutual connections who use the same device.
+Join a catalog topic room and take part through public written replies. Accounts sharing an iPhone can create rooms and recorded video stages. Mutual connections on that iPhone can exchange text, photos and recorded clips. Lulu does not offer real-time video calls or live camera broadcasts.
 
 Optional in-app purchases
-Buy Studio coin packs in Me → Wallet. In Me → Stamp shop, choose a collectible stamp and quantity, then confirm to add the stamps to your Stamp bag. Open a post or video stage and choose Room stamps to add one to your personal collection for that item. To give a stamp to another host, open their video stage and choose Room options → Give a stamp → Wallet. Review the coin total and confirm to record the gift in the room. If you choose Bag, the gift uses a stamp you already own. Browsing, following and messaging are free.
+Buy Studio coin packs from Apple in Me → Wallet. Preview Frame press for free. The first saved print of each video file costs 3 coins and reprints are free for the same account. In AI Topics you choose whether to send an idea to Groq. A successfully saved suggestion costs 5 coins. Your own drafts are free.
+
+Collect stamps in the stamp shop, or send a virtual stamp gift to another eligible video-stage host on the same iPhone. Review the quantity and total before spending coins, or use stamps from your bag. Stamps and coins have no cash value. Browsing, commenting and messaging are free.

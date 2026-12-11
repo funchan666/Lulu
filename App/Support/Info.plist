@@ -15,7 +15,7 @@
 <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
 <key>UILaunchStoryboardName</key><string>StudioLaunch</string>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-<key>NSCameraUsageDescription</key><string>Use your camera for a private video preview, a profile photo, or photos and videos you choose to share.</string>
-<key>NSMicrophoneUsageDescription</key><string>Use your microphone to record sound when you film a video.</string>
-<key>UIAppFonts</key><array><string>DMSerifText-Italic.ttf</string></array>
+<key>NSCameraUsageDescription</key><string>Lulu uses the camera when you take a profile photo, photograph a moment, or record a clip.</string>
+<key>NSMicrophoneUsageDescription</key><string>Lulu records sound with your clip when you choose Record video.</string>
+<key>UIAppFonts</key><array><string>DMSerifText-Italic.ttf</string><string>Barlow-Regular.ttf</string><string>BarlowSemiCondensed-SemiBold.ttf</string></array>
 </dict></plist>

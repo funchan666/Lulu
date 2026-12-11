@@ -32,6 +32,7 @@ struct CommunityPost: Decodable, Identifiable {
         config.httpShouldSetCookies = false
         return URLSession(configuration: config)
     }()
+    private static var closing: Set<String> = []
     private static var renewing: [String: Task<Session, Error>] = [:]
 
     static func saved(_ account: String) throws -> Session? {
@@ -40,7 +41,14 @@ struct CommunityPost: Decodable, Identifiable {
     }
 
     private static func session(_ account: String) async throws -> Session {
-        let old = try saved(account)
+        guard !closing.contains(account) else { throw StudioIssue("Account deletion is in progress.") }
+        return try await obtainSession(account)
+    }
+
+    private static func obtainSession(_ account: String) async throws -> Session {
+        let bytes = try ProtectedRecord.load("publisher." + account)
+        guard bytes?.isEmpty != true else { throw StudioIssue("This publishing account was closed.") }
+        let old = try bytes.map { try JSONDecoder().decode(Session.self, from: $0) }
         if let old, old.expires_at > Date().timeIntervalSince1970 + 180 { return old }
         if let pending = renewing[account] { return try await pending.value }
         let renewal = Task { @MainActor in
@@ -111,6 +119,10 @@ struct CommunityPost: Decodable, Identifiable {
     }
 
     static func interact(thread: String, operation: String, item: UUID?, text: String, name: String, account: String) async throws {
+        if ["write", "edit"].contains(operation),
+           let reason = CommunityText.objection(in: name) ?? CommunityText.objection(in: text) {
+            throw StudioIssue(reason)
+        }
         let token = try await session(account).access_token
         var body = ["k": thread, "op": operation, "content": text, "nickname": String(name.prefix(80))]
         body["item"] = item?.uuidString
@@ -120,6 +132,10 @@ struct CommunityPost: Decodable, Identifiable {
     static func posts(account: String, own: Bool = false, after: CommunityPost? = nil) async throws -> [CommunityPost] {
         if own, try saved(account) == nil { return [] }
         let token = try await session(account).access_token
+        return try await posts(own: own, after: after, token: token)
+    }
+
+    private static func posts(own: Bool, after: CommunityPost?, token: String) async throws -> [CommunityPost] {
         var body: [String: Any] = ["own": own]
         if let after { body["before_time"] = after.created; body["before_id"] = after.folder }
         let data = try await send("rest/v1/rpc/lulu_post_list", token: token, body: body)
@@ -160,6 +176,9 @@ struct CommunityPost: Decodable, Identifiable {
     private static func publish(file: URL, poster: URL?, kind: AttachmentKind, postID: UUID,
                                 name: String, caption: String, account: String) async throws {
         guard !caption.trimmed.isEmpty else { throw StudioIssue("Add a caption before publishing.") }
+        if let reason = CommunityText.objection(in: name) ?? CommunityText.objection(in: caption) {
+            throw StudioIssue(reason)
+        }
         let ext = kind == .image ? "jpg" : file.pathExtension.lowercased()
         let types = ["jpg": "image/jpeg", "mov": "video/quicktime", "mp4": "video/mp4", "m4v": "video/x-m4v"]
         guard let mime = types[ext] else { throw StudioIssue("Choose a JPEG, MP4, MOV or M4V file.") }
@@ -182,6 +201,10 @@ struct CommunityPost: Decodable, Identifiable {
 
     static func remove(_ post: CommunityPost, account: String) async throws {
         let token = try await session(account).access_token
+        try await remove(post, token: token)
+    }
+
+    private static func remove(_ post: CommunityPost, token: String) async throws {
         _ = try await send("rest/v1/rpc/lulu_post_remove", token: token, body: ["post_id": post.folder, "finish": false])
         _ = try await send("storage/v1/object/" + bucket, method: "DELETE", token: token, body: ["prefixes": Array(Set([post.media, post.cover]))])
         _ = try await send("rest/v1/rpc/lulu_post_remove", token: token, body: ["post_id": post.folder, "finish": true])
@@ -250,15 +273,20 @@ struct CommunityPost: Decodable, Identifiable {
     }
 
     static func close(_ account: String) async throws {
+        guard closing.insert(account).inserted else { throw StudioIssue("Account deletion is already in progress.") }
+        defer { closing.remove(account) }
         if let pending = renewing[account] { _ = try await pending.value }
-        guard try saved(account) != nil else { return }
-        while true {
-            let page = try await posts(account: account, own: true)
-            guard !page.isEmpty else { break }
-            for post in page { try await remove(post, account: account) }
+        if try saved(account) != nil {
+            while true {
+                let token = try await obtainSession(account).access_token
+                let page = try await posts(own: true, after: nil, token: token)
+                guard !page.isEmpty else { break }
+                for post in page { try await remove(post, token: token) }
+            }
+            let token = try await obtainSession(account).access_token
+            _ = try await send("rest/v1/rpc/lulu_publisher_close", token: token, body: [:])
         }
-        let token = try await session(account).access_token
-        _ = try await send("rest/v1/rpc/lulu_publisher_close", token: token, body: [:])
+        // A late refresh from the old screen must never create a replacement publisher.
         try ProtectedRecord.save(Data(), as: "publisher." + account)
     }
 }

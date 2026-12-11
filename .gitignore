@@ -2,3 +2,10 @@ xcuserdata/
 .DS_Store
 DerivedData/
 *.xcuserstate
+.build/
+*.xcarchive/
+*.dSYM/
+*.ipa
+*.p12
+*.mobileprovision
+AuthKey_*.p8

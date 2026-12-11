@@ -22,7 +22,7 @@ struct ScreeningRoom: View {
 
     private var movie: URL? {
         library.visibleBooths().first { $0.id == program.id }?.performance.flatMap { MediaCabinet.url($0) }
-            ?? lineup.object(program.video)
+            ?? lineup.recordingURL(program.video)
     }
 
     var body: some View {

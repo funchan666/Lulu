@@ -25,6 +25,7 @@ enum RoomTool: String, Identifiable {
 }
 
 struct RoomConsole: View {
+    @EnvironmentObject private var library: StudioLibrary
     let program: Program
     @Binding var panel: RoomTool?
     @EnvironmentObject private var nav: DeskNavigation
@@ -38,8 +39,11 @@ struct RoomConsole: View {
             }
             if controls {
                 FlowChoices {
-                    ForEach([RoomTool.audience, .activity, .microphone, .gifts], id: \.id) { item in
+                    ForEach([RoomTool.audience, .activity, .microphone], id: \.id) { item in
                         ActionLink(item.rawValue) { panel = item }
+                    }
+                    if library.canGiveStamp(to: program) {
+                        ActionLink(RoomTool.gifts.rawValue) { panel = .gifts }
                     }
                     ShareLink(item: program.title + "\n" + program.summary) { Text("Share room").font(.subheadline.bold()).foregroundStyle(Ink.link).frame(minHeight: 44) }.buttonStyle(.plain)
                     ActionLink("Switch room") { nav.push(.roomDirectory(program.id)) }
@@ -56,6 +60,7 @@ struct RoomConsole: View {
 private struct RoomMessages: View {
     let program: Program
     var body: some View {
+        Text("Messages here are visible to accounts that share this studio.").hint()
         RoomReplyComposer(program: program)
         RoomReplies(program: program)
     }
@@ -328,7 +333,7 @@ struct RoomPanelPage: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var metric = "Gifts"
+    @State private var metric = "Visits"
     @State private var selectedTool: RoomTool?
 
     var body: some View {
@@ -372,11 +377,11 @@ struct RoomPanelPage: View {
                 if visits.isEmpty { Text("No visible visitors yet.").hint() }
                 ForEach(visits) { host in RowAction(title: host.name, detail: host.id == library.actorID ? "You" : "Visitor") { open(.host(host.id)) } }
             case .activity:
-                if program.kind == .stage { ChoiceStrip(options: ["Gifts", "Visits"], choice: $metric) }
-                if program.kind == .stage && metric == "Gifts" {
-                    let receipts = (library.archive.deliveries ?? []).filter { $0.room == program.id && !library.hasBlock($0.sender) }
+                let receipts = (library.archive.deliveries ?? []).filter { $0.room == program.id && !library.hasBlock($0.sender) }
+                let showsGifts = program.kind == .stage && !receipts.isEmpty
+                if showsGifts { ChoiceStrip(options: ["Visits", "Gifts"], choice: $metric) }
+                if showsGifts && metric == "Gifts" {
                     let scores = Dictionary(grouping: receipts, by: \.sender).mapValues { $0.reduce(0) { $0 + $1.quantity } }
-                    if receipts.isEmpty { Text("No stamps recorded in this room.").hint() }
                     ForEach(scores.keys.sorted { a, b in scores[a] == scores[b] ? a < b : (scores[a] ?? 0) > (scores[b] ?? 0) }, id: \.self) { id in
                         Text((library.host(id, in: lineup.list)?.name ?? "Listener") + " · \(scores[id] ?? 0) stamps")
                     }
@@ -495,8 +500,8 @@ private struct RoomGifts: View {
     @State private var receiptID = UUID()
     @State private var buyer: String?
     var body: some View {
-        if program.hostID == library.actorID {
-            Text("Other listeners can give stamps to this room. Use Room stamps to add a stamp to your own collection for this room.").hint()
+        if !library.canGiveStamp(to: program) {
+            Text("Gifts are unavailable on this stage.").hint()
         } else if let receipt {
             Text(receipt).font(.headline)
             ActionLink("Choose another stamp") { self.receipt = nil }
@@ -522,7 +527,6 @@ private struct RoomGifts: View {
             NumberAdjuster(title: "Quantity", value: $quantity, bounds: 1...99)
             let available = source == "Wallet" ? (stamp.cost == 0 ? 99 : library.mine.balance / stamp.cost) : library.mine.stamps[stamp.id, default: 0]
             Text(source == "Wallet" ? library.mine.balanceLabel : "\(available) in your bag").hint()
-            if library.archive.members[program.hostID] == nil { Text("This gift is recorded in your room history. The host won’t receive a transfer.").hint() }
             Button("Review gift") { receiptID = UUID(); buyer = library.actorID; confirming = true }.buttonStyle(ConsoleButton()).disabled(available < quantity)
             if available < quantity {
                 Text(source == "Wallet" ? "Insufficient coins." : "Too few stamps in your bag.").hint()

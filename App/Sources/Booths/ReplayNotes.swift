@@ -11,7 +11,7 @@ struct ReplayNotes: View {
     @State private var transcript = false
     var body: some View {
         let visible = cues.filter { !library.hasBlock($0.hostID) }.sorted { $0.second == $1.second ? $0.id < $1.id : $0.second < $1.second }
-        let movie = lineup.object(program.video)
+        let movie = lineup.recordingURL(program.video)
         if !visible.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 ActionLink(transcript ? "Close replay notes" : "Replay notes") { transcript.toggle() }

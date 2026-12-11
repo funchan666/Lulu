@@ -13,10 +13,12 @@ struct CommunityPosts: View {
     @State private var links: [String: URL] = [:]
     @State private var linkDates: [String: Date] = [:]
     @State private var authorID: UUID?
+    @State private var pageCursor: CommunityPost?
     @State private var more = false
     @State private var busy = false
     @State private var failure: String?
     @State private var discussion: CommunityPost?
+    @State private var authorAfterDiscussion: String?
     @State private var acting: CommunityPost?
     @State private var option = "Options"
     @State private var sending = false
@@ -27,7 +29,13 @@ struct CommunityPosts: View {
         let visible = rows.filter { own || ((!following || library.mine.follows.contains($0.authorKey)) &&
             !library.hasBlock($0.authorKey) && !library.mine.hidden.contains($0.folder)) }
         VStack(alignment: .leading, spacing: 12) {
-            if !visible.isEmpty { SectionName(own ? "Your public posts" : "Community posts") }
+            if own {
+                FlowChoices {
+                    SectionName("Your submissions")
+                    ActionLink(busy ? "Refreshing…" : "Refresh status") { Task { await load(reset: true) } }
+                        .disabled(busy)
+                }
+            } else if !visible.isEmpty { SectionName("Community posts") }
             ForEach(visible) { row in card(row) }
             if let failure {
                 Text(failure).hint()
@@ -40,7 +48,7 @@ struct CommunityPosts: View {
                 ActionLink("Load more posts") { Task { await load(reset: false) } }.disabled(busy)
             } else if receivedPage && visible.isEmpty {
                 if own {
-                    Text("Your published photos and videos will appear here.").hint()
+                    Text("Photos and videos you submit for review will appear here.").hint()
                 } else if emptyFeed {
                     EmptyMessage(title: "No posts yet", detail: following ? "Follow a creator to see their posts here." : "Pull down to refresh.")
                     ActionLink("Find people", icon: .search) { nav.push(.search) }
@@ -53,18 +61,20 @@ struct CommunityPosts: View {
             while !Task.isCancelled {
                 do {
                     try await Task.sleep(for: .seconds(215))
+                    let ticket = loadID
                     let current = rows
                     let urls = try await CommunityPublishing.links(for: current, account: account)
                     guard !Task.isCancelled, account == library.actorID else { return }
-                    let revoked = Set(current.filter { $0.state == "published" && urls[$0.cover] == nil }.map(\.id))
-                    if !own { rows.removeAll { revoked.contains($0.id) } }
-                    for post in current { links[post.cover] = urls[post.cover]; links[post.media] = urls[post.media] }
+                    guard ticket == loadID else { continue }
+                    updateLinks(urls, for: current)
                 } catch { if Task.isCancelled { return } }
             }
         }
-        .studioSheet(item: $discussion) { post in
+        .studioSheet(item: $discussion, onDismiss: {
+            if let author = authorAfterDiscussion { nav.push(.host(author)); authorAfterDiscussion = nil }
+        }) { post in
             ProgramDiscussion(id: post.folder, publicPost: post, coverURL: links[post.cover],
-                              videoURL: post.movie ? links[post.media] : nil, openHost: { _ in })
+                              videoURL: post.movie ? links[post.media] : nil, openHost: { authorAfterDiscussion = $0; discussion = nil })
         }
         .studioSheet(item: $acting) { post in
             if option == "Report" {
@@ -107,10 +117,21 @@ struct CommunityPosts: View {
                 ActionLink(isMine(post) ? "Manage" : "More") { actionIssue = nil; option = "Options"; acting = post }
             }.padding(.horizontal, 14).padding(.vertical, 4)
             if post.state == "published" {
-                PublishedPostMedia(cover: links[post.cover], movie: post.movie ? links[post.media] : nil)
+                if links[post.cover] != nil, links[post.media] != nil {
+                    PublishedPostMedia(cover: links[post.cover], movie: post.movie ? links[post.media] : nil)
+                } else {
+                    Text("Media unavailable").hint().padding(.horizontal, 14)
+                }
             } else {
-                Text(post.state == "in_review" ? "Awaiting review" : post.state == "rejected" ? "Not approved · Contact support to appeal" : post.state == "pending" ? "Unpublished upload" : "Deletion pending").hint()
+                Text(post.state == "in_review" ? "Awaiting review" : post.state == "rejected" ? "Not approved" : post.state == "pending" ? "Unpublished upload" : "Deletion pending").hint()
                     .padding(.horizontal, 14).padding(.vertical, 8)
+                if own, post.state == "rejected" {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Include this post ID if you appeal the decision.").hint()
+                        Text(post.folder).font(.caption).textSelection(.enabled)
+                        ActionLink("Contact support") { nav.push(.feedback) }
+                    }.padding(.horizontal, 14)
+                }
             }
             if !post.caption.isEmpty {
                 Text(post.caption).font(.body).fixedSize(horizontal: false, vertical: true)
@@ -137,6 +158,17 @@ struct CommunityPosts: View {
         }
     }
 
+    private func updateLinks(_ urls: [String: URL], for posts: [CommunityPost]) {
+        for post in posts where post.state == "published" {
+            links[post.cover] = urls[post.cover]
+            links[post.media] = urls[post.media]
+            linkDates[post.folder] = urls[post.cover] == nil || urls[post.media] == nil ? nil : Date()
+        }
+        if !own {
+            rows.removeAll { $0.state == "published" && (links[$0.cover] == nil || links[$0.media] == nil) }
+        }
+    }
+
     private func load(reset: Bool) async {
         guard let account = library.actorID, reset || !busy else { return }
         let ticket = UUID(); loadID = ticket
@@ -145,7 +177,7 @@ struct CommunityPosts: View {
         failure = nil
         defer { if ticket == loadID { busy = false; appending = false } }
         do {
-            let page = try await CommunityPublishing.posts(account: account, own: own, after: reset ? nil : rows.last)
+            let page = try await CommunityPublishing.posts(account: account, own: own, after: reset ? nil : pageCursor)
             let cutoff = Date().addingTimeInterval(-210)
             let needed = page.filter { (linkDates[$0.folder] ?? .distantPast) < cutoff || links[$0.media] == nil || links[$0.cover] == nil }
             let urls = try await CommunityPublishing.links(for: needed, account: account)
@@ -163,8 +195,8 @@ struct CommunityPosts: View {
                 let known = Set(rows.map(\.id))
                 rows += page.filter { !known.contains($0.id) }
             }
-            links.merge(urls) { _, new in new }
-            for post in needed { linkDates[post.folder] = Date() }
+            updateLinks(urls, for: needed)
+            pageCursor = page.last
             receivedPage = true
             more = page.count == 24
             await library.refreshThreads(page.filter { $0.state == "published" }.map(\.folder), details: false)

@@ -64,7 +64,7 @@ struct LettersPage: View {
                     Button {
                         if managing {
                             if !chosen.insert(host.id).inserted { chosen.remove(host.id) }; confirming = false
-                        } else { nav.openContact(.message, with: host.id, in: library) }
+                        } else { nav.openChat(with: host.id, in: library) }
                     } label: {
                         HStack(spacing: 12) {
                             if managing { Text(chosen.contains(host.id) ? "Selected" : "Select").font(.caption).foregroundStyle(Ink.link) }
@@ -104,7 +104,7 @@ struct LettersPage: View {
                     ScrollView(.horizontal) {
                         HStack(spacing: 15) {
                             ForEach(friends) { person in
-                                Button { nav.openContact(.message, with: person.id, in: library) } label: {
+                                Button { nav.openChat(with: person.id, in: library) } label: {
                                     VStack { HostPortrait(host: person); Text(person.name).font(.caption) }
                                 }.buttonStyle(PaperPress())
                             }
@@ -257,7 +257,7 @@ struct StudioNotices: View {
                         StudioArt(name: "InboxBell", fit: true).frame(width: 30, height: 34)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(event.displayText).font(.subheadline.weight(event.read ? .regular : .semibold))
+                            Text(event.text).font(.subheadline.weight(event.read ? .regular : .semibold))
                             Text(event.date.formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption).foregroundStyle(Ink.subtle)
                         }
@@ -302,7 +302,6 @@ struct ConversationPage: View {
                     if let host {
                         Text(host.name).font(.headline).lineLimit(2)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        VideoVisitButton(peer: peer, compact: true)
                         ActionLink("Options") { chatOptions = true }
                     }
                 } content: {

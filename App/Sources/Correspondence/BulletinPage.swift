@@ -7,7 +7,7 @@ struct BulletinPage: View {
     private struct Article: Identifiable { let id: String; let title: String; let copy: String }
     private let articles = [
         Article(id: "welcome", title: "Getting your first room ready", copy: "From Rooms, tap the plus button to set a topic, cover and seats. Open the room’s running order to plan your first take. You can return to saved orders from Me."),
-        Article(id: "privacy", title: "Who can see your studio?", copy: "You choose whether to list your profile and rooms. Your album, outbox and drafts stay private. Mutual connections in the same installation can exchange messages.")
+        Article(id: "privacy", title: "Who can see your studio?", copy: "You choose whether to list your profile and rooms. Your album, outbox and drafts stay private. People using accounts on the same iPhone can message each other once both follow back.")
     ]
     var body: some View {
         Page(id == "index" ? "Studio news" : "Message detail") {
@@ -23,7 +23,7 @@ struct BulletinPage: View {
                 VStack(alignment: .leading, spacing: 10) {
                     StudioArt(name: "InboxBell", fit: true).frame(width: 36, height: 40).accessibilityHidden(true)
                     Text(event.date.formatted(date: .long, time: .shortened)).font(.caption).foregroundStyle(Ink.subtle)
-                    Text(event.displayText).font(.title3.weight(.semibold)).textSelection(.enabled)
+                    Text(event.text).font(.title3.weight(.semibold)).textSelection(.enabled)
                 }.padding(18).frame(maxWidth: .infinity, alignment: .leading).paperCard(radius: 16, edge: .clear)
                 if let person = event.actor { ActionLink("View profile") { nav.push(.host(person)) } }
             } else { Text("This message is unavailable.").hint() }

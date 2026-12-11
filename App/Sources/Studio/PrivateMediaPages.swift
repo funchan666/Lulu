@@ -75,8 +75,9 @@ struct NewSleevePost: View {
                         guard !Task.isCancelled, library.actorID == owner else { return }
                         caption = ""; self.pick = nil
                         library.edit { $0.drafts["post.caption"] = nil }
-                        library.notice = "Post submitted for review. Find its status in your outbox."
-                        nav.paths[nav.tab] = []; nav.paths[.feed] = []; nav.tab = .feed
+                        library.notice = "Submitted for review. You can track its status in My posts."
+                        if nav.paths[nav.tab]?.dropLast().last == .outbox { nav.pop(.publish) }
+                        else { nav.replaceTop(with: .outbox) }
                     } catch { if !Task.isCancelled { problem = error.localizedDescription } }
                 }
             }.buttonStyle(ConsoleButton()).disabled(busy || pick == nil || caption.trimmed.isEmpty)
@@ -122,6 +123,16 @@ struct OutboxPage: View {
         Page("My posts") {
             GlyphButton(name: "plus", label: "New post") { nav.push(.publish) }
         } content: {
+            Button { nav.push(.framePress(nil)) } label: {
+                HStack(spacing: 12) {
+                    StudioArt(name: "ContactPrinterBench").frame(width: 84, height: 68).clipped()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Frame press").font(Ink.sectionHeading)
+                        Text("Print three stills from a clip").hint()
+                    }
+                    Spacer()
+                }.paperCard(radius: 12).clipShape(RoundedRectangle(cornerRadius: 12))
+            }.buttonStyle(PaperPress())
             CommunityPosts(own: true)
             if !library.mine.posts.isEmpty { SectionName("Private outbox") }
             ForEach(library.mine.posts) { post in
@@ -140,6 +151,7 @@ struct OutboxPage: View {
 }
 
 struct PrivatePostPage: View {
+    @EnvironmentObject private var nav: DeskNavigation
     let id: UUID
     @EnvironmentObject private var library: StudioLibrary
     @Environment(\.dismiss) private var dismiss
@@ -154,6 +166,9 @@ struct PrivatePostPage: View {
         Page("Your post") {
             if let post = library.mine.posts.first(where: { $0.id == id }) {
                 PrivateMedia(attachment: post.media)
+                if post.media.kind == .movie {
+                    ActionLink("Make a three-frame print") { nav.push(.framePress(post.id)) }
+                }
                 Text("Saved in your private outbox").hint()
                 if let file = MediaCabinet.url(post.media) {
                     ShareLink(item: file, message: Text(post.caption)) {

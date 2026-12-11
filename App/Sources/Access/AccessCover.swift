@@ -58,9 +58,16 @@ private struct PolicyBrowser: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { view.loading = false }
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failure(error) }
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failure(error) }
+        private func isPolicyPage(_ target: URL?) -> Bool {
+            guard let target, target.scheme == "https", target.host == view.url.host,
+                  target.port == nil || target.port == 443, target.user == nil, target.password == nil,
+                  target.query == nil else { return false }
+            return ["", "/", "/terms", "/terms/", "/privacy", "/privacy/", "/community", "/community/"].contains(target.path)
+        }
+
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             let target = navigationAction.request.url
-            if target?.scheme == "https", target?.host == view.url.host {
+            if isPolicyPage(target) {
                 decisionHandler(.allow)
             } else {
                 decisionHandler(.cancel)
@@ -74,7 +81,8 @@ private struct PolicyBrowser: UIViewRepresentable {
             view.loading = false
         }
         func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
-            if navigationResponse.isForMainFrame, let response = navigationResponse.response as? HTTPURLResponse, response.statusCode >= 400 {
+            let status = (navigationResponse.response as? HTTPURLResponse)?.statusCode ?? 500
+            if navigationResponse.isForMainFrame, !isPolicyPage(navigationResponse.response.url) || !(200..<400).contains(status) {
                 view.failed = true; view.loading = false; decisionHandler(.cancel)
             } else { decisionHandler(.allow) }
         }
@@ -86,19 +94,7 @@ private struct PolicyBrowser: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let settings = WKWebViewConfiguration()
         settings.websiteDataStore = .nonPersistent()
-        let embeddedNavigation = WKUserScript(source: """
-            const theme = document.documentElement.style;
-            theme.colorScheme = 'dark';
-            const colors = { '--paper': '#0C1120', '--ink': '#F9FBFF', '--sub': '#BDC7E4',
-                '--rule': '#53638F', '--accent': '#DAF674', '--hero': '#1B2440',
-                '--on-hero': '#F9FBFF', '--hero-copy': '#BDC7E4', '--hero-accent': '#DAF674' };
-            for (const [role, value] of Object.entries(colors)) theme.setProperty(role, value);
-            for (const link of document.querySelectorAll('a.brand[href="/"]')) {
-                link.textContent = 'Home';
-                link.setAttribute('aria-label', 'Home');
-            }
-            """, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
-        settings.userContentController.addUserScript(embeddedNavigation)
+        settings.defaultWebpagePreferences.allowsContentJavaScript = false
         let browser = WKWebView(frame: .zero, configuration: settings)
         browser.isOpaque = false
         browser.backgroundColor = UIColor(Ink.ground)

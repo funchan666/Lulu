@@ -5,10 +5,7 @@ struct PersonalCard: Codable, Equatable {
     var bio = ""
     var region = ""
     var interests: [String] = []
-    var birthday: String?
-    var gender: String?
     var language: String?
-    var searchableDetails: Bool?
     var discoverable = false
     var avatar: Attachment?
 }
@@ -93,11 +90,6 @@ struct DeskEvent: Codable, Identifiable {
     var text: String
     var actor: String?
     var date = Date()
-    var displayText: String {
-        let oldEnding = " followed you on this device."
-        guard actor != nil, text.hasSuffix(oldEnding) else { return text }
-        return String(text.dropLast(oldEnding.count)) + " followed you."
-    }
     var read = false
 }
 
@@ -113,6 +105,20 @@ struct LocalReport: Codable, Identifiable {
     var subject: String
     var reason: String
     var time = Date()
+}
+
+struct WorkshopAnswer: Codable, Identifiable {
+    let id: UUID
+    let workshopTopic: String
+    let creatorPrompt: String
+    let suggestedCopy: String
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case workshopTopic = "topic"
+        case creatorPrompt = "idea"
+        case suggestedCopy = "text"
+    }
 }
 
 struct ListenerBook: Codable {
@@ -132,6 +138,7 @@ struct ListenerBook: Codable {
     var soundtracks: [String: Attachment] = [:]
     var lettersRead: Set<UUID> = []
     var drafts: [String: String] = [:]
+    var workshopSuggestions: [WorkshopAnswer]?
     var events: [DeskEvent] = []
     var checkIns: [Date] = []
     var coins: [CoinEntry] = []
@@ -145,7 +152,6 @@ struct ListenerBook: Codable {
     var likedPhotos: Set<String>?
     var setupMedia: [String: Attachment]?
     // Retained for older archives and for cleanup when an account is deleted.
-    var callAttempts: [LocalCallAttempt]?
     var reportedHosts: Set<String>?
     var directoryFilter: DiscoveryFilter?
     var needsProfile: Bool?
@@ -160,8 +166,6 @@ struct ListenerBook: Codable {
 
 struct StudioArchive: Codable {
     var members: [String: ListenerBook] = [:]
-    var rehearsalPrepared: Bool?
-    var sampleConversationVersion: Int?
     var airMessages: [MarginNote]?
     var deliveries: [StampDelivery]?
     var notes: [MarginNote] = []
@@ -175,13 +179,6 @@ struct StampDelivery: Codable, Identifiable {
     let room: String
     let stampID: String
     let quantity: Int
-    var date = Date()
-}
-
-struct LocalCallAttempt: Codable, Identifiable {
-    var id = UUID()
-    let peer: String
-    let kind: String
     var date = Date()
 }
 

@@ -37,6 +37,7 @@ struct ReminderPage: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
     @State private var permission = UNAuthorizationStatus.notDetermined
+    @State private var showSettings = false
     @State private var scheduled = false
     @State private var busy = false
     private var description: String {
@@ -50,7 +51,7 @@ struct ReminderPage: View {
     var body: some View {
         Page("Notifications") {
             Text(description).font(.headline)
-            if permission != .notDetermined {
+            if showSettings && permission == .denied {
                 ActionLink("Open iOS settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
             }
             let opted = library.mine.preference("dailyReminder")
@@ -62,6 +63,7 @@ struct ReminderPage: View {
     }
     private func set(_ enabled: Bool) {
         guard let scope = library.actorID else { return }
+        showSettings = false
         busy = true
         Task {
             defer { busy = false }
@@ -73,7 +75,9 @@ struct ReminderPage: View {
                     let updated = await center.notificationSettings()
                     guard scope == library.actorID else { return }
                     guard StudioReminder.authorized(updated.authorizationStatus) else {
-                        permission = updated.authorizationStatus; library.notice = "Allow notifications in iOS settings to schedule a reminder."; return
+                        permission = updated.authorizationStatus
+                        showSettings = settings.authorizationStatus == .denied && updated.authorizationStatus == .denied
+                        return
                     }
                 } catch { if scope == library.actorID { library.notice = "Notification permission could not be read." }; return }
             }

@@ -2,17 +2,20 @@ import CryptoKit
 import Foundation
 import SwiftUI
 
+enum LibraryLocation {
+    static let directory = URL.applicationSupportDirectory.appending(path: "Lulu", directoryHint: .isDirectory)
+}
+
 @MainActor final class StudioLibrary: ObservableObject {
     @Published private(set) var archive = StudioArchive()
     @Published private(set) var actorID: String?
     @Published var notice: String?
     @Published private(set) var storageIssue: String?
-    static let base = URL.applicationSupportDirectory.appending(path: "NightDial", directoryHint: .isDirectory)
     @Published private(set) var threads: [String: CommunityPublishing.ThreadSnapshot] = [:]
     @Published private(set) var pendingHearts: Set<String> = []
     private var loadingDetails: [String: UUID] = [:]
     private var readVersions: [String: UUID] = [:]
-    private let file = StudioLibrary.base.appending(path: "desk-v1.json")
+    private let file = LibraryLocation.directory.appending(path: "desk-v1.json")
 
     @Published private var safetyMasks = Set(UserDefaults.standard.stringArray(forKey: "Safety.contentMasks") ?? [])
 
@@ -39,8 +42,8 @@ import SwiftUI
 
     func reopen() {
         do {
-            try FileManager.default.createDirectory(at: Self.base, withIntermediateDirectories: true)
-            var directory = Self.base
+            try FileManager.default.createDirectory(at: LibraryLocation.directory, withIntermediateDirectories: true)
+            var directory = LibraryLocation.directory
             var options = URLResourceValues()
             options.isExcludedFromBackup = true
             try directory.setResourceValues(options)
@@ -49,45 +52,10 @@ import SwiftUI
         } catch { storageIssue = "Your studio library could not be opened. Unlock your phone and try again." }
     }
 
-    func open(_ identity: MemberIdentity?, rehearsal: RehearsalAccounts?) {
+    func open(_ identity: MemberIdentity?) {
         actorID = nil
         threads.removeAll(); pendingHearts.removeAll(); readVersions.removeAll(); loadingDetails.removeAll()
         guard let identity, storageIssue == nil else { return }
-        if let rehearsal = rehearsal ?? (archive.rehearsalPrepared == true ? RehearsalAccounts.bundled : nil),
-           (archive.sampleConversationVersion ?? 0) < 4 {
-            guard change({ archive in
-                let host = rehearsal.host
-                let producer = rehearsal.producer
-                let note = "I’d start with the wide shot so you can see the whole street. Want me to send you that cut?"
-                let hostBio = "My favourite photos are usually the ones I took on the way home."
-                let producerBio = "I edit clips on the train. Headphones help."
-                if archive.rehearsalPrepared != true, archive.members[host.key] == nil, archive.members[producer.key] == nil {
-                    let hostCard = PersonalCard(name: host.suggestedName, bio: hostBio, discoverable: true)
-                    let producerCard = PersonalCard(name: producer.suggestedName, bio: producerBio, discoverable: true)
-                    archive.members[host.key] = ListenerBook(card: hostCard, follows: [producer.key])
-                    archive.members[producer.key] = ListenerBook(card: producerCard, follows: [host.key])
-                    archive.letters.append(DeskLetter(from: producer.key, to: host.key,
-                        body: note))
-                }
-                if archive.rehearsalPrepared == true {
-                    let previousOpeners = [
-                        "For the street video, should we open with the wide shot or the close-up? I can bring both cuts to the voice room.",
-                        "I pencilled in eight bars of vinyl crackle before the Night Shift opener. Should I fade it under your first line or cut it on the downbeat?"
-                    ]
-                    if let index = archive.letters.firstIndex(where: {
-                        $0.from == producer.key && $0.to == host.key && previousOpeners.contains($0.body)
-                    }) {
-                        archive.letters[index].body = note
-                    }
-                    if let name = archive.members[host.key]?.card.name, ["Night Shift Host", "Demo Creator", "Jules"].contains(name) { archive.members[host.key]?.card.name = host.suggestedName }
-                    if let name = archive.members[producer.key]?.card.name, ["Mara · Demo Producer", "Mara"].contains(name) { archive.members[producer.key]?.card.name = producer.suggestedName }
-                    if let bio = archive.members[host.key]?.card.bio, ["Sample host of the Night Shift rehearsal.", "Sample creator for short video posts.", "Street scenes and the details between takes."].contains(bio) { archive.members[host.key]?.card.bio = hostBio }
-                    if let bio = archive.members[producer.key]?.card.bio, ["Sample producer for the Night Shift soundcheck.", "Sample collaborator for video edits and voice room topics.", "I cut short films and collect ideas for the next shoot."].contains(bio) { archive.members[producer.key]?.card.bio = producerBio }
-                }
-                archive.sampleConversationVersion = 4
-                archive.rehearsalPrepared = true
-            }) else { return }
-        }
         if archive.members[identity.key] == nil {
             guard change({ $0.members[identity.key] = ListenerBook(card: PersonalCard(name: identity.suggestedName), needsProfile: true) }) else { return }
         }
@@ -143,7 +111,6 @@ import SwiftUI
             next.members[key]?.events.removeAll { $0.actor == id }
             next.members[key]?.drafts[id] = nil
             next.members[key]?.clearedThrough?[id] = nil
-            next.members[key]?.callAttempts?.removeAll { $0.peer == id }
             if let photos = next.members[key]?.likedPhotos { next.members[key]?.likedPhotos = photos.filter { !$0.hasPrefix(id + "/") } }
             next.members[key]?.lettersRead.subtract(letterIDs)
             next.members[key]?.hiddenNotes.subtract(noteIDs)
@@ -198,8 +165,7 @@ import SwiftUI
         guard !hasBlock(id) else { return nil }
         if let card = archive.members[id]?.card, id == actorID || card.discoverable {
             return HostCard(id: id, name: card.name, bio: card.bio, region: card.region,
-                            language: card.language ?? "", avatar: nil, portrait: nil,
-                            age: card.searchableDetails == true ? card.age : nil, gender: card.searchableDetails == true ? card.gender : nil)
+                            language: card.language ?? "", avatar: nil, portrait: nil)
         }
         return lineup.hosts.first { $0.id == id }
     }
@@ -417,13 +383,19 @@ import SwiftUI
         }
     }
 
-    /// One commit updates the sender, the local recipient (if present) and the room receipt.
+    func canGiveStamp(to program: Program) -> Bool {
+        program.kind == .stage && actorID != nil && program.hostID != actorID &&
+            archive.members[program.hostID] != nil && !hasBlock(program.hostID)
+    }
+
+    /// One commit updates both inventories and the room receipt.
     func deliver(_ stamp: RoomStamp, quantity: Int, to program: Program, usingCoins: Bool, lineup: Lineup, receipt: UUID) -> Bool {
-        guard let me = actorID, program.kind == .stage, (1...99).contains(quantity), program.hostID != me,
+        guard let me = actorID, canGiveStamp(to: program), (1...99).contains(quantity),
               programs(in: lineup).contains(where: { $0.id == program.id && $0.kind == .stage && $0.hostID == program.hostID }) else { return false }
         return change { graph in
             if graph.deliveries?.contains(where: { $0.id == receipt && $0.sender == me }) == true { return }
             guard var sender = graph.members[me] else { throw StudioIssue("Open your account again.") }
+            guard var recipient = graph.members[program.hostID] else { throw StudioIssue("This host cannot receive stamps.") }
             let total = quantity * stamp.cost
             if usingCoins {
                 guard total == 0 || sender.balance >= total else { throw StudioIssue("Your wallet needs \(total) coins for this gift.") }
@@ -433,11 +405,9 @@ import SwiftUI
                 sender.stamps[stamp.id, default: 0] -= quantity
             }
             let label = "\(quantity) × \(stamp.name)"
-            if var recipient = graph.members[program.hostID] {
-                recipient.stamps[stamp.id, default: 0] += quantity
-                recipient.events.append(DeskEvent(text: sender.card.name + " gave you " + label + ".", actor: me))
-                graph.members[program.hostID] = recipient
-            }
+            recipient.stamps[stamp.id, default: 0] += quantity
+            recipient.events.append(DeskEvent(text: sender.card.name + " gave you " + label + ".", actor: me))
+            graph.members[program.hostID] = recipient
             sender.events.append(DeskEvent(text: label + " recorded in " + program.title + ".", actor: nil))
             graph.members[me] = sender
             graph.deliveries = (graph.deliveries ?? []) + [StampDelivery(id: receipt, sender: me, host: program.hostID, room: program.id, stampID: stamp.id, quantity: quantity)]

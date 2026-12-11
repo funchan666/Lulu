@@ -22,7 +22,7 @@ final class PickedMedia: Identifiable {
 }
 
 enum MediaCabinet {
-    private static let root = URL.applicationSupportDirectory.appending(path: "NightDial/Media", directoryHint: .isDirectory)
+    private static let root = LibraryLocation.directory.appending(path: "Media", directoryHint: .isDirectory)
 
     static func clearAbandonedPicks() {
         let fm = FileManager.default
@@ -112,6 +112,16 @@ enum MediaCabinet {
             }
             return item
         } catch { discard(item); throw error }
+    }
+
+    static func saveContactPrint(_ jpeg: Data, owner: String) throws -> Attachment {
+        let directory = try directory(owner)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+                                                attributes: [.protectionKey: FileProtectionType.complete])
+        let photo = Attachment(owner: owner, file: "contact-print-" + UUID().uuidString + ".jpg",
+                               kind: .image, poster: nil, added: Date())
+        try jpeg.write(to: directory.appendingPathComponent(photo.file), options: [.atomic, .completeFileProtection])
+        return photo
     }
 
     static func discard(_ item: Attachment) {

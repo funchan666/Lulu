@@ -5,6 +5,7 @@ struct CreationDesk: View {
     @EnvironmentObject private var nav: DeskNavigation
     var body: some View {
         Page("Create") {
+            RowAction(title: "Frame press", detail: "Make a contact sheet from a clip") { nav.push(.framePress(nil)) }
             RowAction(title: "Video stage", detail: "Choose a recording") { nav.push(.videoStage) }
             RowAction(title: "Voice room", detail: "Start a topic and invite replies") { nav.push(.createRoom) }
             RowAction(title: "New post", detail: "Photo or clip") { nav.push(.publish) }
@@ -71,9 +72,9 @@ struct SetUpBooth: View {
                 PreferenceLine(title: "List in the studio directory", enabled: listed) { listed.toggle() }
             }
             if video {
-                Text(listed && library.mine.card.discoverable ? "This clip is visible in the studio directory for this installation." : "To share in Feed, list your profile in Me → Edit profile, add a video and list this room.").hint()
+                Text(listed && library.mine.card.discoverable ? "Other accounts on this iPhone can find this stage in the studio directory." : "For the community feed, submit your clip from New post.").hint()
             } else {
-                Text(listed && library.mine.card.discoverable ? "Accounts sharing this installation can open this room." : "Only you can open this room.").hint()
+                Text(listed && library.mine.card.discoverable ? "Other accounts on this iPhone can enter this room." : "Only you can open this room.").hint()
             }
             if let feedback { Text(feedback).hint() }
             FlowChoices {

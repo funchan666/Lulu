@@ -27,7 +27,7 @@ struct AboutStudio: View {
             let info = Bundle.main.infoDictionary ?? [:]
             Text("Version \(info["CFBundleShortVersionString"] as? String ?? "—") · Build \(info["CFBundleVersion"] as? String ?? "—")").hint()
             Text("Watch short videos, explore voice rooms and AI topics, and chat with your connections.")
-            Text("Optional coin packs are available in Me → Wallet. Spend coins in Me → Stamp shop to collect collectible stamps, or choose Room options → Give a stamp → Wallet in another host’s video stage to give a stamp.")
+            Text("Optional coin packs are available in Me → Wallet. The first saved Frame press print from each clip costs \(FramePress.firstPrintCost) coins. Spend \(CreatorTopic.suggestionCost) coins for a saved AI suggestion, buy stamps in Me → Stamp shop, or choose Room options → Give a stamp → Wallet on a stage that accepts gifts to give a stamp.")
             ForEach([PolicyLeaf.website, .terms, .privacy, .rules]) { leaf in RowAction(title: leaf.rawValue) { nav.push(.policy(leaf)) } }
         }
     }
@@ -61,10 +61,7 @@ struct AccountSwitcher: View {
     var body: some View {
         Page("Saved accounts") {
             ForEach(access.knownAccounts, id: \.id) { identity in
-                let builtIn = RehearsalAccounts.bundled.flatMap { pair in
-                    [pair.host, pair.producer].first { $0.id == identity.id }
-                }
-                let name = library.archive.members[identity.key]?.card.name ?? builtIn?.suggestedName ?? identity.suggestedName
+                let name = library.archive.members[identity.key]?.card.name ?? identity.suggestedName
                 if identity.id == access.member?.id { Text(name + " · Current").font(.headline) }
                 else { RowAction(title: name, detail: "Email sign-in") { proposed = identity.email } }
             }
