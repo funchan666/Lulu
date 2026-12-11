@@ -27,15 +27,23 @@ enum DeskPage: Hashable {
     @Published var paths: [DeskTab: [DeskPage]] = [:]
     @Published var contactPrompt: PrivateContactRequest?
 
+    @Published var videoSetup: PrivateContactRequest?
+
     func openChat(with peer: String, in library: StudioLibrary) {
-        guard let owner = library.actorID, owner != peer, library.archive.members[peer] != nil, !library.hasBlock(peer) else { return }
-        let request = PrivateContactRequest(owner: owner, peer: peer)
+        guard let owner = library.actorID, owner != peer, !library.hasBlock(peer) else { return }
+        push(.chat(peer))
+    }
+
+    @discardableResult
+    func requestContact(_ action: PrivateContactRequest.Action, with peer: String, in library: StudioLibrary) -> Bool {
+        guard let owner = library.actorID, owner != peer, !library.hasBlock(peer) else { return false }
+        let request = PrivateContactRequest(owner: owner, peer: peer, action: action)
         guard library.mutual(peer) else {
             contactPrompt = request
-            return
+            return false
         }
-        contactPrompt = nil
-        push(.chat(peer))
+        if action == .video { videoSetup = request }
+        return true
     }
 
     func push(_ page: DeskPage) {
@@ -110,8 +118,22 @@ struct RadioShell: View {
                 }
             }
         }
+        .studioSheet(item: $nav.videoSetup) { request in
+            if request.owner == library.actorID, library.mutual(request.peer),
+               let person = library.host(request.peer, in: lineup.list) {
+                LocalInputCheck(mode: .cameraPreview, peer: person)
+            }
+        }
+        .onChange(of: videoSetupAllowed) { _, allowed in
+            if !allowed { nav.videoSetup = nil }
+        }
         .environmentObject(nav)
         .onChange(of: nav.tab) { _, _ in playback.stop() }
+    }
+
+    private var videoSetupAllowed: Bool {
+        guard let request = nav.videoSetup, request.owner == library.actorID else { return false }
+        return library.mutual(request.peer) && library.host(request.peer, in: lineup.list) != nil
     }
 
     private var tabs: some View {
@@ -153,8 +175,8 @@ struct RadioShell: View {
         case .video(let id): VideoPostDetail(id: id)
         case .host(let id): HostPage(id: id)
         case .chat(let id):
-            if library.mutual(id) {
-                ConversationPage(peer: id)
+            if let owner = library.actorID, owner != id, library.host(id, in: lineup.list) != nil {
+                ConversationPage(peer: id).id(id)
             } else {
                 Page("Conversation") {
                     Text("This conversation is unavailable.").hint()

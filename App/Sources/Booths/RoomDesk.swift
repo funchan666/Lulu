@@ -70,7 +70,6 @@ struct RoomChatPreview: View {
     let program: Program
     let loaded: Bool?
     let unobstructed: Bool
-    let open: () -> Void
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
 
@@ -83,31 +82,20 @@ struct RoomChatPreview: View {
         let entries = library.roomMessages(program.id)
         let enabled = library.mine.preference("room.floatingMessages", default: true)
         let animate = unobstructed && phase == .active && !reduceMotion && !voiceOver && !typeSize.isAccessibilitySize
-        Button(action: open) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Glyph(name: "messages", size: 14)
-                    Text("Room chat").font(.caption.weight(.semibold))
-                    Glyph(name: "back", size: 9).rotationEffect(.degrees(180))
-                }.foregroundStyle(.white)
-                if enabled, let latest = entries.last {
+        if enabled {
+            Group {
+                if let latest = entries.last {
                     if animate {
                         RoomReplyTicker(entries: Array(entries.suffix(16)), name: author)
                     } else {
-                        Text("\(Text(author(latest)).bold().foregroundStyle(Ink.lilac))  \(latest.text)")
-                            .font(.footnote).foregroundStyle(.white).lineLimit(2)
+                        RoomReplyLine(entry: latest, author: author(latest))
                     }
-                } else if enabled {
-                    if loaded == nil { ResourceActivity("Loading replies…") }
-                    else {
-                        Text(loaded == true ? "Be the first to reply." : "Reconnecting…")
-                            .font(.footnote).foregroundStyle(.white.opacity(0.85))
-                    }
-                }
+                } else if loaded == nil { ResourceActivity("Loading replies…") }
+                else if loaded == false { Text("Reconnecting…").font(.footnote) }
             }
-            .multilineTextAlignment(.leading).padding(.vertical, 4)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
-        }.buttonStyle(PaperPress()).accessibilityHint("Opens the full conversation and reply options.")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 3)
+        }
     }
 
     private func author(_ entry: MarginNote) -> String {
@@ -116,63 +104,46 @@ struct RoomChatPreview: View {
     }
 }
 
+private struct RoomReplyLine: View {
+    let entry: MarginNote
+    let author: String
+
+    var body: some View {
+        Text("\(Text(author).bold().foregroundStyle(Ink.lilac))  \(entry.text)")
+            .font(.footnote).foregroundStyle(.white).lineLimit(2)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(Ink.mediaShade.opacity(0.78), in: RoundedRectangle(cornerRadius: 11))
+    }
+}
+
 private struct RoomReplyTicker: View {
     let entries: [MarginNote]
     let name: (MarginNote) -> String
-    @State private var visibleIDs: [UUID] = []
-    @State private var arrivals: [UUID] = []
     @State private var current: UUID?
-    @State private var began = Date.now
-    @ScaledMetric(relativeTo: .footnote) private var laneHeight: CGFloat = 34
-    private let seconds = 9.0
+    @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 47
 
     var body: some View {
         let ids = entries.map(\.id)
-        GeometryReader { lane in
-            if let entry = entries.first(where: { $0.id == current }) {
-                let byline = name(entry)
-                let width = lane.size.width
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { frame in
-                    let progress = CGFloat(min(1, max(0, frame.date.timeIntervalSince(began) / seconds)))
-                    Text("\(Text(byline).bold().foregroundStyle(Ink.lilac))  \(entry.text)")
-                        .font(.footnote).foregroundStyle(.white).lineLimit(1)
-                        .padding(.horizontal, 11).padding(.vertical, 5)
-                        .background(Ink.mediaShade.opacity(0.84), in: Capsule())
-                        .visualEffect { view, chip in
-                            view.offset(x: width - (width + chip.size.width) * progress)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+        ZStack(alignment: .leading) {
+            if let entry = entries.first(where: { $0.id == current }) ?? entries.last {
+                RoomReplyLine(entry: entry, author: name(entry))
+                    .id(entry.id)
+                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
+                                            removal: .move(edge: .top).combined(with: .opacity)))
             }
         }
-        .frame(height: laneHeight).clipped()
-        .onAppear { began = .now }
-        .onChange(of: ids, initial: true) { _, visible in
-            arrivals.removeAll { !visible.contains($0) }
-            if let current, visible.contains(current) {
-                arrivals.append(contentsOf: visible.filter { !visibleIDs.contains($0) })
-            } else {
-                arrivals.removeAll()
-                current = visible.last
-                began = .now
-            }
-            visibleIDs = visible
+        .frame(maxWidth: .infinity, alignment: .leading).frame(height: height).clipped()
+        .animation(.easeInOut(duration: 0.32), value: current)
+        .onChange(of: ids, initial: true) { previous, next in
+            if let arrival = next.first(where: { !previous.contains($0) }), !previous.isEmpty {
+                current = arrival
+            } else if current.map(next.contains) != true { current = next.last }
         }
-        .task(id: began) {
-            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
-            advance()
+        .task(id: ids + [current].compactMap { $0 }) {
+            guard ids.count > 1, let current, let index = ids.firstIndex(of: current) else { return }
+            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+            self.current = ids[(index + 1) % ids.count]
         }
-    }
-
-    // Resolve the next reply against the current list after the flight, including arrivals and removals.
-    private func advance() {
-        guard let first = visibleIDs.first else { return }
-        if !arrivals.isEmpty {
-            current = arrivals.removeFirst()
-        } else if let current, let index = visibleIDs.firstIndex(of: current), index + 1 < visibleIDs.count {
-            self.current = visibleIDs[index + 1]
-        } else { current = first }
-        began = .now
     }
 }
 
@@ -265,7 +236,6 @@ struct RoomReplies: View {
 
 struct RoomReplyComposer: View {
     let program: Program
-    var focusRequest = 0
     @EnvironmentObject private var library: StudioLibrary
     @FocusState private var focused: Bool
     @State private var message = ""
@@ -282,7 +252,6 @@ struct RoomReplyComposer: View {
                 TextField("Your reply…", text: $message, axis: .vertical)
                     .lineLimit(1...4).entryStyle().focused($focused)
                     .accessibilityLabel("Room reply").disabled(posting)
-                    .onChange(of: focusRequest) { _, _ in if !posting { focused = true } }
                     .onChange(of: message) { _, _ in requestID = UUID() }
                 Button(action: send) {
                     Glyph(name: "share", size: 23).frame(width: 46, height: 46)
@@ -457,6 +426,8 @@ struct RoomPanelPage: View {
             }.padding(.horizontal, 14).paperCard(radius: 17, edge: .clear)
 
             VStack(spacing: 0) {
+                control("messages", "All replies") { selectedTool = .chat }
+                Divider()
                 control("member", "Visitor history") { selectedTool = .audience }
                 Divider()
                 control("messages", "Room activity") { selectedTool = .activity }

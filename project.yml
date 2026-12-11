@@ -20,7 +20,24 @@ targets:
     platform: iOS
     sources:
       - path: App/Sources
-      - path: App/Resources
+        includes: ["**/*.swift"]
+      - path: App/Resources/Artwork.xcassets
+        buildPhase: resources
+      - path: App/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: App/Resources/StudioConfiguration.json
+        buildPhase: resources
+      - path: App/Resources/StudioLaunch.storyboard
+        buildPhase: resources
+      - path: App/Resources/Type/Barlow-LICENSE.txt
+        buildPhase: resources
+      - path: App/Resources/Type/Barlow-Regular.ttf
+        buildPhase: resources
+      - path: App/Resources/Type/BarlowSemiCondensed-SemiBold.ttf
+        buildPhase: resources
+      - path: App/Resources/Type/DMSerifText-Italic.ttf
+        buildPhase: resources
+      - path: App/Resources/Type/DMSerifText-License.txt
         buildPhase: resources
     settings:
       base:

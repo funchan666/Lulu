@@ -1,4 +1,3 @@
-import StoreKit
 import SwiftUI
 
 struct WalletPage: View {
@@ -8,60 +7,20 @@ struct WalletPage: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var guideOpen = false
 
-    var body: some View {
-        let available = coins.offers.filter { coins.products[$0.storeProductID] != nil }
-        Page("Wallet") {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .bottom, spacing: 12) {
-                    CoinBalanceSummary()
-                    Spacer()
-                    transactions
-                }
-                VStack(alignment: .leading, spacing: 4) { CoinBalanceSummary(); transactions }
-            }
-            Divider().overlay(Ink.rule)
-            VStack(alignment: .leading, spacing: 6) {
-                SectionName("Where to spend coins")
-                ActionLink("Frame press") { nav.push(.framePress(nil)) }
-                Text("The first saved contact sheet from each video costs \(FramePress.firstPrintCost) coins. Previewing and printing the same clip again are free.").hint()
-                Text("AI suggestions").font(.subheadline.bold()).padding(.top, 6)
-                Text("AI Topics costs \(CreatorTopic.suggestionCost) coins per saved AI result, including captions, shot lists and conversation starters. Opening a saved result is free.").hint()
-                Button { nav.push(.shop) } label: {
-                    HStack {
-                        Text("Stamp shop").font(.subheadline.bold())
-                        Glyph(name: "back", size: 10).rotationEffect(.degrees(180))
-                    }.foregroundStyle(Ink.link).frame(minHeight: 44).contentShape(Rectangle())
-                }.buttonStyle(PaperPress()).accessibilityHint("Browse stamps and prices")
-                let prices = RoomStamp.allCases.map(\.cost).filter { $0 > 0 }
-                if let low = prices.min(), let high = prices.max() {
-                    Text("Paid stamps cost \(low)–\(high) coins each. Free stamps are marked in the shop.").hint()
-                }
-                Text("Video stage gifts").font(.subheadline.bold()).padding(.top, 6)
-                Text("On a stage that accepts gifts, open Room options → Give a stamp. Choose Wallet to pay for the gift, or Bag to use stamps you already own at no extra cost.").hint()
-            }
+    @State private var selectedPackID: String?
 
-            VStack(alignment: .leading, spacing: 8) {
-                SectionName("Coin packs")
-                if coins.loading && available.isEmpty {
-                    ResourceActivity("Loading App Store prices…")
-                } else if !available.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(available) { offer in
-                            if offer.id != available.first?.id { Divider().overlay(Ink.rule.opacity(0.6)) }
-                            pack(offer)
-                        }
-                    }.padding(.horizontal, 14).paperCard(radius: 14, edge: .clear)
+    var body: some View {
+        Page("Wallet") {
+            balanceBanner
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Coin packs").font(Ink.sectionHeading).accessibilityAddTraits(.isHeader)
+                ForEach(coins.offers) { offer in
+                    pack(offer)
+                    if selectedPackID == offer.id, let status = coins.status { Text(status).hint() }
                 }
-                if let issue = coins.catalogIssue { Text(issue).hint() }
-                if let status = coins.status { Text(status).hint() }
-                if coins.purchasing { ResourceActivity("Waiting for Apple…") }
-                FlowChoices {
-                    ActionLink("Refresh prices") { coins.fetch() }
-                        .disabled(coins.loading || coins.purchasing)
-                    ActionLink("Check unfinished purchases") { Task { await coins.reconcilePurchases() } }
-                        .disabled(coins.purchasing)
-                }
-            }.padding(.top, 6)
+                if selectedPackID == nil, let status = coins.status { Text(status).hint() }
+            }
+            coinUses
             if !library.mine.coins.contains(where: { $0.id == "welcome-studio-credit" }) {
                 RowAction(title: "Welcome credit", detail: "Collect 12 studio coins") {
                     library.edit { book in
@@ -71,6 +30,8 @@ struct WalletPage: View {
                     }
                 }
             }
+            ActionLink("Check unfinished purchases") { selectedPackID = nil; Task { await coins.reconcilePurchases() } }
+                .disabled(coins.busy)
             Button { guideOpen.toggle() } label: {
                 Text(guideOpen ? "Hide wallet guide" : "Wallet guide")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Ink.link).frame(minHeight: 44)
@@ -78,32 +39,100 @@ struct WalletPage: View {
             if guideOpen {
                 Text("Daily check-ins earn 5 coins. You can collect the 12-coin welcome credit once. Open Transactions to see purchases, spending and refunds. Check unfinished purchases retries delivery of paid coins.").hint()
             }
-        }.task { coins.fetch() }
+        }.onDisappear { coins.cancelPriceLookup() }
+        .onChange(of: library.actorID) { _, _ in coins.cancelPriceLookup() }
     }
 
-    private var transactions: some View {
-        Button { nav.push(.ledger) } label: {
-            Text("Transactions").font(.subheadline.weight(.semibold)).foregroundStyle(Ink.link)
-                .frame(minHeight: 44)
-        }.buttonStyle(PaperPress())
-    }
-
-    @ViewBuilder private func pack(_ offer: StudioCoinPack) -> some View {
-        if let product = coins.products[offer.storeProductID] {
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
-            layout {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("\(offer.creditedCoins.formatted()) coins").font(.headline).monospacedDigit()
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                Button { coins.purchase(offer) } label: {
-                    Text(product.walletPrice).font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Ink.link).padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Ink.link.opacity(0.09), in: Capsule())
-                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                }.buttonStyle(PaperPress()).disabled(coins.purchasing || coins.loading)
-                    .accessibilityLabel("Buy " + offer.creditedCoins.formatted() + " coins for " + product.walletPrice)
-            }.padding(.vertical, 6)
+    private var balanceBanner: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Coin balance").font(Ink.supporting).foregroundStyle(.white.opacity(0.85))
+            Text(library.mine.preference("hideBalance") ? "Hidden" : library.mine.balance.formatted())
+                .font(.largeTitle.bold()).monospacedDigit()
+            Button { nav.push(.ledger) } label: {
+                HStack(spacing: 6) {
+                    Text("Transactions").font(Ink.compactAction)
+                    Glyph(name: "back", size: 10).rotationEffect(.degrees(180))
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(PaperPress())
         }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 18).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            GeometryReader { bounds in
+                ZStack(alignment: .trailing) {
+                    Ink.mediaShade
+                    StudioArt(name: "CoinPress")
+                        .frame(width: bounds.size.width * 0.52, height: bounds.size.height)
+                        .clipped()
+                        .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .leading, endPoint: .trailing))
+                        .opacity(typeSize.isAccessibilitySize ? 0.2 : 0.8)
+                }
+            }.accessibilityHidden(true)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var coinUses: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Where to spend coins").font(Ink.sectionHeading).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 10) {
+                Button { nav.push(.framePress(nil)) } label: {
+                    spendLabel("Frame press", detail: "\(FramePress.firstPrintCost) coins for the first sheet from a clip. Previews and reprints are free.", opensPage: true)
+                }.buttonStyle(PaperPress())
+                Divider()
+                spendLabel("AI suggestions", detail: "\(CreatorTopic.suggestionCost) coins per saved suggestion. Reopen it anytime for free.")
+                Divider()
+                let prices = RoomStamp.allCases.map(\.cost).filter { $0 > 0 }
+                if let low = prices.min(), let high = prices.max() {
+                    Button { nav.push(.shop) } label: {
+                        spendLabel("Stamp shop", detail: "Paid stamps cost \(low)–\(high) coins each. Free stamps are marked in the shop.", opensPage: true)
+                    }.buttonStyle(PaperPress())
+                    Divider()
+                }
+                spendLabel("Video stage gifts", detail: "Pay the stamp price, or send a stamp from your bag at no extra cost.")
+            }.padding(14).paperCard(radius: 14, edge: .clear)
+        }
+    }
+
+    private func spendLabel(_ title: String, detail: String, opensPage: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(title).font(Ink.actionLabel)
+                Spacer(minLength: 8)
+                if opensPage { Glyph(name: "back", size: 12).rotationEffect(.degrees(180)) }
+            }
+            Text(detail).hint()
+        }.multilineTextAlignment(.leading).frame(minHeight: 44).contentShape(Rectangle())
+    }
+
+    private func pack(_ offer: StudioCoinPack) -> some View {
+        let checking = coins.checkingPackID == offer.id
+        let paying = coins.payingPackID == offer.id
+        let label = checking ? "Checking…" : (paying ? "Waiting…" : "View price")
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return Button {
+            selectedPackID = offer.id
+            coins.purchase(offer)
+        } label: {
+            layout {
+                HStack(spacing: 12) {
+                    StudioArt(name: "TokenSingle").frame(width: 34, height: 34)
+                        .clipShape(Circle()).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(offer.creditedCoins.formatted()).font(Ink.sectionHeading).monospacedDigit()
+                        Text("coins").font(.caption).foregroundStyle(Ink.subtle)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                Text(label).font(Ink.actionLabel).foregroundStyle(.white)
+                    .padding(.horizontal, 16).frame(minHeight: 44)
+                    .background(Ink.violet, in: Capsule())
+            }.padding(12).paperCard(radius: 14, edge: .clear).contentShape(Rectangle())
+        }.buttonStyle(PaperPress()).disabled(coins.busy)
+            .accessibilityLabel(offer.creditedCoins.formatted() + " coins. " + label)
+            .accessibilityHint("Opens the App Store price and purchase confirmation.")
     }
 }
 

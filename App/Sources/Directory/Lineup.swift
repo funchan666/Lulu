@@ -23,7 +23,6 @@ struct HostCard: Codable, Identifiable, Hashable {
     var avatar: String?
     var portrait: String?
     var gallery: [String]?
-    // Optional for older published catalogs. These IDs describe relationships between catalog hosts only.
     var followingHostIDs: [String]?
 }
 
@@ -100,6 +99,32 @@ struct Program: Codable, Identifiable, Hashable {
 
 }
 
+private struct RoomCast: Decodable {
+    struct Assignment: Decodable {
+        let originalHost: String
+        let host: String
+        let guests: [String]
+    }
+    let members: [HostCard]
+    let rooms: [String: Assignment]
+
+    let connections: [String: [String]]
+
+    static func load() async throws -> RoomCast {
+        let url = StudioConfiguration.editorialRoot.appendingPathComponent("room-lineups.json")
+        let data = try await StudioHTTP.bytes(at: url)
+        let cast = try JSONDecoder().decode(RoomCast.self, from: data)
+        let seats = cast.rooms.values.flatMap { [$0.host] + $0.guests }
+        let portraits = cast.members.compactMap(\.avatar)
+        guard Set(seats).count == seats.count,
+              Set(cast.members.map(\.id)).count == cast.members.count,
+              Set(portraits).count == cast.members.count else {
+            throw StudioIssue("The room lineup contains a duplicate profile or portrait.")
+        }
+        return cast
+    }
+}
+
 struct Lineup: Codable {
     let version: Int
     var hosts: [HostCard]
@@ -126,6 +151,38 @@ struct Lineup: Codable {
         return self
     }
 
+    fileprivate func withGuestLineups(_ cast: RoomCast?, excluding removed: Set<String>) throws -> Self {
+        var result = self
+        guard let cast else {
+            result.programs.removeAll { $0.kind == .booth && $0.creditedSeats == nil }
+            return result
+        }
+        for i in result.hosts.indices where result.hosts[i].followingHostIDs == nil {
+            result.hosts[i].followingHostIDs = cast.connections[result.hosts[i].id]
+        }
+        var available = Set(hosts.map(\.id))
+        result.programs = programs.compactMap { program in
+            guard program.kind == .booth, program.creditedSeats == nil,
+                  let assignment = cast.rooms[program.id], assignment.originalHost == program.hostID else { return program }
+            guard !removed.contains(assignment.host) else { return nil }
+            var room = program
+            let guests = assignment.guests.filter { !removed.contains($0) }.prefix(max(0, room.seats - 2))
+            for id in [assignment.host] + Array(guests) where !available.contains(id) {
+                if let person = cast.members.first(where: { $0.id == id }) {
+                    result.hosts.append(person)
+                    available.insert(id)
+                }
+            }
+            if assignment.host != program.hostID {
+                room.hostID = assignment.host
+                room.cover = result.hosts.first(where: { $0.id == room.hostID })?.avatar
+            }
+            room.creditedSeats = guests.enumerated().map { SeatCredit(number: $0.offset + 2, hostID: $0.element) }
+            return room
+        }
+        return try result.checked()
+    }
+
     private static func validID(_ id: String) -> Bool {
         !id.isEmpty && id.count <= 100 && UUID(uuidString: id) == nil && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
     }
@@ -149,6 +206,7 @@ struct StudioCoinPack: Identifiable {
 }
 
 struct StudioConfiguration: Decodable {
+    static let editorialRoot = URL(string: "https://lulu-studio-media.pages.dev")!
     static let projectURL = URL(string: "https://gzgkpzsyyydwcyndxlyf.supabase.co")!
     static let publishableKey = "sb_publishable_nwsrvAHyJCcwsLXCxKrsjA_VhYACMyD"
     let mediaRoot: String
@@ -209,8 +267,8 @@ enum StudioHTTP {
     @Published private(set) var extraRoomsUnavailable = false
     @Published private(set) var connected = true
     @Published private(set) var revision = 0
+    let pictures = CatalogPictures()
     private var request: Task<Void, Never>?
-    private var copyByProgram: [String: String] = [:]
     private let network = NWPathMonitor()
 
     init() {
@@ -229,13 +287,16 @@ enum StudioHTTP {
     }
 
     func artworkURL(_ key: String?) -> URL? {
+        if let key, key.hasPrefix("room-portraits/"), key.hasSuffix(".jpg") {
+            return storageURL(key, root: StudioConfiguration.editorialRoot)
+        }
         guard let key, key.hasPrefix("images/") || key.hasPrefix("frames/"), let url = storageURL(key),
               ["jpg", "jpeg", "webp", "png", "heic"].contains(url.pathExtension.lowercased()) else { return nil }
         return url
     }
 
-    private func storageURL(_ key: String) -> URL? {
-        guard let root = StudioConfiguration.https(StudioConfiguration.current.mediaRoot), root.query == nil, root.fragment == nil,
+    private func storageURL(_ key: String, root: URL? = StudioConfiguration.https(StudioConfiguration.current.mediaRoot)) -> URL? {
+        guard let root, root.query == nil, root.fragment == nil,
               !key.hasPrefix("/"), !key.contains("%"), !key.contains("\\"), !key.contains(":"),
               !key.contains("?"), !key.contains("#") else { return nil }
         let parts = key.split(separator: "/", omittingEmptySubsequences: false)
@@ -254,26 +315,33 @@ enum StudioHTTP {
                 guard StudioConfiguration.readable else { throw StudioIssue("The studio configuration could not be read.") }
                 guard connected else { throw StudioIssue("The lineup is offline. Reconnect and retry.") }
                 guard let url = storageURL("lineup.json") else { throw StudioIssue("The media address could not be read.") }
+                async let moderation = CommunityPublishing.catalogRemovals()
+                async let castRequest = try? RoomCast.load()
                 async let copyRequest = try? CommunityPublishing.catalogCopy()
                 let data = try await StudioHTTP.bytes(at: url)
                 var current = try JSONDecoder().decode(Lineup.self, from: data).checked()
-                let removals = try await CommunityPublishing.catalogRemovals()
+                let removals = try await moderation
                 let removedHosts = Set(removals.filter { $0.kind == "host" }.map(\.subject))
                 let removedPrograms = Set(removals.filter { $0.kind == "program" }.map(\.subject))
                 func allowed(_ program: Program) -> Bool { !removedPrograms.contains(program.id) && !removedHosts.contains(program.hostID) }
                 current.hosts.removeAll { removedHosts.contains($0.id) }
                 current.programs = current.programs.filter(allowed)
-                let copy = await copyRequest ?? copyByProgram
-                try Task.checkCancellation()
-                copyByProgram = copy
                 for i in current.programs.indices {
-                    if let body = copy[current.programs[i].id] { current.programs[i].editorialCopy = body }
                     current.programs[i].creditedSeats?.removeAll { removedHosts.contains($0.hostID) }
                     current.programs[i].replay?.removeAll { removedHosts.contains($0.hostID) }
                 }
                 try Task.checkCancellation()
-                if !catalogReady { list = current }
-                catalogReady = true
+                if !catalogReady {
+                    list = try current.withGuestLineups(nil, excluding: removedHosts)
+                    catalogReady = true
+                }
+                let copy = await copyRequest ?? [:]
+                let cast = await castRequest
+                try Task.checkCancellation()
+                extraRoomsUnavailable = cast == nil
+                for i in current.programs.indices {
+                    if let body = copy[current.programs[i].id] { current.programs[i].editorialCopy = body }
+                }
                 if let roomsURL = storageURL("voice-rooms-v1.json") {
                     do {
                         let bytes = try await StudioHTTP.bytes(at: roomsURL)
@@ -296,11 +364,11 @@ enum StudioHTTP {
                     }
                 }
                 guard !Task.isCancelled else { return }
-                list = current
+                list = try current.withGuestLineups(cast, excluding: removedHosts)
                 loading = false
             } catch {
                 guard !Task.isCancelled else { return }
-                if !background { list = .empty; catalogReady = false }
+                list = .empty; catalogReady = false
                 issue = error.localizedDescription
                 loading = false
             }
@@ -316,6 +384,7 @@ enum StudioHTTP {
 
     private func setNetwork(_ online: Bool) {
         guard online != connected else { return }
+        if !online { pictures.clear() }
         connected = online
         list = .empty
         catalogReady = false

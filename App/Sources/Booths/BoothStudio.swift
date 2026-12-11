@@ -145,8 +145,11 @@ struct RoomMusic: View {
     @State private var issue: String?
     @State private var volume: Float = 0.7
     @State private var showingTracks = false
+    @State private var tracks: [CueTrack] = []
+    @State private var tracksLoading = false
+    @State private var tracksFailed = false
+    @State private var trackAttempt = 0
     @State private var chosen: CueTrack?
-    @State private var cueLoad: Task<Void, Never>?
     @State private var copyTask: Task<Void, Never>?
 
     var body: some View {
@@ -154,16 +157,14 @@ struct RoomMusic: View {
             HStack(spacing: 8) { Glyph(name: "phones", size: 18); SectionName("Booth music") }
             ActionLink(showingTracks ? "Close track list" : "Backing tracks") { showingTracks.toggle() }
             if showingTracks {
-                ForEach(CueTrack.allCases, id: \.self) { track in
+                if tracksLoading { ResourceActivity("Loading backing tracks…") }
+                if tracksFailed { ActionLink("Reload backing tracks") { trackAttempt += 1 } }
+                ForEach(tracks) { track in
                     ActionLink(chosen == track && playback.active == track.url && playback.canPause ? "Pause " + track.title : track.title) {
-                        cueLoad?.cancel()
-                        cueLoad = Task {
-                            do {
-                                let url = try await track.prepare()
-                                guard !Task.isCancelled else { return }
-                                chosen = track; playback.toggle(url, loop: true); playback.player.volume = volume
-                            } catch { if !Task.isCancelled { issue = "This track could not be opened." } }
-                        }
+                        issue = nil
+                        chosen = track
+                        playback.toggle(track.url, loop: true)
+                        playback.player.volume = volume
                     }
                 }
             }
@@ -186,6 +187,21 @@ struct RoomMusic: View {
             ActionLink(loading ? "Importing…" : "Choose an audio file") { importing = true }.disabled(loading)
             if let issue = issue ?? playback.fault { Text(issue).hint() }
         }
+        .task(id: showingTracks ? trackAttempt : nil) {
+            guard showingTracks else { tracks = []; return }
+            tracks = []
+            tracksFailed = false
+            tracksLoading = true
+            do {
+                let updated = try await CueTrack.catalog()
+                try Task.checkCancellation()
+                tracks = updated
+            } catch {
+                guard !Task.isCancelled else { return }
+                tracksFailed = true
+            }
+            tracksLoading = false
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
             guard case .success(let url) = result, let owner = library.actorID else { return }
             loading = true
@@ -204,6 +220,6 @@ struct RoomMusic: View {
                     }
                 } catch { issue = error.localizedDescription }
             }
-        }.onDisappear { copyTask?.cancel(); cueLoad?.cancel() }
+        }.onDisappear { copyTask?.cancel() }
     }
 }

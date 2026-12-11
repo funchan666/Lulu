@@ -40,7 +40,6 @@ struct MemberIdentity: Codable, Equatable {
     let verifier: Data?
     var key: String { id.uuidString }
 
-    // Older provider-only records have no password proof. They cannot open an email session.
     var supportsEmailSignIn: Bool {
         guard let email, !email.isEmpty, let salt, let verifier else { return false }
         return salt.count == 24 && verifier.count == 32

@@ -12,7 +12,6 @@ struct ProgramPage: View {
     @State private var fullImage = false
     @State private var roomPanel: RoomTool?
     @State private var repliesLoaded: Bool?
-    @State private var replyFocusRequest = 0
     @StateObject private var line = RehearsalLine()
     @State private var afterPanel: DeskPage?
     @State private var leaving = false
@@ -20,6 +19,10 @@ struct ProgramPage: View {
     @State private var blocking: String?
     @Environment(\.scenePhase) private var appPhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selectedMicSeat: Int?
+    @State private var micOwner: String?
+    @State private var requestedMicSeat: Int?
+    @State private var occupiedMicSeat: Int?
     @State private var seat: Int?
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -56,12 +59,19 @@ struct ProgramPage: View {
         }
         .refreshable { await lineup.reload() }
         .onChange(of: program?.id) { _, current in
-            if current == nil { playback.stop(); line.finish(); screening = false; roomPanel = nil; fullImage = false }
+            if current == nil { playback.stop(); line.finish(); screening = false; roomPanel = nil; fullImage = false; leaveMicSeat() }
         }
         .onAppear { if let program { library.visit(program) } }
         .onChange(of: appPhase) { _, phase in if phase == .background { line.finish() } }
         .onChange(of: program?.id) { _, _ in if let program { library.visit(program) } }
-        .onDisappear { if !screening { playback.stop(); line.finish() } }
+        .onDisappear { leaveMicSeat(); if !screening { playback.stop(); line.finish() } }
+        .onChange(of: program?.roomSeats.filter { $0.occupant == nil }.map(\.number)) { _, available in
+            if let requestedMicSeat, available?.contains(requestedMicSeat) != true { leaveMicSeat() }
+        }
+        .onChange(of: library.mine.micRequests?[id]) { _, request in
+            if requestedMicSeat != nil, library.isPrivateRoom(id), request?.decision != .approved { leaveMicSeat() }
+        }
+        .onChange(of: library.actorID) { _, _ in selectedMicSeat = nil; leaveMicSeat() }
         .studioSheet(item: $roomPanel, onDismiss: {
             if let destination = afterPanel { afterPanel = nil; nav.push(destination) }
             if leaving { leaving = false; nav.pop(.room(id)) }
@@ -185,17 +195,26 @@ struct ProgramPage: View {
 
                         roomSeatLayout(program)
                             .padding(.top, 16).padding(.bottom, 12)
+                        micSeatControls(program)
                     }.padding(.bottom, 12).frame(maxWidth: 680).pageMargins()
                         .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: .top)
                 }.scrollDismissesKeyboard(.interactively)
             }
 
+            if let requestedMicSeat {
+                LocalInputCheck(mode: .roomMic, seatNumber: requestedMicSeat, onReady: {
+                    if self.requestedMicSeat == requestedMicSeat, library.isPrivateRoom(id) { occupiedMicSeat = requestedMicSeat }
+                }, onStop: {
+                    if occupiedMicSeat == requestedMicSeat { occupiedMicSeat = nil }
+                }, onLeave: leaveMicSeat)
+                    .id(requestedMicSeat).frame(maxWidth: 680).pageMargins()
+            }
             RoomChatPreview(program: program, loaded: library.isPrivateRoom(id) ? true : repliesLoaded,
-                            unobstructed: roomPanel == nil && !roomSafety) { roomPanel = .chat }
+                            unobstructed: roomPanel == nil && !roomSafety)
                 .frame(maxWidth: 680).pageMargins()
             let dock = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))
             dock {
-                RoomReplyComposer(program: program, focusRequest: replyFocusRequest)
+                RoomReplyComposer(program: program)
                 Button { roomPanel = .options } label: {
                     Text("•••").font(.body.bold()).foregroundStyle(.white)
                         .frame(width: 42, height: 36).background(Ink.mediaShade.opacity(0.85), in: Capsule())
@@ -211,6 +230,7 @@ struct ProgramPage: View {
 
     private func roomSeatLayout(_ program: Program) -> some View {
         let guests = program.roomSeats.filter { $0.occupant != program.hostID }
+        let reservations = library.seatRequests(in: program).filter { $0.request.decision == .approved }
         let minimumWidth: CGFloat = typeSize.isAccessibilitySize ? 106 : 68
         let columns = [GridItem(.adaptive(minimum: minimumWidth), spacing: 10, alignment: .top)]
         return VStack(spacing: 12) {
@@ -222,36 +242,128 @@ struct ProgramPage: View {
                     ForEach(guests) { seat in
                         if let occupant = seat.occupant {
                             if let person = library.host(occupant, in: lineup.list) {
-                                stageSeat(person, role: "Seat \(seat.number)", lead: false)
+                                stageSeat(person, role: "Guest", lead: false)
                             } else {
                                 unfilledSeat(seat.number, reserved: true)
                             }
                         } else {
-                            unfilledSeat(seat.number, reserved: false)
+                            if let booking = reservations.first(where: { $0.request.seat == seat.number && $0.member != library.actorID }) {
+                                if let guest = library.host(booking.member, in: lineup.list) {
+                                    stageSeat(guest, role: "Reserved", lead: false)
+                                } else { unfilledSeat(seat.number, reserved: true) }
+                            } else { unfilledSeat(seat.number, reserved: false) }
                         }
                     }
                 }
                 .frame(maxWidth: CGFloat(min(guests.count, 4)) * (minimumWidth + 14))
             }
-            Text(program.openSeatLabel).font(.caption.weight(.semibold))
+            let remaining = max(0, program.openSeatCount - reservations.count)
+            Text(remaining == 1 ? "1 open seat" : "\(remaining) open seats").font(.caption.weight(.semibold))
                 .foregroundStyle(.white).padding(.horizontal, 10).padding(.vertical, 4)
                 .background(Ink.mediaShade.opacity(0.62), in: Capsule())
         }.frame(maxWidth: .infinity)
     }
 
     private func unfilledSeat(_ number: Int, reserved: Bool) -> some View {
-        Button { replyFocusRequest += 1 } label: {
+        let mine = occupiedMicSeat == number
+        let approved = library.mine.micRequests?[id] == MicSeatRequest(seat: number, decision: .approved)
+        return Button {
+            if mine { leaveMicSeat() }
+            else if requestedMicSeat == nil { selectedMicSeat = number }
+        } label: {
             VStack(spacing: 5) {
-                StudioArt(name: "OpenRoomSeat", fit: true)
-                    .frame(width: 32, height: 32).frame(width: 48, height: 48)
-                    .background(Ink.mediaShade.opacity(0.64), in: Circle())
-                    .overlay { Circle().strokeBorder(Ink.lilac.opacity(0.68), lineWidth: 1) }
+                if mine || approved {
+                    MediaArtwork(url: library.mine.card.avatar.flatMap { MediaCabinet.url($0) }, plate: "PortraitPlate")
+                        .frame(width: 48, height: 48).clipShape(Circle())
+                } else {
+                    StudioArt(name: "OpenRoomSeat", fit: true)
+                        .frame(width: 32, height: 32).frame(width: 48, height: 48)
+                        .background(Ink.mediaShade.opacity(0.64), in: Circle())
+                        .overlay { Circle().strokeBorder(Ink.lilac.opacity(0.68), lineWidth: 1) }
+                }
                 Text("Seat \(number)").font(.caption.weight(.semibold))
-                Text(reserved ? "Reserved" : "Open").font(.caption2).foregroundStyle(.white.opacity(0.86))
+                Text(reserved ? "Reserved" : (mine ? "You" : (approved ? "Approved" : "Open"))).font(.caption2).foregroundStyle(.white.opacity(0.86))
             }.frame(maxWidth: .infinity).contentShape(Rectangle())
-        }.buttonStyle(PaperPress()).disabled(reserved)
-            .accessibilityLabel("Seat \(number), " + (reserved ? "reserved" : "open"))
-            .accessibilityHint(reserved ? "" : "Write a reply to the room topic.")
+        }.buttonStyle(PaperPress()).disabled(reserved || (requestedMicSeat != nil && !mine))
+            .accessibilityLabel("Seat \(number), " + (reserved ? "reserved" : (mine ? "leave seat" : "seat options")))
+            .accessibilityHint(reserved ? "" : "View seat and host approval options.")
+    }
+
+    @ViewBuilder private func micSeatControls(_ room: Program) -> some View {
+        if library.actorID == room.hostID {
+            let requests = library.seatRequests(in: room).filter { $0.request.decision != .declined }
+            if !requests.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Mic requests").font(.headline)
+                    ForEach(requests, id: \.member) { item in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text((library.archive.members[item.member]?.card.name ?? "Guest") + " · Seat " + String(item.request.seat))
+                                .font(.subheadline.bold())
+                            FlowChoices {
+                                if item.request.decision == .pending {
+                                    ActionLink("Approve") { library.decideMic(for: item.member, in: room, approve: true) }
+                                }
+                                ActionLink(item.request.decision == .approved ? "Release seat" : "Decline") {
+                                    library.decideMic(for: item.member, in: room, approve: false)
+                                }
+                            }
+                        }
+                    }
+                }.padding(12).paperCard(radius: 14)
+            }
+            if selectedMicSeat != nil, requestedMicSeat == nil {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("You host this room. Approve guest requests here.").hint()
+                    if let hostSeat = room.roomSeats.first(where: { $0.occupant == room.hostID }) {
+                        ActionLink("Check host mic") { startMicCheck(hostSeat.number) }
+                    }
+                    ActionLink("Done") { selectedMicSeat = nil }
+                }
+            }
+        } else if requestedMicSeat == nil {
+            let stored = library.mine.micRequests?[id]
+            if let number = stored?.seat ?? selectedMicSeat {
+                VStack(alignment: .leading, spacing: 5) {
+                    if stored?.decision == .approved {
+                        Text("Host approved · Seat " + String(number)).font(.headline)
+                        ActionLink("Take mic") { startMicCheck(number) }
+                    } else if stored?.decision == .pending {
+                        Text("Seat " + String(number) + " · Waiting for host approval").font(.subheadline.bold())
+                    } else if stored?.decision == .declined {
+                        Text("Seat request declined").font(.subheadline.bold())
+                    } else {
+                        Text("Seat " + String(number) + " · Host approval required").font(.subheadline.bold())
+                        if library.isPrivateRoom(id) {
+                            ActionLink("Request seat") {
+                                if !library.requestMic(number, in: room) { library.notice = "This seat is unavailable." }
+                            }
+                        } else {
+                            Text("This guest lineup is fixed. You can check your mic privately.").hint()
+                            ActionLink("Check my mic") { startMicCheck(number) }
+                        }
+                    }
+                    ActionLink(stored?.decision == .approved ? "Release seat" : (stored?.decision == .pending ? "Cancel request" : "Dismiss")) {
+                        if stored != nil { library.edit { $0.micRequests?[id] = nil } }
+                        selectedMicSeat = nil
+                    }
+                }.padding(12).frame(maxWidth: .infinity, alignment: .leading).paperCard(radius: 14)
+            }
+        }
+    }
+
+    private func startMicCheck(_ number: Int) {
+        micOwner = library.actorID
+        selectedMicSeat = nil
+        requestedMicSeat = number
+    }
+
+    private func leaveMicSeat() {
+        if requestedMicSeat != nil, let micOwner, micOwner == library.actorID, library.mine.micRequests?[id]?.decision == .approved {
+            library.edit { $0.micRequests?[id] = nil }
+        }
+        micOwner = nil
+        occupiedMicSeat = nil
+        requestedMicSeat = nil
     }
 
     private func stageSeat(_ person: HostCard, role: String, lead: Bool) -> some View {

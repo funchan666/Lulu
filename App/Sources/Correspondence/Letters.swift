@@ -37,7 +37,7 @@ struct LettersPage: View {
                 let rooms = library.programs(in: lineup.list).filter {
                     $0.kind == .booth && library.mine.follows.contains($0.hostID) && library.matchesDiscoveryHost($0, in: lineup.list)
                 }
-                followedRooms(rooms)
+                roomInvitation(rooms.first)
             }
             HStack {
                 ChoiceStrip(options: ["Messages", "People"], choice: $section)
@@ -160,27 +160,60 @@ struct LettersPage: View {
         }
     }
 
-    private func followedRooms(_ rooms: [Program]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Rooms from people you follow").font(.subheadline.bold().italic())
-            Button {
-                if let room = rooms.first { nav.push(.room(room.id)) } else { nav.tab = .rooms }
-            } label: {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(rooms.first?.title ?? "Find a room to join").font(.subheadline.bold())
-                        Text(rooms.first?.roomTopic ?? "Explore topics and follow a host you like.")
-                            .font(.caption).foregroundStyle(Ink.subtle)
-                        Text(rooms.isEmpty ? "Explore rooms" : "Enter room").font(.caption.bold())
-                            .padding(.horizontal, 10).padding(.vertical, 5)
-                            .background(Ink.selected, in: Capsule())
+    private func roomInvitation(_ room: Program?) -> some View {
+        let host = room.flatMap { library.host($0.hostID, in: lineup.list) }
+        let title = room?.title ?? "Explore voice rooms"
+        let detail = host.map { "Hosted by " + $0.name } ?? room?.roomTopic ?? "Browse by topic or host."
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        return Button {
+            if let room { nav.push(.room(room.id)) } else { nav.tab = .rooms }
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                if room != nil {
+                    Text("Room from a host you follow")
+                        .font(.caption.weight(.semibold)).foregroundStyle(Ink.lilac)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Text(title).font(Ink.sectionHeading)
+                    Glyph(name: "back", size: 12)
+                        .rotationEffect(.degrees(180))
+                        .flipsForRightToLeftLayoutDirection(true)
+                }
+                Text(detail).font(Ink.supporting).foregroundStyle(.white.opacity(0.86))
+            }
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 16)
+            .padding(.leading, 18)
+            .padding(.trailing, typeSize.isAccessibilitySize ? 18 : 68)
+            .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
+            .background {
+                GeometryReader { bounds in
+                    ZStack(alignment: .trailing) {
+                        Ink.mediaShade
+                        StudioArt(name: "RooftopRoom")
+                            .frame(width: bounds.size.width * 0.48, height: bounds.size.height)
+                            .clipped()
+                            .mask {
+                                LinearGradient(stops: [
+                                    .init(color: .clear, location: 0),
+                                    .init(color: .black.opacity(0.36), location: 0.38),
+                                    .init(color: .black, location: 1)
+                                ], startPoint: .leading, endPoint: .trailing)
+                            }
+                            .opacity(typeSize.isAccessibilitySize ? 0.35 : 0.92)
                     }
-                    Spacer(minLength: 0)
-                    StudioArt(name: "string-phone", collection: .welcome)
-                        .frame(width: 70, height: 74).clipShape(RoundedRectangle(cornerRadius: 9))
-                }.padding(12).paperCard(radius: 14)
-            }.buttonStyle(PaperPress())
+                }
+                .accessibilityHidden(true)
+            }
+            .clipShape(shape)
+            .contentShape(shape)
         }
+        .buttonStyle(PaperPress())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title, detail].joined(separator: ". "))
+        .accessibilityHint(room == nil ? "Opens the room directory." : "Opens this room.")
     }
 
     private func inboxTile(_ art: String, _ title: String, _ tint: Color, _ route: DeskPage, unread: Int = 0) -> some View {
@@ -284,6 +317,7 @@ struct ConversationPage: View {
     @State private var openedBy: String?
     @State private var writer: Task<Void, Never>?
     @State private var picked: PickedMedia?
+    @FocusState private var composing: Bool
     @State private var chatOptions = false
     @State private var expanded = false
     @State private var phrases = false
@@ -302,6 +336,10 @@ struct ConversationPage: View {
                     if let host {
                         Text(host.name).font(.headline).lineLimit(2)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        GlyphButton(name: "feed", label: "Video call") {
+                            composing = false
+                            nav.requestContact(.video, with: peer, in: library)
+                        }
                         ActionLink("Options") { chatOptions = true }
                     }
                 } content: {
@@ -368,9 +406,9 @@ struct ConversationPage: View {
                     }
                     HStack {
                         GlyphButton(name: "plus", label: "Attachments and quick phrases") { expanded.toggle() }
-                        TextField("Message", text: Binding(get: { draft }, set: { draft = String($0.prefix(2000)) }), axis: .vertical).lineLimit(1...4).entryStyle()
+                        TextField("Message", text: Binding(get: { draft }, set: { draft = String($0.prefix(2000)) }), axis: .vertical).lineLimit(1...4).focused($composing).entryStyle()
                         Button(sending ? "Saving…" : "Send") { send() }
-                            .buttonStyle(ConsoleButton()).disabled(sending || !library.mutual(peer) || (draft.trimmed.isEmpty && picked == nil))
+                            .buttonStyle(ConsoleButton()).disabled(sending || (draft.trimmed.isEmpty && picked == nil))
                     }
                 }.disabled(sending).pageMargins().padding(.vertical, 4)
                     .padding(.bottom, 10).background(Ink.ground)
@@ -438,10 +476,14 @@ struct ConversationPage: View {
         if !new.isEmpty { library.edit { $0.lettersRead.formUnion(new) } }
     }
     private func send() {
-        guard !sending else { return }
-        guard library.mutual(peer) else { library.notice = "Both listeners must follow each other. Your draft is saved."; return }
+        guard !sending, let openedBy, openedBy == library.actorID else { return }
         let text = draft
         guard !text.trimmed.isEmpty || picked != nil else { return }
+        guard nav.requestContact(.message, with: peer, in: library) else {
+            composing = false
+            persistDraft()
+            return
+        }
         sending = true
         writer = Task {
             guard !Task.isCancelled, openedBy == library.actorID else { sending = false; return }

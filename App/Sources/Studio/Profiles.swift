@@ -24,7 +24,6 @@ private struct PortraitCover<Portrait: View>: View {
     }
 }
 
-// The photograph owns the full scroll width. Controls and the reading column keep their own insets.
 private struct PhotoProfile<Controls: View, Caption: View, BodyContent: View>: View {
     let photo: URL?
     @ViewBuilder let controls: () -> Controls
@@ -240,10 +239,16 @@ struct HostPage: View {
                     }
                     if id == library.actorID {
                         Button("Edit profile") { nav.push(.editProfile) }.buttonStyle(ConsoleButton())
-                    } else if library.archive.members[id] != nil {
-                        Button { nav.openChat(with: id, in: library) } label: {
-                            ProfileContactLabel(title: "Message", glyph: "messages")
-                        }.buttonStyle(PaperPress())
+                    } else {
+                        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+                        layout {
+                            Button { nav.openChat(with: id, in: library) } label: {
+                                ProfileContactLabel(title: "Message", glyph: "messages")
+                            }.buttonStyle(PaperPress())
+                            Button { nav.requestContact(.video, with: id, in: library) } label: {
+                                ProfileContactLabel(title: "Video call", glyph: "feed")
+                            }.buttonStyle(PaperPress())
+                        }
                     }
                     ChoiceStrip(options: ["Posts", "Rooms", "Photos"], choice: $shelf)
                     mediaShelf(programs: programs, host: host)

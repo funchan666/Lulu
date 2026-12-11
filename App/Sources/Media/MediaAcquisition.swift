@@ -3,13 +3,11 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-private enum CapturePermission {
+enum CapturePermission {
     case ready, declined, cancelled
     case previouslyDenied(AVMediaType), restricted(AVMediaType)
 
-    @MainActor static func check(recordingVideo: Bool) async -> Self {
-        let inputs: [AVMediaType] = recordingVideo ? [.video, .audio] : [.video]
-        // Check locked inputs before requesting any additional access.
+    @MainActor static func check(_ inputs: [AVMediaType]) async -> Self {
         for input in inputs {
             switch AVCaptureDevice.authorizationStatus(for: input) {
             case .denied: return .previouslyDenied(input)
@@ -43,6 +41,7 @@ struct MediaPickerActions: View {
     var movies = false
     var postComposer = false
     var profilePhoto = false
+    var privateAlbum = false
     var videoLibraryOnly = false
     let receive: (PickedMedia) -> Void
     @EnvironmentObject private var library: StudioLibrary
@@ -61,6 +60,12 @@ struct MediaPickerActions: View {
                 VStack(alignment: .leading, spacing: 12) {
                     sourceGroup("From your library", photo: "Choose photo", video: "Choose video", camera: false)
                     sourceGroup("Use the camera", photo: "Take photo", video: "Record video", camera: true)
+                }
+            } else if privateAlbum {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { albumSources }
+                        .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 4) { albumSources }
                 }
             } else if profilePhoto {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 144), spacing: 8)], spacing: 8) {
@@ -87,6 +92,21 @@ struct MediaPickerActions: View {
             }
         }
         .onDisappear { permission?.cancel() }
+    }
+
+    @ViewBuilder private var albumSources: some View {
+        Button { openLibrary(.photos) } label: {
+            HStack(spacing: 8) {
+                Glyph(name: "plus", size: 16)
+                Text("Choose photo")
+            }
+        }.buttonStyle(ConsoleButton())
+        Button { openCamera(movie: false) } label: {
+            Text("Take photo").font(Ink.actionLabel)
+                .foregroundStyle(Ink.link)
+                .padding(.horizontal, 12).frame(minHeight: 46)
+                .contentShape(Rectangle())
+        }.buttonStyle(PaperPress())
     }
 
     private func sourceGroup(_ title: String, photo: String, video: String, camera: Bool) -> some View {
@@ -128,7 +148,7 @@ struct MediaPickerActions: View {
         }
         busy = true
         permission = Task { @MainActor in
-            let access = await CapturePermission.check(recordingVideo: movie)
+            let access = await CapturePermission.check(movie ? [.video, .audio] : [.video])
             busy = false
             guard !Task.isCancelled, library.actorID == key else { return }
             switch access {
@@ -184,7 +204,6 @@ private struct PhotoSource: UIViewControllerRepresentable {
                 let result = Result<PickedMedia, Error> {
                     if let error { throw error }
                     guard let url else { throw StudioIssue("The selected item could not be read.") }
-                    // The provider owns this URL only until its callback returns.
                     return try MediaCabinet.stage(url, kind: isMovie ? .movie : .image)
                 }
                 DispatchQueue.main.async { parent.picked(result) }

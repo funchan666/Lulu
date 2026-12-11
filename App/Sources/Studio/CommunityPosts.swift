@@ -109,10 +109,7 @@ struct CommunityPosts: View {
     private func card(_ post: CommunityPost) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(post.display_name).font(.headline)
-                    Text(post.movie ? "Video" : "Photo").font(.caption).foregroundStyle(Ink.subtle)
-                }
+                Text(post.movie ? "Video" : "Photo").font(.subheadline.weight(.medium)).foregroundStyle(Ink.subtle)
                 Spacer(minLength: 4)
                 ActionLink(isMine(post) ? "Manage" : "More") { actionIssue = nil; option = "Options"; acting = post }
             }.padding(.horizontal, 14).padding(.vertical, 4)

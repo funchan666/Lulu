@@ -3853,5 +3853,115 @@
       "bytes": 642,
       "sha256": "dcb9836a5e6c50d2ca93c72cc1c57c89e878de94b6e53193528b92e810fa3085"
     }
-  ]
+  ],
+  "editorialMedia": {
+    "origin": "https://lulu-studio-media.pages.dev",
+    "objects": [
+      {
+        "path": "backing-tracks.json",
+        "bytes": 321,
+        "sha256": "58c136e7c01c8693435deb7c07fdcbdc2eb422583be4ca19311fa5b6a213a461"
+      },
+      {
+        "path": "backing-tracks/dawn.wav",
+        "bytes": 227596,
+        "sha256": "15a08f98007fc3a9dc0a091650edd12ea9d0b36f56cce1e6fd018dab43baf1ce"
+      },
+      {
+        "path": "backing-tracks/dusk.wav",
+        "bytes": 148220,
+        "sha256": "23d551552cd8d75c415d3108b5bb7d0a8f47fa319d0a7314020f1117a4951862"
+      },
+      {
+        "path": "backing-tracks/keys.wav",
+        "bytes": 164092,
+        "sha256": "75d9004f033a880b008572e52444675f43a37d21b7e36c2f9b781ffb5208760f"
+      },
+      {
+        "path": "backing-tracks/paper.wav",
+        "bytes": 211724,
+        "sha256": "7f803fab69ca9ba7e8c3ffc22175c2505cf6883a58c3757b751c5c80f2fde6f5"
+      },
+      {
+        "path": "backing-tracks/tide.wav",
+        "bytes": 195836,
+        "sha256": "afe320568f7a51a3b310d10369fb40f63e3307f5067b41d0b105400db1602cf9"
+      },
+      {
+        "path": "backing-tracks/walk.wav",
+        "bytes": 179964,
+        "sha256": "e0d99416fb56fa71044b9e2cabdec10bcc0c77a0ac8b5f94fa2fb77207a100a7"
+      },
+      {
+        "path": "room-lineups.json",
+        "bytes": 3837,
+        "sha256": "8dbdd4f0efd073b7a665eafe0f970fe4a609127c54ab34eab71953a21fab48e6"
+      },
+      {
+        "path": "room-portraits/amina.jpg",
+        "bytes": 36300,
+        "sha256": "b237937d1d37bd6b82e628beeed7c8abba4656eaf0fb9b3a08c2b193de13353d"
+      },
+      {
+        "path": "room-portraits/bea.jpg",
+        "bytes": 37775,
+        "sha256": "74e201ed96c1df3c0e0d9bcb595104dc915ae743d891e08c7376f0e761053ee3"
+      },
+      {
+        "path": "room-portraits/cleo.jpg",
+        "bytes": 36039,
+        "sha256": "8a2391b7048fd255fbbfb5d869531c6ae324337516f68782cfd757ed473e7726"
+      },
+      {
+        "path": "room-portraits/dario.jpg",
+        "bytes": 32354,
+        "sha256": "c66aea64df296201cf80e793e02de0e3e4b250a38c18df2f1f381c6009661e30"
+      },
+      {
+        "path": "room-portraits/finn.jpg",
+        "bytes": 40646,
+        "sha256": "a82541eeec9c3ffea1e82e63bd7ca08c53738ebee174229f3dbee4c4c9cbbb07"
+      },
+      {
+        "path": "room-portraits/hazel.jpg",
+        "bytes": 34558,
+        "sha256": "22e79869cda7d8f49f855dcce3ad248411712d3e74e87a04b06706fc9b4cd4d2"
+      },
+      {
+        "path": "room-portraits/ines.jpg",
+        "bytes": 29659,
+        "sha256": "d6978d71682c9c72555ea5beadd3075f1c9828d5df12753c9116953014dfa1ea"
+      },
+      {
+        "path": "room-portraits/jun.jpg",
+        "bytes": 35061,
+        "sha256": "30210294873b1d3b90de12bdb2a4918704c37e17e1bfcca213ef1063c749516b"
+      },
+      {
+        "path": "room-portraits/mags.jpg",
+        "bytes": 38937,
+        "sha256": "e36ea8911e63d2e85d752588b9e188f9c9a91384a15f4d4ee930b60a1d6c4509"
+      },
+      {
+        "path": "room-portraits/otis.jpg",
+        "bytes": 39565,
+        "sha256": "daadcaa5170cd47324bc6545b5113f00ea8696d81c3e0735b8804e1dddd4f991"
+      },
+      {
+        "path": "room-portraits/rue.jpg",
+        "bytes": 36539,
+        "sha256": "6a64d90918aab2cba171cd24c47d5a3d3f49f4b7ca99ca7116512ee0f658e1b1"
+      },
+      {
+        "path": "room-portraits/theo.jpg",
+        "bytes": 33682,
+        "sha256": "c2676df8f180ffcbfe3215dd806f81b611f1cb43bf29581c692f148fb7205de1"
+      },
+      {
+        "path": "studio-guides.json",
+        "bytes": 522,
+        "sha256": "4cdd5ff68329b45ba285fced8eeb9400389ffc2a87a21e6690d6e5f1e76c1657"
+      }
+    ]
+  }
 }

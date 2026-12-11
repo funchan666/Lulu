@@ -117,6 +117,7 @@ enum LibraryLocation {
             for note in noteIDs { next.members[key]?.preferences?["likedNote." + note.uuidString] = nil }
             for room in rooms {
                 if let recording = next.members[key]?.soundtracks.removeValue(forKey: room) { unusedMedia.append(recording) }
+                next.members[key]?.micRequests?[room] = nil
                 next.members[key]?.roomVisits?[room] = nil
                 next.members[key]?.drafts["note." + room] = nil
                 next.members[key]?.saves.remove(room)
@@ -138,14 +139,9 @@ enum LibraryLocation {
     }
 
     func profileCounts(for id: String, in lineup: Lineup) -> (following: Int, followers: Int) {
-        // The first catalog shipped before it could include editorial follow relationships.
-        // A new catalog can supply its own list, including an explicitly empty list.
-        let originalConnections: [String: Set<String>] = [
-            "ren": ["indi", "kit"], "indi": ["sol", "ren"], "sol": ["ren"], "kit": ["indi", "sol", "ren"]
-        ]
         let catalogIDs = Set(lineup.hosts.map(\.id))
         func follows(of profile: HostCard) -> Set<String> {
-            (profile.followingHostIDs.map { Set($0) } ?? originalConnections[profile.id] ?? [])
+            Set(profile.followingHostIDs ?? [])
                 .intersection(catalogIDs).subtracting([profile.id])
         }
         let out = archive.members[id]?.follows ?? lineup.hosts.first(where: { $0.id == id }).map(follows) ?? []
@@ -203,6 +199,8 @@ enum LibraryLocation {
     @discardableResult func block(_ id: String) -> Bool {
         guard let me = actorID, id != me else { return false }
         return change { graph in
+            for booth in graph.members[me]?.booths ?? [] { graph.members[id]?.micRequests?[booth.id] = nil }
+            for booth in graph.members[id]?.booths ?? [] { graph.members[me]?.micRequests?[booth.id] = nil }
             graph.members[me]?.blocks.insert(id)
             graph.members[me]?.follows.remove(id)
             graph.members[id]?.follows.remove(me)
@@ -238,7 +236,6 @@ enum LibraryLocation {
         }
     }
 
-    // A room created in the personal studio keeps its original private audience.
     func isPrivateRoom(_ key: String) -> Bool {
         UUID(uuidString: key) != nil && archive.members.values.contains { $0.booths.contains { $0.id == key } }
     }
@@ -388,7 +385,6 @@ enum LibraryLocation {
             archive.members[program.hostID] != nil && !hasBlock(program.hostID)
     }
 
-    /// One commit updates both inventories and the room receipt.
     func deliver(_ stamp: RoomStamp, quantity: Int, to program: Program, usingCoins: Bool, lineup: Lineup, receipt: UUID) -> Bool {
         guard let me = actorID, canGiveStamp(to: program), (1...99).contains(quantity),
               programs(in: lineup).contains(where: { $0.id == program.id && $0.kind == .stage && $0.hostID == program.hostID }) else { return false }

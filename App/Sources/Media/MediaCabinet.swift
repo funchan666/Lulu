@@ -81,7 +81,6 @@ enum MediaCabinet {
                 do {
                     first = try frames.copyCGImage(at: .zero, actualTime: nil)
                 } catch {
-                    // Some recordings start after time zero. Use their first decodable frame.
                     frames.requestedTimeToleranceAfter = .positiveInfinity
                     first = try frames.copyCGImage(at: .zero, actualTime: nil)
                 }

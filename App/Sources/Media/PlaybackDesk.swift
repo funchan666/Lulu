@@ -118,9 +118,88 @@ struct ArtworkReadFailure: PreferenceKey {
 private struct PictureRequest: Equatable {
     let url: URL?
     let revision: Int
+    let width: Int?
 }
 
-/// Keep the upper third of portrait frames visible as the feed changes from a still to playback.
+@MainActor final class CatalogPictures {
+    private struct Flight {
+        let task: Task<UIImage, Error>
+        var readers: Set<UUID>
+    }
+    private let images = NSCache<NSURL, UIImage>()
+    private var flights: [URL: Flight] = [:]
+
+    init() { images.totalCostLimit = 32 * 1024 * 1024 }
+
+    func clear() {
+        images.removeAllObjects()
+        for flight in flights.values { flight.task.cancel() }
+        flights.removeAll()
+    }
+
+    func image(at original: URL, width: Int?) async throws -> UIImage {
+        try Task.checkCancellation()
+        let publicRoot = StudioConfiguration.current.mediaRoot + "/"
+        let catalog = original.absoluteString.hasPrefix(publicRoot) &&
+            original.lastPathComponent.range(of: #"-[0-9a-f]{16}\.[a-z]+$"#, options: .regularExpression) != nil
+        var url = original
+        if catalog, let width, var parts = URLComponents(url: original, resolvingAgainstBaseURL: false) {
+            parts.path = parts.path.replacingOccurrences(of: "/storage/v1/object/public/", with: "/storage/v1/render/image/public/")
+            parts.queryItems = [URLQueryItem(name: "width", value: String(width)),
+                                URLQueryItem(name: "quality", value: "82"),
+                                URLQueryItem(name: "resize", value: "contain")]
+            url = parts.url ?? original
+        }
+        if catalog, let image = images.object(forKey: url as NSURL) { return image }
+        let reader = UUID()
+        let task: Task<UIImage, Error>
+        if let existing = flights[url] {
+            task = existing.task
+            flights[url]?.readers.insert(reader)
+        } else {
+            let requested = url
+            task = Task.detached(priority: .userInitiated) {
+                let data: Data
+                if requested == original {
+                    data = try await StudioHTTP.bytes(at: original)
+                } else {
+                    var request = URLRequest(url: requested)
+                    request.setValue("image/webp,image/jpeg", forHTTPHeaderField: "Accept")
+                    let (bytes, response) = try await StudioHTTP.session.data(for: request)
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    if status == 200 { data = bytes }
+                    else if [400, 415, 422, 429].contains(status) || (500...599).contains(status) {
+                        try Task.checkCancellation()
+                        data = try await StudioHTTP.bytes(at: original)
+                    } else { throw StudioIssue("Image unavailable.") }
+                }
+                try Task.checkCancellation()
+                guard let image = UIImage(data: data) else { throw StudioIssue("Unreadable image.") }
+                return image.preparingForDisplay() ?? image
+            }
+            flights[url] = Flight(task: task, readers: [reader])
+        }
+        let key = url
+        return try await withTaskCancellationHandler {
+            defer { release(reader, for: key) }
+            let image = try await task.value
+            try Task.checkCancellation()
+            guard flights[key]?.readers.contains(reader) == true else { throw CancellationError() }
+            if catalog, let bitmap = image.cgImage {
+                images.setObject(image, forKey: key as NSURL, cost: bitmap.bytesPerRow * bitmap.height)
+            }
+            return image
+        } onCancel: {
+            Task { @MainActor in self.release(reader, for: key) }
+        }
+    }
+
+    private func release(_ reader: UUID, for key: URL) {
+        guard flights[key]?.readers.remove(reader) != nil, flights[key]?.readers.isEmpty == true else { return }
+        flights.removeValue(forKey: key)?.task.cancel()
+    }
+}
+
 private func feedVerticalOverflow(source: CGSize, viewport: CGSize) -> CGFloat {
     guard source.width > 0, source.height > 0, viewport.width > 0 else { return 0 }
     return max(0, source.height * viewport.width / source.width - viewport.height)
@@ -180,10 +259,12 @@ struct MediaArtwork: View {
     var cropAlignment: Alignment = .center
     var extendBackdrop = false
     var feedCover = false
+    var thumbnailWidth: Int? = nil
     var onImageSize: ((CGSize) -> Void)? = nil
     @EnvironmentObject private var lineup: LineupDesk
     @State private var image: UIImage?
     @State private var displayedURL: URL?
+    @State private var displayedWidth: Int?
     @State private var failed = false
 
     var body: some View {
@@ -199,10 +280,12 @@ struct MediaArtwork: View {
                     Image(uiImage: image).resizable().aspectRatio(contentMode: fit ? .fit : .fill)
                         .offset(y: feedCover ? feedVerticalOverflow(source: image.size, viewport: bounds.size) * 0.25 : 0)
                         .frame(width: bounds.size.width, height: bounds.size.height, alignment: cropAlignment)
-                } else if fit && (failed || (missing && url == nil)) {
+                } else if failed || (missing && url == nil) {
                     Text("Image unavailable").font(.caption).foregroundStyle(Ink.subtle)
-                } else if url == nil || failed || plate == "PortraitPlate" {
+                } else if url == nil {
                     StudioArt(name: plate, fit: fit)
+                } else if bounds.size.width >= 120, bounds.size.height >= 80 {
+                    LoadingTrack()
                 }
             }
             .frame(width: bounds.size.width, height: bounds.size.height)
@@ -210,18 +293,28 @@ struct MediaArtwork: View {
         }
         .accessibilityHidden(true)
         .preference(key: ArtworkReadFailure.self, value: failed && url?.isFileURL == false)
-        .task(id: PictureRequest(url: url, revision: url?.isFileURL == false ? lineup.revision : 0)) {
-            if displayedURL == url, image != nil { return }
-            image = nil
-            displayedURL = nil
+        .task(id: PictureRequest(url: url, revision: url?.isFileURL == false ? lineup.revision : 0, width: thumbnailWidth)) {
+            if let url, !url.isFileURL, !lineup.connected {
+                image = nil
+                displayedURL = nil
+                failed = true
+                return
+            }
+            if displayedURL == url, displayedWidth == thumbnailWidth, image != nil { return }
+            if displayedURL != url { image = nil; displayedURL = nil }
             failed = false
             guard let url else { return }
             do {
-                let data: Data
-                if url.isFileURL { data = try Data(contentsOf: url, options: .mappedIfSafe) }
-                else { data = try await StudioHTTP.bytes(at: url) }
+                let decoded: UIImage
+                if url.isFileURL {
+                    let data = try Data(contentsOf: url, options: .mappedIfSafe)
+                    guard let value = UIImage(data: data) else { throw StudioIssue("Unreadable image.") }
+                    decoded = value
+                } else {
+                    decoded = try await lineup.pictures.image(at: url, width: thumbnailWidth)
+                }
                 try Task.checkCancellation()
-                guard let decoded = UIImage(data: data) else { throw StudioIssue("Unreadable image.") }
+                displayedWidth = thumbnailWidth
                 displayedURL = url
                 image = decoded
                 onImageSize?(decoded.size)

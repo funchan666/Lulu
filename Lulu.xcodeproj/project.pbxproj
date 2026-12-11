@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 63;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -12,12 +12,13 @@
 		170125B4566C813386668B68 /* RadioShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59F9084EB86426C39E5C0003 /* RadioShell.swift */; };
 		17B30E4BAC8502F46B70BF2D /* Lineup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1086B4FF781D0D897E8F40A6 /* Lineup.swift */; };
 		1B17394AB84B6826A3F2D821 /* MediaAcquisition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779AC4DF92C90AF6B1A7CE8B /* MediaAcquisition.swift */; };
+		A395F000BB2145BF8DBA40A5 /* LocalInputCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D94AE7C6E24520A11030C9 /* LocalInputCheck.swift */; };
 		219A4022F410165C36257AAD /* StudioLaunch.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E984F3EF786874A4EAE0D133 /* StudioLaunch.storyboard */; };
 		2B44B346564B440BD3AFA758 /* DiscoveryPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C58C2D219FF7BC8E8654823 /* DiscoveryPages.swift */; };
 		2C4E2BE8307229E02E632D0A /* RunningOrderPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF80F8CF7634859455F3AF60 /* RunningOrderPages.swift */; };
 		2CAC867B0C0AB2796EB1C731 /* FramePress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469A05C689889C8C80F82F25 /* FramePress.swift */; };
 		33877F14459F149B2D0F7831 /* BrowseTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02131167A3580F75DBA98C76 /* BrowseTools.swift */; };
-		35C11C68BBC6E2584B456611 /* Barlow-Regular-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8BF46616914863AA76EB9043 /* Barlow-Regular-LICENSE.txt */; };
+		35C11C68BBC6E2584B456611 /* Barlow-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8BF46616914863AA76EB9043 /* Barlow-LICENSE.txt */; };
 		516E1E0F25F553976F509646 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */; };
 		53EA732F9E9466B2E4D10220 /* Letters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BF3BF20E382F9753D3C6A44 /* Letters.swift */; };
 		5466EF3C11C9D48AC1F6C73B /* JournalMonth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4305CC518339D3C4D03572AA /* JournalMonth.swift */; };
@@ -53,7 +54,6 @@
 		E4489C2FFFCD8CCDCBACCF65 /* CommunityPublishing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A163BCEE3929916E23A867D6 /* CommunityPublishing.swift */; };
 		EBC41FFDD9DF9101EA67A119 /* DMSerifText-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 97C5CAA19022342750E02F04 /* DMSerifText-Italic.ttf */; };
 		ED0CB043F4F3FF0E20E88957 /* Artwork.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2FCDDB4B34A4BB9F5806E42E /* Artwork.xcassets */; };
-		EDCE7B9417228181A1626CF6 /* BarlowSemiCondensed-SemiBold-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = DE2C35A64122730790598E02 /* BarlowSemiCondensed-SemiBold-LICENSE.txt */; };
 		F6BEDFD3379A93FFD535843B /* BulletinPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19E4309E070D9CAE7B3CD9F4 /* BulletinPage.swift */; };
 		F6D73525862C372FAEB735EC /* IdentityKeyring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F0B3A6490FAB9E3B331ECAA /* IdentityKeyring.swift */; };
 		F850F4CAADFA939A616BE2E1 /* CommunityPosts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60D5A2D1BECF0E94681C583E /* CommunityPosts.swift */; };
@@ -62,7 +62,7 @@
 
 /* Begin PBXFileReference section */
 		02131167A3580F75DBA98C76 /* BrowseTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseTools.swift; sourceTree = "<group>"; };
-		056B0C7FD2CE46E1FF7405ED /* Lulu.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Lulu.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		056B0C7FD2CE46E1FF7405ED /* Lulu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lulu.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		08FA2037777A724858636790 /* ProgramDiscussion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramDiscussion.swift; sourceTree = "<group>"; };
 		1086B4FF781D0D897E8F40A6 /* Lineup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lineup.swift; sourceTree = "<group>"; };
 		1129042B7E73E89BC3C28CF7 /* Barlow-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Barlow-Regular.ttf"; sourceTree = "<group>"; };
@@ -86,12 +86,13 @@
 		5C58C2D219FF7BC8E8654823 /* DiscoveryPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryPages.swift; sourceTree = "<group>"; };
 		60D5A2D1BECF0E94681C583E /* CommunityPosts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityPosts.swift; sourceTree = "<group>"; };
 		6A4F28A7BFE4F2080BD96DF5 /* PlaybackDesk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackDesk.swift; sourceTree = "<group>"; };
-		6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		755E9BE76E44CD6F8952450A /* CueTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueTrack.swift; sourceTree = "<group>"; };
 		779AC4DF92C90AF6B1A7CE8B /* MediaAcquisition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaAcquisition.swift; sourceTree = "<group>"; };
+		F2D94AE7C6E24520A11030C9 /* LocalInputCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalInputCheck.swift; sourceTree = "<group>"; };
 		79BD452C2E20C00157732AD8 /* BarlowSemiCondensed-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowSemiCondensed-SemiBold.ttf"; sourceTree = "<group>"; };
 		7B9CBC40F6D8ED54FC1379D5 /* PrivateMediaPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateMediaPages.swift; sourceTree = "<group>"; };
-		8BF46616914863AA76EB9043 /* Barlow-Regular-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Barlow-Regular-LICENSE.txt"; sourceTree = "<group>"; };
+		8BF46616914863AA76EB9043 /* Barlow-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Barlow-LICENSE.txt"; sourceTree = "<group>"; };
 		8F1CDFF5C4AAE0BF68416F84 /* LuluApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuluApp.swift; sourceTree = "<group>"; };
 		97C5CAA19022342750E02F04 /* DMSerifText-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "DMSerifText-Italic.ttf"; sourceTree = "<group>"; };
 		99DF6CFBCA4B69AF0ACBF57C /* StudioSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioSettings.swift; sourceTree = "<group>"; };
@@ -106,7 +107,6 @@
 		CC86E29E6F416F43B62C2CFD /* FoldGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoldGeometry.swift; sourceTree = "<group>"; };
 		D247106331D4DAE63391FCF2 /* StudioRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioRecords.swift; sourceTree = "<group>"; };
 		D6E9591B09ECE535C6FCEC89 /* DMSerifText-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "DMSerifText-License.txt"; sourceTree = "<group>"; };
-		DE2C35A64122730790598E02 /* BarlowSemiCondensed-SemiBold-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "BarlowSemiCondensed-SemiBold-LICENSE.txt"; sourceTree = "<group>"; };
 		DF80F8CF7634859455F3AF60 /* RunningOrderPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningOrderPages.swift; sourceTree = "<group>"; };
 		E4B5DAF898F602CCE00DDBF7 /* RoomDesk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomDesk.swift; sourceTree = "<group>"; };
 		E984F3EF786874A4EAE0D133 /* StudioLaunch.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = StudioLaunch.storyboard; sourceTree = "<group>"; };
@@ -153,6 +153,7 @@
 				A163BCEE3929916E23A867D6 /* CommunityPublishing.swift */,
 				469A05C689889C8C80F82F25 /* FramePress.swift */,
 				779AC4DF92C90AF6B1A7CE8B /* MediaAcquisition.swift */,
+				F2D94AE7C6E24520A11030C9 /* LocalInputCheck.swift */,
 				C9D16075180E10B45E604304 /* MediaCabinet.swift */,
 				6A4F28A7BFE4F2080BD96DF5 /* PlaybackDesk.swift */,
 				BB39D50FD1B56CC69C439C2E /* ScreeningRoom.swift */,
@@ -163,9 +164,8 @@
 		5D6838179FD799182BE39F05 /* Type */ = {
 			isa = PBXGroup;
 			children = (
-				8BF46616914863AA76EB9043 /* Barlow-Regular-LICENSE.txt */,
+				8BF46616914863AA76EB9043 /* Barlow-LICENSE.txt */,
 				1129042B7E73E89BC3C28CF7 /* Barlow-Regular.ttf */,
-				DE2C35A64122730790598E02 /* BarlowSemiCondensed-SemiBold-LICENSE.txt */,
 				79BD452C2E20C00157732AD8 /* BarlowSemiCondensed-SemiBold.ttf */,
 				97C5CAA19022342750E02F04 /* DMSerifText-Italic.ttf */,
 				D6E9591B09ECE535C6FCEC89 /* DMSerifText-License.txt */,
@@ -309,11 +309,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
-				TargetAttributes = {
-					F13899624F54B527B7139D1B = {
-						ProvisioningStyle = Automatic;
-					};
-				};
 			};
 			buildConfigurationList = CD2FFA92F875EAD1124578D3 /* Build configuration list for PBXProject "Lulu" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -325,7 +320,6 @@
 			);
 			mainGroup = CCC18DCF4729402AF8FC4DDC;
 			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -340,9 +334,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				ED0CB043F4F3FF0E20E88957 /* Artwork.xcassets in Resources */,
-				35C11C68BBC6E2584B456611 /* Barlow-Regular-LICENSE.txt in Resources */,
+				35C11C68BBC6E2584B456611 /* Barlow-LICENSE.txt in Resources */,
 				6B39873846CAC6D60CED2B9C /* Barlow-Regular.ttf in Resources */,
-				EDCE7B9417228181A1626CF6 /* BarlowSemiCondensed-SemiBold-LICENSE.txt in Resources */,
 				E26DA0ECE8CE217D55F02C02 /* BarlowSemiCondensed-SemiBold.ttf in Resources */,
 				EBC41FFDD9DF9101EA67A119 /* DMSerifText-Italic.ttf in Resources */,
 				75BF6EB7BBF805684F343E82 /* DMSerifText-License.txt in Resources */,
@@ -381,6 +374,7 @@
 				7EDEB5A65876DC2B8EB3A30F /* ListenerActions.swift in Sources */,
 				E1BCA3287157C7C358EA2F27 /* LuluApp.swift in Sources */,
 				1B17394AB84B6826A3F2D821 /* MediaAcquisition.swift in Sources */,
+				A395F000BB2145BF8DBA40A5 /* LocalInputCheck.swift in Sources */,
 				DA686FC37A82E64CC1631E0D /* MediaCabinet.swift in Sources */,
 				68F3C4D1CD9549B53739775A /* MutualFollowNotice.swift in Sources */,
 				74643E3169898701434DABA8 /* PlaybackDesk.swift in Sources */,
@@ -545,7 +539,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/Support/Lulu.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Support/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -555,7 +551,11 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.funchan666.lulu;
 				PRODUCT_NAME = Lulu;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
@@ -577,6 +577,9 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.funchan666.lulu;
 				PRODUCT_NAME = Lulu;
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;

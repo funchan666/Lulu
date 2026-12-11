@@ -27,17 +27,26 @@ private enum CloudWorkshop {
         return request
     }
 
-    static func guide(for topic: CreatorTopic) async throws -> WorkshopGuide {
+    static func guides() async throws -> [String: WorkshopGuide] {
         struct Catalog: Decodable { let topics: [String: WorkshopGuide] }
         let (data, response) = try await StudioHTTP.session.data(for: endpoint("topics"))
         guard (response as? HTTPURLResponse)?.statusCode == 200,
-              let guide = try JSONDecoder().decode(Catalog.self, from: data).topics[topic.rawValue] else {
+              !data.isEmpty else {
             throw StudioIssue("The workshop guide is unavailable.")
         }
+        let guides = try JSONDecoder().decode(Catalog.self, from: data).topics
+        guard CreatorTopic.allCases.allSatisfy({ guides[$0.rawValue]?.example.trimmed.isEmpty == false }) else {
+            throw StudioIssue("The workshop guide is unavailable.")
+        }
+        return guides
+    }
+
+    static func guide(for topic: CreatorTopic) async throws -> WorkshopGuide {
+        let guides = try await Self.guides()
+        guard let guide = guides[topic.rawValue] else { throw StudioIssue("The workshop guide is unavailable.") }
         return guide
     }
 
-    // This random quota identifier rotates daily and is kept in the device-only Keychain.
     @MainActor private static func quotaID() throws -> UUID {
         struct QuotaID: Codable { let day: Int; let token: UUID }
         let day = Int(Date().timeIntervalSince1970 / 86400)
@@ -77,13 +86,7 @@ private extension CreatorTopic {
         case .questions: "What will your room talk about?"
         }
     }
-    var example: String {
-        switch self {
-        case .captions: "The last ferry pulling away at sunset"
-        case .shots: "A morning at the neighborhood bakery"
-        case .questions: "Unexpected finds on a weekend walk"
-        }
-    }
+
 }
 
 struct AITopicsPage: View {
@@ -91,6 +94,9 @@ struct AITopicsPage: View {
     @EnvironmentObject private var library: StudioLibrary
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var topic = CreatorTopic.captions
+    @State private var examples: [String: WorkshopGuide] = [:]
+    @State private var guideFailed = false
+    @State private var guideAttempt = 0
     @State private var notes: [CreatorTopic: String] = [:]
     @FocusState private var editing: Bool
 
@@ -130,15 +136,17 @@ struct AITopicsPage: View {
                 TextField("Describe your idea…", text: idea, axis: .vertical)
                     .lineLimit(3...6).focused($editing).accessibilityLabel(topic.prompt)
                     .entryStyle()
-                if idea.wrappedValue.trimmed.isEmpty {
+                if idea.wrappedValue.trimmed.isEmpty, let example = examples[topic.rawValue]?.example {
                     Button {
-                        idea.wrappedValue = topic.example
+                        idea.wrappedValue = example
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Use an example").font(.caption.bold()).foregroundStyle(Ink.link)
-                            Text(topic.example).font(.subheadline)
+                            Text(example).font(.subheadline)
                         }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }.multilineTextAlignment(.leading).buttonStyle(PaperPress())
+                } else if idea.wrappedValue.trimmed.isEmpty && guideFailed {
+                    ActionLink("Reload examples") { guideAttempt += 1 }
                 }
                 Button {
                     editing = false
@@ -151,6 +159,17 @@ struct AITopicsPage: View {
             let draftCount = CreatorTopic.allCases.filter { !(library.mine.drafts["topic." + $0.rawValue] ?? "").isEmpty }.count
             RowAction(title: "Saved ideas", detail: String(draftCount + (library.mine.workshopSuggestions?.count ?? 0))) {
                 nav.push(.savedTopics)
+            }
+        }.task(id: guideAttempt) {
+            guideFailed = false
+            do {
+                let updated = try await CloudWorkshop.guides()
+                try Task.checkCancellation()
+                examples = updated
+            } catch {
+                guard !Task.isCancelled else { return }
+                examples = [:]
+                guideFailed = true
             }
         }
     }
@@ -258,7 +277,6 @@ struct TopicWorkshop: View {
                     feedback = "This suggestion couldn’t be shown. No coins were spent."
                     return
                 }
-                // Keep the charge and its readable result in the same atomic account write.
                 let entryID = "workshop-" + current.uuidString
                 guard library.edit({ book in
                     guard !book.coins.contains(where: { $0.id == entryID }) else { return }

@@ -242,23 +242,38 @@ struct AlbumPage: View {
     @State private var writer: Task<Void, Never>?
     var body: some View {
         Page("Photo album") {
-            MediaPickerActions { candidate = $0 }.disabled(busy)
             if let pick = candidate {
-                MediaArtwork(url: pick.file, plate: "PortraitPlate", fit: true).frame(height: 160)
-                FlowChoices {
-                    ActionLink(busy ? "Saving…" : "Save to album") {
-                        guard !busy else { return }
-                        busy = true
-                        writer = Task {
-                            let saved = await library.attach(pick) { item in library.edit { $0.album.insert(item, at: 0) } }
-                            if saved { candidate = nil }
-                            busy = false
-                        }
+                VStack(alignment: .leading, spacing: 14) {
+                    MediaArtwork(url: pick.file, plate: "PortraitPlate", fit: true)
+                        .frame(height: 240)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    FlowChoices {
+                        Button(busy ? "Saving…" : "Save to album") { save(pick) }
+                            .buttonStyle(ConsoleButton())
+                        ActionLink("Discard") { candidate = nil }
+                    }.disabled(busy)
+                }
+            } else if !selecting {
+                if library.mine.album.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Color.clear.aspectRatio(1.9, contentMode: .fit)
+                            .frame(maxHeight: 255)
+                            .overlay { StudioArt(name: "ContactPrinterBench") }
+                            .clipped().accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Add your first photo")
+                                .font(Ink.title(30)).accessibilityAddTraits(.isHeader)
+                            Text("Photos you save here are only visible to you.").hint()
+                            MediaPickerActions(privateAlbum: true) { candidate = $0 }
+                                .padding(.top, 10)
+                        }.padding(20)
                     }
-                    ActionLink("Discard selection") { candidate = nil }
-                }.disabled(busy)
+                    .background(Ink.panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                } else {
+                    MediaPickerActions(privateAlbum: true) { candidate = $0 }
+                }
             }
-            if library.mine.album.isEmpty { EmptyMessage(title: "Your album is empty", detail: "Keep private photos here from the camera or library.") }
             if !library.mine.album.isEmpty {
                 FlowChoices {
                     ActionLink(selecting ? "Done" : "Select photos") { selecting.toggle(); marked = []; confirming = false }
@@ -279,7 +294,14 @@ struct AlbumPage: View {
                 if confirming { Text("Remove the selected photos from this account’s private album?").hint() }
                 let groups = Dictionary(grouping: library.mine.album) { $0.added.map { Calendar.current.startOfDay(for: $0) } ?? Date.distantPast }
                 ForEach(groups.keys.sorted(by: >), id: \.self) { day in
-                    SectionName(day == .distantPast ? "Earlier photos" : day.formatted(date: .long, time: .omitted))
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(day == .distantPast ? "Earlier photos" : day.formatted(date: .long, time: .omitted))
+                            .font(Ink.sectionHeading).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Text((groups[day]?.count ?? 0).formatted()).font(Ink.compactAction)
+                            .foregroundStyle(Ink.subtle)
+                            .accessibilityLabel("\(groups[day]?.count ?? 0) photos")
+                    }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 96, maximum: 180), spacing: 8)], spacing: 8) {
                         ForEach(groups[day] ?? [], id: \.id) { item in
                             Button {
@@ -290,8 +312,14 @@ struct AlbumPage: View {
                                 Color.clear.aspectRatio(1, contentMode: .fit)
                                     .overlay { MediaArtwork(url: MediaCabinet.url(item), plate: "PortraitPlate", missing: true) }
                                     .overlay(alignment: .bottomLeading) {
-                                        if selecting { Text(marked.contains(item.id) ? "Selected" : "Select").font(.caption).padding(4).background(Ink.ground) }
-                                    }.clipShape(RoundedRectangle(cornerRadius: 6)).contentShape(Rectangle())
+                                        if selecting {
+                                            Text(marked.contains(item.id) ? "Selected" : "Select")
+                                                .font(.caption.bold()).foregroundStyle(.white)
+                                                .padding(.horizontal, 7).padding(.vertical, 4)
+                                                .background(marked.contains(item.id) ? Ink.violet : Ink.mediaShade, in: Capsule())
+                                                .padding(5)
+                                        }
+                                    }.clipShape(RoundedRectangle(cornerRadius: 10)).contentShape(Rectangle())
                             }.accessibilityLabel(selecting ? "Select album photo" : "Open album photo")
                                 .accessibilityAddTraits(marked.contains(item.id) ? .isSelected : []).buttonStyle(.plain)
                         }
@@ -300,6 +328,16 @@ struct AlbumPage: View {
             }
         }.studioSheet(item: $selected) { item in AlbumPhoto(item: item) }
         .onDisappear { writer?.cancel() }
+    }
+
+    private func save(_ pick: PickedMedia) {
+        guard !busy else { return }
+        busy = true
+        writer = Task {
+            let saved = await library.attach(pick) { item in library.edit { $0.album.insert(item, at: 0) } }
+            if saved { candidate = nil }
+            busy = false
+        }
     }
 }
 

@@ -2,7 +2,7 @@ Turn a moment in your own video into a print. In Frame press, pick three frames,
 
 Watch recorded shorts streamed from Lulu’s Supabase-hosted catalog and community feed. Take a photo, record a clip or choose one from your library. Keep it private or submit it for review. Follow creators, like posts, write comments, and report or block from the content controls.
 
-Join a catalog topic room and take part through public written replies. Accounts sharing an iPhone can create rooms and recorded video stages. Mutual connections on that iPhone can exchange text, photos and recorded clips. Lulu does not offer real-time video calls or live camera broadcasts.
+Join a catalog topic room and take part through public written replies. Accounts sharing an iPhone can create rooms and recorded video stages. Mutual connections on that iPhone can exchange text, photos and recorded clips. Check your camera framing and mic level privately in video call setup, or check your mic from an open room seat. Live calls and room audio broadcasts are unavailable.
 
 Optional in-app purchases
 Buy Studio coin packs from Apple in Me → Wallet. Preview Frame press for free. The first saved print of each video file costs 3 coins and reprints are free for the same account. In AI Topics you choose whether to send an idea to Groq. A successfully saved suggestion costs 5 coins. Your own drafts are free.

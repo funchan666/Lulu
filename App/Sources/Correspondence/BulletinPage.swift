@@ -4,14 +4,20 @@ struct BulletinPage: View {
     let id: String
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var nav: DeskNavigation
-    private struct Article: Identifiable { let id: String; let title: String; let copy: String }
-    private let articles = [
-        Article(id: "welcome", title: "Getting your first room ready", copy: "From Rooms, tap the plus button to set a topic, cover and seats. Open the room’s running order to plan your first take. You can return to saved orders from Me."),
-        Article(id: "privacy", title: "Who can see your studio?", copy: "You choose whether to list your profile and rooms. Your album, outbox and drafts stay private. People using accounts on the same iPhone can message each other once both follow back.")
-    ]
+    private struct Article: Decodable, Identifiable { let id: String; let title: String; let copy: String }
+    @State private var articles: [Article] = []
+    @State private var attempt = 0
+    @State private var loading = true
+    @State private var failed = false
+    private var isGuide: Bool { UUID(uuidString: id) == nil }
+
     var body: some View {
         Page(id == "index" ? "Studio news" : "Message detail") {
-            if id == "index" {
+            if isGuide && loading {
+                ResourceActivity("Loading studio guide…")
+            } else if isGuide && failed {
+                ActionLink("Reload studio guide") { attempt += 1 }
+            } else if id == "index" {
                 ForEach(articles) { article in RowAction(title: article.title, detail: "Studio guide") { nav.push(.bulletin(article.id)) } }
             } else if let article = articles.first(where: { $0.id == id }) {
                 VStack(alignment: .leading, spacing: 14) {
@@ -27,6 +33,22 @@ struct BulletinPage: View {
                 }.padding(18).frame(maxWidth: .infinity, alignment: .leading).paperCard(radius: 16, edge: .clear)
                 if let person = event.actor { ActionLink("View profile") { nav.push(.host(person)) } }
             } else { Text("This message is unavailable.").hint() }
+        }.task(id: attempt) {
+            guard isGuide else { return }
+            articles = []
+            loading = true
+            failed = false
+            do {
+                let url = StudioConfiguration.editorialRoot.appendingPathComponent("studio-guides.json")
+                let data = try await StudioHTTP.bytes(at: url)
+                let updated = try JSONDecoder().decode([Article].self, from: data)
+                try Task.checkCancellation()
+                articles = updated
+            } catch {
+                guard !Task.isCancelled else { return }
+                failed = true
+            }
+            loading = false
         }
     }
 }

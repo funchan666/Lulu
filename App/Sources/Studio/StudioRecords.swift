@@ -37,6 +37,12 @@ struct BoothDraft: Codable, Identifiable {
     var seat: Int?
 }
 
+struct MicSeatRequest: Codable, Equatable {
+    enum Decision: String, Codable { case pending, approved, declined }
+    let seat: Int
+    var decision: Decision = .pending
+}
+
 struct RunningOrder: Codable, Identifiable {
     struct Cue: Codable, Identifiable {
         var id = UUID()
@@ -145,13 +151,12 @@ struct ListenerBook: Codable {
     var stamps: [String: Int] = [:]
     var impressions: [String: [String]] = [:]
     var feedback: [String] = []
-    // Optional additions preserve archives written by the first version.
     var preferences: [String: Bool]?
     var clearedThrough: [String: Date]?
     var roomVisits: [String: Date]?
+    var micRequests: [String: MicSeatRequest]?
     var likedPhotos: Set<String>?
     var setupMedia: [String: Attachment]?
-    // Retained for older archives and for cleanup when an account is deleted.
     var reportedHosts: Set<String>?
     var directoryFilter: DiscoveryFilter?
     var needsProfile: Bool?

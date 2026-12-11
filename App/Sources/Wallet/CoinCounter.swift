@@ -2,25 +2,15 @@ import Combine
 import Foundation
 import StoreKit
 
-extension SKProduct {
-    var walletPrice: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.locale = priceLocale
-        return formatter.string(from: price) ?? price.description(withLocale: priceLocale)
-    }
-}
-
 @MainActor final class CoinCounter: NSObject, ObservableObject, SKProductsRequestDelegate, SKPaymentTransactionObserver {
     let offers = StudioCoinPack.catalog
-    @Published private(set) var products: [String: SKProduct] = [:]
-    @Published private(set) var loading = false
-    @Published private(set) var purchasing = false
-    @Published private(set) var catalogIssue: String?
+    @Published private(set) var checkingPackID: String?
+    @Published private(set) var payingPackID: String?
     @Published private(set) var status: String?
+    var busy: Bool { checkingPackID != nil || payingPackID != nil }
     private let library: StudioLibrary
     private let queue = SKPaymentQueue.default()
-    private var request: SKProductsRequest?
+    private var lookup: (request: SKProductsRequest, owner: String)?
     private var signedUpdates: Task<Void, Never>?
     private var submitted: (owner: String, product: String)?
 
@@ -29,8 +19,6 @@ extension SKProduct {
     func listen() {
         guard signedUpdates == nil else { return }
         queue.add(self)
-        // Purchases use the original payment queue. Read Apple's signed records for delivery,
-        // including refunds and purchases still unfinished after an app update.
         signedUpdates = Task { [weak self] in
             for await result in StoreKit.Transaction.updates {
                 guard !Task.isCancelled else { return }
@@ -40,14 +28,31 @@ extension SKProduct {
         Task { await deliverUnfinished() }
     }
 
-    func fetch() {
-        guard request == nil else { return }
-        loading = true
-        catalogIssue = nil
-        let lookup = SKProductsRequest(productIdentifiers: Set(offers.map(\.storeProductID)))
-        lookup.delegate = self
-        request = lookup
-        lookup.start()
+    func purchase(_ offer: StudioCoinPack) {
+        guard !busy else { return }
+        guard let owner = library.actorID else { status = "Sign in to buy coins."; return }
+        guard maySubmit(owner: owner, productID: offer.id) else { return }
+        let request = SKProductsRequest(productIdentifiers: [offer.storeProductID])
+        request.delegate = self
+        lookup = (request, owner)
+        checkingPackID = offer.id
+        status = nil
+        request.start()
+    }
+
+    private func maySubmit(owner: String, productID: String) -> Bool {
+        guard SKPaymentQueue.canMakePayments() else {
+            status = "Purchases are restricted on this device."
+            return false
+        }
+        if queue.transactions.contains(where: {
+            $0.payment.applicationUsername == owner && $0.payment.productIdentifier == productID &&
+                $0.transactionState != .failed
+        }) {
+            status = "There is already a purchase in progress for this pack."
+            return false
+        }
+        return true
     }
 
     nonisolated func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
@@ -55,54 +60,49 @@ extension SKProduct {
     }
 
     private func receiveProducts(_ response: SKProductsResponse, for request: SKProductsRequest) {
-        guard request === self.request else { return }
-        products = Dictionary(uniqueKeysWithValues: response.products.map { ($0.productIdentifier, $0) })
-        if products.isEmpty { catalogIssue = "No coin packs are available in this storefront." }
-        else if products.count < offers.count { catalogIssue = "Only packs available in your storefront are shown." }
-        finishLookup()
+        guard let lookup, lookup.request === request, let productID = checkingPackID else { return }
+        clearLookup()
+        guard lookup.owner == library.actorID else { return }
+        guard let product = response.products.first(where: { $0.productIdentifier == productID }) else {
+            status = "This coin pack is unavailable in your App Store region."
+            return
+        }
+        guard maySubmit(owner: lookup.owner, productID: productID) else { return }
+        let payment = SKMutablePayment(product: product)
+        payment.applicationUsername = lookup.owner
+        submitted = (lookup.owner, productID)
+        payingPackID = productID
+        queue.add(payment)
     }
 
     nonisolated func request(_ request: SKRequest, didFailWithError error: Error) {
-        Task { @MainActor in lookupFailed(request) }
+        Task { @MainActor in
+            guard let lookup = self.lookup, lookup.request === request else { return }
+            clearLookup()
+            if lookup.owner == library.actorID {
+                status = "Apple couldn’t load the price. Tap the pack to try again."
+            }
+        }
     }
 
-    private func lookupFailed(_ request: SKRequest) {
-        guard request === self.request else { return }
-        products = [:]
-        catalogIssue = "Apple couldn’t load coin packs. Refresh prices to try again."
-        finishLookup()
+    private func clearLookup() {
+        lookup?.request.delegate = nil
+        lookup = nil
+        checkingPackID = nil
     }
 
-    private func finishLookup() {
-        request?.delegate = nil
-        request = nil
-        loading = false
+    func cancelPriceLookup() {
+        guard let request = lookup?.request else { return }
+        clearLookup()
+        request.cancel()
     }
 
     nonisolated func paymentQueueDidChangeStorefront(_ queue: SKPaymentQueue) {
-        Task { @MainActor in refreshStorefront() }
-    }
-
-    private func refreshStorefront() {
-        request?.cancel()
-        finishLookup()
-        products = [:]
-        fetch()
-    }
-
-    func purchase(_ offer: StudioCoinPack) {
-        guard !purchasing, let owner = library.actorID, let product = products[offer.storeProductID] else { return }
-        guard SKPaymentQueue.canMakePayments() else { status = "Purchases are restricted on this device."; return }
-        guard !queue.transactions.contains(where: {
-            $0.payment.applicationUsername == owner && $0.payment.productIdentifier == offer.storeProductID &&
-                $0.transactionState != .failed
-        }) else { status = "There is already a purchase in progress for this pack."; return }
-        let payment = SKMutablePayment(product: product)
-        payment.applicationUsername = owner
-        submitted = (owner, offer.storeProductID)
-        purchasing = true
-        status = nil
-        queue.add(payment)
+        Task { @MainActor in
+            guard lookup != nil else { return }
+            cancelPriceLookup()
+            status = "Your App Store region changed. Tap the pack to see its price."
+        }
     }
 
     nonisolated func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
@@ -123,7 +123,6 @@ extension SKProduct {
             case .deferred:
                 endPurchase(owner, product: transaction.payment.productIdentifier, message: "Waiting for purchase approval.")
             case .restored:
-                // Lulu has only consumables. A restore must never mint a new pack.
                 queue.finishTransaction(transaction)
             case .purchasing: break
             @unknown default: break
@@ -156,7 +155,7 @@ extension SKProduct {
     private func endPurchase(_ owner: String?, product: String, message: String) {
         if let owner, submitted?.owner == owner, submitted?.product == product {
             submitted = nil
-            purchasing = false
+            payingPackID = nil
         }
         if let owner, owner == library.actorID { status = message }
     }

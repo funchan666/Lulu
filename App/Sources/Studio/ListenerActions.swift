@@ -1,6 +1,5 @@
 import Foundation
 
-/// A first pass for direct threats in device-based social surfaces. Public media also receives human review.
 enum CommunityText {
     static func objection(in text: String) -> String? {
         let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
@@ -39,6 +38,44 @@ extension StudioLibrary {
         return ([room.hostID] + guests).compactMap { id in
             guard seen.insert(id).inserted else { return nil }
             return host(id, in: lineup)
+        }
+    }
+
+    func seatRequests(in room: Program) -> [(member: String, request: MicSeatRequest)] {
+        guard room.kind == .booth, archive.members[room.hostID]?.booths.contains(where: { $0.id == room.id }) == true else { return [] }
+        return archive.members.compactMap { member, book -> (member: String, request: MicSeatRequest)? in
+            guard let request = book.micRequests?[room.id], !hasBlock(member),
+                  !book.blocks.contains(room.hostID), archive.members[room.hostID]?.blocks.contains(member) == false else { return nil }
+            return (member, request)
+        }.sorted { ($0.request.seat, $0.member) < ($1.request.seat, $1.member) }
+    }
+
+    @discardableResult func requestMic(_ seat: Int, in room: Program) -> Bool {
+        guard let me = actorID, me != room.hostID, !hasBlock(room.hostID),
+              visibleBooths().contains(where: { $0.id == room.id && $0.program.kind == .booth }),
+              room.roomSeats.contains(where: { $0.number == seat && $0.occupant == nil }),
+              mine.micRequests?[room.id]?.decision != .approved else { return false }
+        guard !archive.members.values.contains(where: {
+            $0.micRequests?[room.id] == MicSeatRequest(seat: seat, decision: .approved)
+        }) else { return false }
+        return edit { book in
+            if book.micRequests == nil { book.micRequests = [:] }
+            book.micRequests?[room.id] = MicSeatRequest(seat: seat)
+        }
+    }
+
+    func decideMic(for member: String, in room: Program, approve: Bool) {
+        guard actorID == room.hostID, mine.booths.contains(where: { $0.id == room.id }),
+              !hasBlock(member), let pending = archive.members[member]?.micRequests?[room.id],
+              pending.decision == .pending || (!approve && pending.decision == .approved) else { return }
+        change { state in
+            if approve {
+                guard !state.members.values.contains(where: { $0.micRequests?[room.id] == MicSeatRequest(seat: pending.seat, decision: .approved) }) else { return }
+                for id in Array(state.members.keys) where id != member && state.members[id]?.micRequests?[room.id] == pending {
+                    state.members[id]?.micRequests?[room.id]?.decision = .declined
+                }
+            }
+            state.members[member]?.micRequests?[room.id]?.decision = approve ? .approved : .declined
         }
     }
 

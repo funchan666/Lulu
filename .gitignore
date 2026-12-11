@@ -9,3 +9,7 @@ DerivedData/
 *.p12
 *.mobileprovision
 AuthKey_*.p8
+*.xcresult/
+/build/
+.env
+.env.local

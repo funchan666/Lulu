@@ -2,7 +2,6 @@ import AVFoundation
 import CryptoKit
 import SwiftUI
 
-/// The same source clip can be re-imported, trimmed differently in the press, and printed again.
 enum FramePress {
     static let firstPrintCost = 3
 

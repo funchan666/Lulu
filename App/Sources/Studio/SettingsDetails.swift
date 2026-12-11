@@ -79,35 +79,17 @@ struct AccountSwitcher: View {
 
 struct StudioStorage: View {
     @EnvironmentObject private var library: StudioLibrary
-    @EnvironmentObject private var playback: PlaybackDesk
     @State private var media: Int64 = 0
-    @State private var cache: Int64 = 0
-    @State private var confirm = false
-    @State private var message: String?
     @State private var revision = 0
     var body: some View {
         Page("Storage") {
             Text("This account’s saved media · " + size(media))
-            Text("Cached backing tracks · " + size(cache))
-            Text("Clearing the audio cache keeps your recordings, messages, wallet and drafts.").hint()
-            Button(confirm ? "Confirm clear cache" : "Clear audio cache") {
-                if confirm {
-                    if playback.active?.deletingLastPathComponent() == CueTrack.directory { playback.stop() }
-                    Task {
-                        do { try await CueTrack.clearCache(); message = "Audio cache cleared."; revision += 1 }
-                        catch { message = error.localizedDescription }
-                    }
-                }
-                confirm.toggle()
-            }.buttonStyle(ConsoleButton(filled: false)).disabled(cache == 0)
-            if confirm { ActionLink("Cancel") { confirm = false } }
-            if let message { Text(message).hint() }
             ActionLink("Refresh usage") { revision += 1 }
         }.task(id: revision) {
             guard let me = library.actorID, let owned = try? MediaCabinet.directory(me) else { return }
-            let bytes = await Task.detached(priority: .utility) { (Self.bytes(owned), Self.bytes(CueTrack.directory)) }.value
+            let bytes = await Task.detached(priority: .utility) { Self.bytes(owned) }.value
             guard !Task.isCancelled, library.actorID == me else { return }
-            media = bytes.0; cache = bytes.1
+            media = bytes
         }
     }
     private func size(_ value: Int64) -> String { ByteCountFormatter.string(fromByteCount: value, countStyle: .file) }

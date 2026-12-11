@@ -11,6 +11,7 @@ import SwiftUI
 
     init() {
         MediaCabinet.clearAbandonedPicks()
+        CueTrack.discardLegacyTracks()
         let store = StudioLibrary()
         _library = StateObject(wrappedValue: store)
         _coins = StateObject(wrappedValue: CoinCounter(library: store))
@@ -18,7 +19,6 @@ import SwiftUI
 
     var body: some Scene {
         WindowGroup {
-            // Keep the notice anchored to the window's safe area while pages draw edge to edge.
             Color.clear
                 .overlay {
                     Group {
@@ -66,6 +66,7 @@ import SwiftUI
                 await access.resumeDeletion(in: library)
             }
             .onChange(of: access.member?.id) { _, _ in
+                lineup.pictures.clear()
                 playback.stop()
                 library.notice = nil
                 library.open(access.pendingDeletion == nil ? access.member : nil)

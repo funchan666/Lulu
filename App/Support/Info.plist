@@ -15,7 +15,7 @@
 <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
 <key>UILaunchStoryboardName</key><string>StudioLaunch</string>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-<key>NSCameraUsageDescription</key><string>Lulu uses the camera when you take a profile photo, photograph a moment, or record a clip.</string>
-<key>NSMicrophoneUsageDescription</key><string>Lulu records sound with your clip when you choose Record video.</string>
+<key>NSCameraUsageDescription</key><string>Video call setup uses your camera to show how you look on screen. You can also take a profile photo or capture photos and videos to save or share.</string>
+<key>NSMicrophoneUsageDescription</key><string>Lulu uses your microphone to show your voice level when you take the mic in a room or set up a video call. It also captures sound when you record a video.</string>
 <key>UIAppFonts</key><array><string>DMSerifText-Italic.ttf</string><string>Barlow-Regular.ttf</string><string>BarlowSemiCondensed-SemiBold.ttf</string></array>
 </dict></plist>

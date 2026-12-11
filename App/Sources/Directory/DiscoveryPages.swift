@@ -7,13 +7,14 @@ struct ProgramArtwork: View {
     var fit = false
     var extendBackdrop = false
     var feedCover = false
+    var thumbnailWidth: Int? = nil
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     var body: some View {
         let owned = library.visibleBooths().first { $0.id == program.id }
         let localURL = owned?.performance.flatMap { MediaCabinet.url($0, poster: true) } ?? owned?.cover.flatMap { MediaCabinet.url($0) }
         let url = localURL ?? lineup.artworkURL(program.cover)
-        MediaArtwork(url: url, plate: program.sleeve.artwork, missing: owned == nil && url == nil, fit: fit, cropAlignment: cropAlignment, extendBackdrop: extendBackdrop, feedCover: feedCover)
+        MediaArtwork(url: url, plate: program.sleeve.artwork, missing: owned == nil && url == nil, fit: fit, cropAlignment: cropAlignment, extendBackdrop: extendBackdrop, feedCover: feedCover, thumbnailWidth: thumbnailWidth)
             .clipped()
     }
 }
@@ -21,12 +22,15 @@ struct ProgramArtwork: View {
 struct HostPortrait: View {
     let host: HostCard
     var size: CGFloat = 48
+    @Environment(\.displayScale) private var scale
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     var body: some View {
         let member = library.archive.members[host.id]
         let url = member?.card.avatar.flatMap { MediaCabinet.url($0) } ?? lineup.artworkURL(host.avatar)
-        MediaArtwork(url: url, plate: "PortraitPlate", missing: member == nil && url == nil)
+        let pixels = size * scale
+        let thumbnail = [96, 192, 384].first { CGFloat($0) >= pixels }
+        MediaArtwork(url: url, plate: "PortraitPlate", missing: member == nil && url == nil, thumbnailWidth: thumbnail)
             .frame(width: size, height: size).clipShape(Circle())
     }
 }
@@ -103,6 +107,7 @@ struct VideoFeedPage: View {
     @State private var genre: String?
     @State private var profileSetup = false
     @State private var spotlightID: String?
+    @State private var showingCreators = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var publicRevision = 0
     @State private var shuffleSeed = UInt64.random(in: .min ... .max)
@@ -242,21 +247,24 @@ struct VideoFeedPage: View {
             creators.append(host)
             if creators.count == 4 { break }
         }
-        return VStack(alignment: .leading, spacing: 5) {
-            Text("Behind the clips").font(.headline.bold().italic())
-            HStack {
+        return VStack(alignment: .leading, spacing: 4) {
+            FlowChoices {
                 ActionLink("Frame press", icon: .feed) { nav.push(.framePress(nil)) }
-                Spacer(minLength: 4)
-                ScrollView(.horizontal) {
-                    HStack(spacing: 0) {
-                        ForEach(creators) { person in
-                            Button { nav.push(.host(person.id)) } label: {
-                                HostPortrait(host: person, size: 36).frame(width: 44, height: 44)
-                            }.buttonStyle(PaperPress()).accessibilityLabel("View " + person.name)
-                        }
+                if !creators.isEmpty {
+                    ActionLink(showingCreators ? "Hide creators" : "Creators", icon: .member) {
+                        showingCreators.toggle()
                     }
-                }.scrollIndicators(.hidden).fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: CGFloat(min(4, creators.count)) * 44, alignment: .trailing)
+                    .accessibilityValue(showingCreators ? "Expanded" : "Collapsed")
+                }
+            }
+            if showingCreators {
+                FlowChoices {
+                    ForEach(creators) { person in
+                        Button { nav.push(.host(person.id)) } label: {
+                            HostPortrait(host: person, size: 36).frame(width: 44, height: 44)
+                        }.buttonStyle(PaperPress()).accessibilityLabel("View " + person.name)
+                    }
+                }
             }
         }
     }
@@ -268,14 +276,17 @@ private struct VideoWall: View {
     let options: (Program) -> Void
     @EnvironmentObject private var lineup: LineupDesk
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.displayScale) private var scale
     @State private var availableWidth: CGFloat = 360
 
     var body: some View {
         let columns = typeSize.isAccessibilitySize ? 1 : max(1, min(3, Int((availableWidth + 12) / 151)))
+        let tilePixels = (availableWidth - CGFloat(columns - 1) * 12) / CGFloat(columns) * scale
+        let width = [384, 480, 640].first { CGFloat($0) >= tilePixels }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns), spacing: 20) {
             ForEach(posts) { post in
                 if let url = localMovies[post.id] ?? lineup.recordingURL(post.video) {
-                    VideoTile(post: post, url: url) { options(post) }
+                    VideoTile(post: post, url: url, thumbnailWidth: width) { options(post) }
                 }
             }
         }
@@ -286,9 +297,9 @@ private struct VideoWall: View {
 private struct VideoTile: View {
     let post: Program
     let url: URL
+    let thumbnailWidth: Int?
     let options: () -> Void
     @EnvironmentObject private var library: StudioLibrary
-    @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var nav: DeskNavigation
     @EnvironmentObject private var playback: PlaybackDesk
 
@@ -298,7 +309,7 @@ private struct VideoTile: View {
                 .overlay {
                     Button { nav.push(.video(post.id)) } label: {
                         ZStack {
-                            ProgramArtwork(program: post, feedCover: true)
+                            ProgramArtwork(program: post, feedCover: true, thumbnailWidth: thumbnailWidth)
                             if playback.active == url {
                                 FeedFilm(player: playback.player)
                             }
@@ -322,16 +333,6 @@ private struct VideoTile: View {
                 if !post.caption.isEmpty {
                     Text(post.caption).font(.caption).foregroundStyle(Ink.subtle)
                         .lineLimit(3).fixedSize(horizontal: false, vertical: true)
-                }
-                if let host = library.host(post.hostID, in: lineup.list) {
-                    Button { nav.push(.host(host.id)) } label: {
-                        HStack(spacing: 6) {
-                            HostPortrait(host: host, size: 22)
-                            Text(host.name).font(.caption.weight(.medium))
-                        }.foregroundStyle(Ink.subtle)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }.buttonStyle(PaperPress()).accessibilityLabel("View " + host.name)
                 }
                 Divider().overlay(Ink.rule.opacity(0.5))
                 VideoReactions(post: post) { nav.push(.comments(post.id)) }
@@ -384,13 +385,17 @@ private struct FeaturedCarousel: View {
     }
 
     var body: some View {
-        if let post = posts.first(where: { $0.id == current }) {
+        if let index = posts.firstIndex(where: { $0.id == current }) {
+            let post = posts[index]
+            let nearby = Set(posts[max(0, index - 1)...min(posts.count - 1, index + 1)].map(\.id))
             VStack(alignment: .leading, spacing: 0) {
                 TabView(selection: Binding(get: { current }, set: { selection = $0 })) {
                     ForEach(posts) { page in
                         Button { nav.push(.video(page.id)) } label: {
                             ZStack {
-                                ProgramArtwork(program: page, feedCover: true)
+                                if nearby.contains(page.id) {
+                                    ProgramArtwork(program: page, feedCover: true)
+                                } else { Ink.panel }
                                 if moving && page.id == current, let preview {
                                     FeedFilm(player: preview)
                                 }
@@ -434,7 +439,9 @@ private struct FeaturedCarousel: View {
                 preview?.replaceCurrentItem(with: nil)
                 preview = nil
                 guard moving, let movie else { return }
-                let player = AVPlayer(url: movie)
+                let item = AVPlayerItem(url: movie)
+                item.preferredForwardBufferDuration = 2
+                let player = AVPlayer(playerItem: item)
                 player.isMuted = true
                 preview = player
                 player.play()
@@ -683,7 +690,6 @@ struct RoomCoverCard: View {
     }
 }
 
-/// Motion belongs to the printed stage, independently of the room roster.
 struct RoomPrintBackdrop: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase

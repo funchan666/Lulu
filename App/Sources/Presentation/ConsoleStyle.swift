@@ -30,7 +30,6 @@ extension Text {
     func hint() -> some View { font(Ink.supporting).foregroundStyle(Ink.subtle).fixedSize(horizontal: false, vertical: true) }
 }
 
-/// Shared touch feedback for cards and controls that supply their own artwork.
 struct PaperPress: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var enabled

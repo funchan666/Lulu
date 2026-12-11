@@ -1,7 +1,6 @@
 import SwiftUI
 import AVFoundation
 
-/// The catalog may supply actual time-coded, attributed lines from a recording.
 struct ReplayNotes: View {
     let program: Program
     let cues: [ReplayCue]

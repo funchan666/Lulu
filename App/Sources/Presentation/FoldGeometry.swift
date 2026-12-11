@@ -12,7 +12,6 @@ enum FoldGeometry {
         return []
     }
 
-    // Input and output are physical coordinates local to this control strip.
     static func availableBand(_ proxy: GeometryProxy, vertical: Bool = false) -> CGRect {
         let bounds = CGRect(origin: .zero, size: proxy.size)
         var spans = [bounds]

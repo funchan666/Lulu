@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Keeps the requesting account and recipient together for the lifetime of the presentation.
 struct PrivateContactRequest: Identifiable {
+    enum Action { case message, video }
     let owner: String
     let peer: String
+    let action: Action
     let id = UUID()
 }
 
@@ -23,11 +24,12 @@ struct MutualContactNotice: View {
     }
     private var explanation: String {
         if connected { return "You now follow each other." }
-        if following { return "Once \(host.name) follows you back, you can send private messages." }
-        return "You can send private messages once you both follow each other."
+        let activity = request.action == .video ? "start a video call" : "send a message"
+        if following { return "You can \(activity) once \(host.name) follows you back." }
+        return "Follow each other to \(activity)."
     }
     private var actionTitle: String {
-        if connected { return "Open chat" }
+        if connected { return "Done" }
         if following { return "Got it" }
         return followsMe ? "Follow back" : "Follow"
     }
@@ -64,9 +66,8 @@ struct MutualContactNotice: View {
                     nav.contactPrompt = nil
                     return
                 }
-                if !following { library.follow(host.id) }
-                else if !connected { nav.contactPrompt = nil; return }
-                if connected { nav.openChat(with: host.id, in: library) }
+                if following { nav.contactPrompt = nil }
+                else { library.follow(host.id) }
             } label: {
                 Text(actionTitle).frame(maxWidth: .infinity)
             }.buttonStyle(ConsoleButton())

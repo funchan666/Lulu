@@ -190,7 +190,6 @@ struct CommunityPost: Decodable, Identifiable {
         let finish = ["post_id": id, "body_text": caption]
         _ = try await send("rest/v1/rpc/lulu_post_reserve", token: token,
                            body: ["post_id": id, "ext": ext, "display_name": String(name.prefix(80)), "caption": caption])
-        // A retry may arrive after the server committed but before the phone received its response.
         if (try? await send("rest/v1/rpc/lulu_post_publish", token: token, body: finish)) != nil { return }
         let prefix = "storage/v1/object/" + bucket + "/" + id + "/"
         _ = try await send(prefix + "media." + ext, token: token, file: file, mime: mime)
@@ -286,7 +285,6 @@ struct CommunityPost: Decodable, Identifiable {
             let token = try await obtainSession(account).access_token
             _ = try await send("rest/v1/rpc/lulu_publisher_close", token: token, body: [:])
         }
-        // A late refresh from the old screen must never create a replacement publisher.
         try ProtectedRecord.save(Data(), as: "publisher." + account)
     }
 }

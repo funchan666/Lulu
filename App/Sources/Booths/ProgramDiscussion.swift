@@ -51,7 +51,7 @@ struct PostComments: View {
     private var isVoiceRoom: Bool { lineup.list.programs.contains { $0.id == id && $0.kind == .booth } }
 
     var body: some View {
-        let notes = library.notes(for: id)
+        let notes = Array(library.notes(for: id).reversed())
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 SectionName("Comments")
@@ -65,18 +65,21 @@ struct PostComments: View {
                 ActionLink("Retry") { Task { await refresh() } }
             }
             if available {
-                if let snapshot = library.threads[id] {
-                    let editors = snapshot.picked.compactMap { library.host($0, in: lineup.list)?.name }.sorted()
-                    if !editors.isEmpty { Text("Editor picks · " + editors.joined(separator: ", ")).hint() }
-                    if snapshot.total > 100 { Text("Showing the latest 100 comments.").hint() }
+                if let snapshot = library.threads[id], snapshot.total > 100 {
+                    Text("Showing the latest 100 comments.").hint()
                 }
                 if notes.isEmpty && issue == nil {
                     if refreshed { Text("Be the first to comment.").hint() }
                     else { ResourceActivity("Loading comments…") }
                 }
-                ForEach(notes.reversed()) { note in
-                    noteRow(note)
-                    Divider().overlay(Ink.rule.opacity(0.55)).accessibilityHidden(true)
+                ForEach(Array(notes.enumerated()), id: \.element.id) { index, note in
+                    let previous = index > 0 ? notes[index - 1] : nil
+                    let startsGroup = previous?.author != note.author ||
+                        previous?.publicName != note.publicName || previous?.editorial != note.editorial
+                    if startsGroup && index > 0 {
+                        Divider().overlay(Ink.rule.opacity(0.55)).accessibilityHidden(true)
+                    }
+                    noteRow(note, showAuthor: startsGroup)
                 }
             } else if issue == nil {
                 if refreshed { Text("This discussion is unavailable.").hint() }
@@ -99,28 +102,21 @@ struct PostComments: View {
         issue = ok ? nil : "Couldn’t refresh comments."
     }
 
-    private func noteRow(_ note: MarginNote) -> some View {
+    private func noteRow(_ note: MarginNote, showAuthor: Bool) -> some View {
         let host = library.host(note.author, in: lineup.list)
         let name = note.publicName ?? host?.name ?? "Studio listener"
         let key = "likedNote." + note.id.uuidString
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                if let host {
-                    Button { openHost(host.id) } label: {
-                        HStack(spacing: 8) {
-                            HostPortrait(host: host, size: 30)
-                            Text(name).font(.subheadline.bold())
-                        }.frame(minHeight: 44)
-                    }.buttonStyle(PaperPress())
-                } else { Text(name).font(.subheadline.bold()) }
-                if note.editorial == true { Text("Editorial").font(.caption).foregroundStyle(Ink.subtle) }
-                Spacer(minLength: 2)
-                Button {
-                    expanded = expanded == note.id ? nil : note.id
-                    deletingNote = nil
-                } label: {
-                    Text("•••").font(.headline).foregroundStyle(Ink.subtle).frame(minWidth: 44, minHeight: 44)
-                }.buttonStyle(PaperPress()).accessibilityLabel("Comment options for " + name)
+            if showAuthor {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if let host {
+                        Button { openHost(host.id) } label: {
+                            Text(name).font(.subheadline.weight(.semibold))
+                                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        }.buttonStyle(PaperPress()).accessibilityLabel("View " + name)
+                    } else { Text(name).font(.subheadline.weight(.semibold)) }
+                    if note.editorial == true { Text("Editorial").font(.caption).foregroundStyle(Ink.subtle) }
+                }
             }
             if editingNote == note.id {
                 TextField("Edit comment", text: $editedText, axis: .vertical).lineLimit(2...5).entryStyle()
@@ -138,7 +134,10 @@ struct PostComments: View {
                     }.disabled(editedText.trimmed.isEmpty || editedText.trimmed.count > (isVoiceRoom ? 400 : 1000))
                     ActionLink("Cancel edit") { editingNote = nil }
                 }
-            } else { Text(note.text).font(.body).lineSpacing(3).textSelection(.enabled) }
+            } else {
+                Text(note.text).font(.body).lineSpacing(3).textSelection(.enabled)
+                    .accessibilityLabel(name + ", " + note.text)
+            }
 
             HStack {
                 Text(note.created, style: .date).font(.caption).foregroundStyle(Ink.subtle)
@@ -147,6 +146,12 @@ struct PostComments: View {
                     Glyph(name: "heart", size: 15).saturation(library.mine.preference(key) ? 1 : 0)
                         .frame(minWidth: 44, minHeight: 44)
                 }.buttonStyle(PaperPress()).accessibilityLabel(library.mine.preference(key) ? "Unlike comment" : "Like comment")
+                Button {
+                    expanded = expanded == note.id ? nil : note.id
+                    deletingNote = nil
+                } label: {
+                    Text("•••").font(.headline).foregroundStyle(Ink.subtle).frame(minWidth: 44, minHeight: 44)
+                }.buttonStyle(PaperPress()).accessibilityLabel("Comment options for " + name)
             }
             if expanded == note.id {
                 FlowChoices(spacing: 8) {
