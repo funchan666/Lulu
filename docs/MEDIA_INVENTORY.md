@@ -4,6 +4,6 @@
 
 四个预置个人主页 Benji、Nina Park、lou 与 Sam R. 各有 15 张相册图片，头像与头图从各自相册选取。24 段视频分为 3 个舞台和 21 个短片，各自引用实际首帧。主目录另有 2 个语音房与 4 个照片节目。公开的 voice-rooms-v1.json 新增 4 个主题语音房，六间目录房使用独立阵容，共 6 名房主和 10 名嘉宾。四个原有资料各担任一间房的房主，另两名房主及十名嘉宾使用 Lulu 原创生成的人物头像。这些人物是栏目角色。阵容、栏目关注关系和 12 张新增头像从 Lulu 的 Cloudflare 媒体站点读取。该站点还提供六段房间伴奏和两篇工作室指南。AI 创作示例从 Supabase 工作坊接口读取。原有节目和栏目的稳定 ID 继续用于收藏与跳转。
 
-逐项记录见[部署清单](media-deployment.json)。assets 按来源列出原文件与发布键，objects 记录每个回读对象，nativeSources 记录当时部署的固定界面资源和设计原稿，其路径对应部署时的版本。当前随包文件以 Xcode 工程为准。原生资源体积见[资源体积](SIZE_BUDGET.md)。
+逐项记录见[部署清单](media-deployment.json)。assets 按来源列出原文件与发布键，objects 记录每个回读对象，nativeSources 记录当时部署的固定界面资源和设计原稿，其路径对应部署时的版本。当前随包文件以 Xcode 工程为准。
 
 固定界面图片在 App/Resources/Artwork.xcassets 中随版本发布，包括按钮与导航图标、欢迎插画、AI 专题图和默认封面。金币商品档位包含在应用版本中。清单中的 runtimeUIAndOffers 保留旧版远端部署记录。

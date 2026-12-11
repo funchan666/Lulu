@@ -549,7 +549,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.funchan666.lulu;
+				PRODUCT_BUNDLE_IDENTIFIER = studio.lulufilmworks.contactfolio;
 				PRODUCT_NAME = Lulu;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
@@ -574,7 +574,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.funchan666.lulu;
+				PRODUCT_BUNDLE_IDENTIFIER = studio.lulufilmworks.contactfolio;
 				PRODUCT_NAME = Lulu;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

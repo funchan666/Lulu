@@ -27,7 +27,7 @@ struct AboutStudio: View {
             let info = Bundle.main.infoDictionary ?? [:]
             Text("Version \(info["CFBundleShortVersionString"] as? String ?? "—") · Build \(info["CFBundleVersion"] as? String ?? "—")").hint()
             Text("Watch short videos, explore voice rooms and AI topics, and chat with your connections.")
-            Text("Optional coin packs are available in Me → Wallet. The first saved Frame press print from each clip costs \(FramePress.firstPrintCost) coins. Spend \(CreatorTopic.suggestionCost) coins for a saved AI suggestion, buy stamps in Me → Stamp shop, or choose Room options → Give a stamp → Wallet on a stage that accepts gifts to give a stamp.")
+            Text("Optional coin packs are available in Me → Wallet. The first saved Frame press print from each clip costs \(FramePress.firstPrintCost) coins. A saved AI suggestion costs \(CreatorTopic.suggestionCost) coins. Collect stamps in the Stamp shop or give one to an eligible recorded video stage host from Room options. Use coins or a stamp from your bag. The host receives a collectible with no cash value.")
             ForEach([PolicyLeaf.website, .terms, .privacy, .rules]) { leaf in RowAction(title: leaf.rawValue) { nav.push(.policy(leaf)) } }
         }
     }

@@ -90,7 +90,7 @@ struct WalletPage: View {
                     }.buttonStyle(PaperPress())
                     Divider()
                 }
-                spendLabel("Video stage gifts", detail: "Pay the stamp price, or send a stamp from your bag at no extra cost.")
+                spendLabel("Give a stamp", detail: "Add a stamp to a video stage host’s collection. Use coins or a stamp from your bag. Stamps have no cash value.")
             }.padding(14).paperCard(radius: 14, edge: .clear)
         }
     }

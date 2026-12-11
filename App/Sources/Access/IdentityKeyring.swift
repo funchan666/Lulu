@@ -6,7 +6,7 @@ import Security
 enum ProtectedRecord {
     private static func query(_ name: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "com.funchan666.lulu") + ".identity",
+         kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "studio.lulufilmworks.contactfolio") + ".identity",
          kSecAttrAccount as String: name]
     }
 
