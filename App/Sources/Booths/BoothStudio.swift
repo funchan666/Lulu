@@ -154,7 +154,7 @@ struct RoomMusic: View {
             ActionLink(showingTracks ? "Close track list" : "Backing tracks") { showingTracks.toggle() }
             if showingTracks {
                 ForEach(CueTrack.allCases, id: \.self) { track in
-                    ActionLink(chosen == track && playback.active == track.url && playback.playing ? "Pause " + track.title : track.title) {
+                    ActionLink(chosen == track && playback.active == track.url && playback.canPause ? "Pause " + track.title : track.title) {
                         cueLoad?.cancel()
                         cueLoad = Task {
                             do {
@@ -168,7 +168,7 @@ struct RoomMusic: View {
             }
             if let item = library.mine.soundtracks[programID], let url = MediaCabinet.url(item) {
                 FlowChoices {
-                    ActionLink(playback.active == url && playback.playing ? "Pause loop" : "Play loop") {
+                    ActionLink(playback.active == url && playback.canPause ? "Pause loop" : "Play loop") {
                         chosen = nil; playback.toggle(url, loop: true); playback.player.volume = volume
                     }
                 }

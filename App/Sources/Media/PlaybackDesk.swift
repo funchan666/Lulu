@@ -5,7 +5,9 @@ import SwiftUI
 @MainActor final class PlaybackDesk: ObservableObject {
     let player = AVPlayer()
     @Published private(set) var active: URL?
-    @Published private(set) var playing = false
+    @Published private(set) var transport = AVPlayer.TimeControlStatus.paused
+    var canPause: Bool { transport != .paused }
+    var buffering: Bool { transport == .waitingToPlayAtSpecifiedRate }
     @Published private(set) var fault: String?
     private var status: AnyCancellable?
     private var ending: AnyCancellable?
@@ -15,7 +17,7 @@ import SwiftUI
     private var interruptions: AnyCancellable?
 
     init() {
-        control = player.publisher(for: \.timeControlStatus).receive(on: DispatchQueue.main).sink { [weak self] in self?.playing = $0 == .playing }
+        control = player.publisher(for: \.timeControlStatus).receive(on: DispatchQueue.main).sink { [weak self] in self?.transport = $0 }
         interruptions = NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.pause() }
         route = NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification).receive(on: DispatchQueue.main).sink { [weak self] note in
             if note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue { self?.pause() }
@@ -23,7 +25,7 @@ import SwiftUI
     }
 
     func toggle(_ url: URL, loop: Bool = false) {
-        if active == url, playing { pause(); return }
+        if active == url, player.timeControlStatus != .paused { pause(); return }
         if active != url || fault != nil {
             stop()
             active = url
@@ -58,7 +60,7 @@ import SwiftUI
         player.seek(to: CMTime(seconds: min(max(seconds, 0), end), preferredTimescale: 600))
     }
 
-    func pause() { player.pause(); playing = false }
+    func pause() { player.pause(); transport = .paused }
 
     func stop() {
         status = nil
@@ -181,13 +183,14 @@ struct MediaArtwork: View {
     var onImageSize: ((CGSize) -> Void)? = nil
     @EnvironmentObject private var lineup: LineupDesk
     @State private var image: UIImage?
+    @State private var displayedURL: URL?
     @State private var failed = false
 
     var body: some View {
         GeometryReader { bounds in
             ZStack {
                 Ink.panel
-                if let image {
+                if displayedURL == url, let image {
                     if extendBackdrop {
                         Image(uiImage: image).resizable().scaledToFill()
                             .frame(width: bounds.size.width, height: bounds.size.height).clipped()
@@ -196,11 +199,11 @@ struct MediaArtwork: View {
                     Image(uiImage: image).resizable().aspectRatio(contentMode: fit ? .fit : .fill)
                         .offset(y: feedCover ? feedVerticalOverflow(source: image.size, viewport: bounds.size) * 0.25 : 0)
                         .frame(width: bounds.size.width, height: bounds.size.height, alignment: cropAlignment)
-                } else if url == nil && !missing {
-                    StudioArt(name: plate, fit: fit)
-                } else if failed || missing {
+                } else if fit && (failed || (missing && url == nil)) {
                     Text("Image unavailable").font(.caption).foregroundStyle(Ink.subtle)
-                } else { Text("Loading image…").font(.caption).foregroundStyle(Ink.subtle) }
+                } else if url == nil || failed || plate == "PortraitPlate" {
+                    StudioArt(name: plate, fit: fit)
+                }
             }
             .frame(width: bounds.size.width, height: bounds.size.height)
             .clipped()
@@ -208,7 +211,10 @@ struct MediaArtwork: View {
         .accessibilityHidden(true)
         .preference(key: ArtworkReadFailure.self, value: failed && url?.isFileURL == false)
         .task(id: PictureRequest(url: url, revision: url?.isFileURL == false ? lineup.revision : 0)) {
-            image = nil; failed = false
+            if displayedURL == url, image != nil { return }
+            image = nil
+            displayedURL = nil
+            failed = false
             guard let url else { return }
             do {
                 let data: Data
@@ -216,6 +222,7 @@ struct MediaArtwork: View {
                 else { data = try await StudioHTTP.bytes(at: url) }
                 try Task.checkCancellation()
                 guard let decoded = UIImage(data: data) else { throw StudioIssue("Unreadable image.") }
+                displayedURL = url
                 image = decoded
                 onImageSize?(decoded.size)
             } catch { if !Task.isCancelled { failed = true } }

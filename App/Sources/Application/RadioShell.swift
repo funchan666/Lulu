@@ -17,7 +17,7 @@ enum DeskPage: Hashable {
     case video(String), topic(CreatorTopic), composeTopic(CreatorTopic, String), savedTopics, comments(String)
     case search, chart, room(String), host(String), chat(String), order(String), createRoom
     case create, videoStage, publish, outbox, post(UUID), editProfile, wallet, ledger, collection, relations(String)
-    case rankings, roomDirectory(String?), publicPhotos(String), level, bag
+    case roomDirectory(String?), publicPhotos(String, initialPhoto: String? = nil), level, bag
     case preferences, reminders, about, security, accounts, storage, bulletin(String)
     case checkIn, shop, settings, blocked, notices, feedback, policy(PolicyLeaf), orders, album
 }
@@ -25,6 +25,23 @@ enum DeskPage: Hashable {
 @MainActor final class DeskNavigation: ObservableObject {
     @Published var tab: DeskTab = .feed
     @Published var paths: [DeskTab: [DeskPage]] = [:]
+    @Published var contactPrompt: PrivateContactRequest?
+    @Published var videoPreview: PrivateContactRequest?
+
+    func openContact(_ kind: PrivateContactRequest.Kind, with peer: String, in library: StudioLibrary) {
+        guard let owner = library.actorID, owner != peer, !library.hasBlock(peer) else { return }
+        let request = PrivateContactRequest(kind: kind, owner: owner, peer: peer)
+        guard library.mutual(peer) else {
+            contactPrompt = request
+            return
+        }
+        contactPrompt = nil
+        switch kind {
+        case .message: push(.chat(peer))
+        case .video: videoPreview = request
+        }
+    }
+
     func push(_ page: DeskPage) {
         guard paths[tab]?.last != page else { return }
         paths[tab, default: []].append(page)
@@ -73,17 +90,32 @@ struct RadioShell: View {
     var body: some View {
         GeometryReader { viewport in
             DockPlacement { edge in
-            HStack(spacing: 0) {
-                if atRoot, edge == .leading { DialDock(vertical: true) }
-                VStack(spacing: 0) {
-                    tabs.clipped()
-                    if atRoot, edge == nil { DialDock(vertical: false) }
+                HStack(spacing: 0) {
+                    if atRoot, edge == .leading { DialDock(vertical: true) }
+                    VStack(spacing: 0) {
+                        tabs
+                        if atRoot, edge == nil { DialDock(vertical: false) }
+                    }
+                    if atRoot, edge == .trailing { DialDock(vertical: true) }
                 }
-                if atRoot, edge == .trailing { DialDock(vertical: true) }
+            }
+            .background { TabBackdrop(detail: !atRoot) }
+            .environment(\.profileTopInset, viewport.safeAreaInsets.top)
+            .ignoresSafeArea(.container, edges: immersiveRoom ? .vertical : photoPage && !atRoot ? .top : [])
+        }
+        .accessibilityHidden(nav.contactPrompt != nil)
+        .disabled(nav.contactPrompt != nil)
+        .overlay {
+            if let request = nav.contactPrompt {
+                if request.owner == library.actorID, let host = library.host(request.peer, in: lineup.list) {
+                    MutualContactNotice(request: request, host: host)
+                } else {
+                    Color.clear.onAppear { nav.contactPrompt = nil }
+                }
             }
         }
-            .environment(\.profileTopInset, viewport.safeAreaInsets.top)
-            .ignoresSafeArea(.container, edges: immersiveRoom ? .vertical : photoPage ? .top : [])
+        .fullScreenCover(item: $nav.videoPreview) { request in
+            VideoVisitPage(visit: request).onAppear { playback.stop() }
         }
         .environmentObject(nav)
         .onChange(of: nav.tab) { _, _ in playback.stop() }
@@ -110,10 +142,9 @@ struct RadioShell: View {
         case .savedTopics: SavedTopicIdeas()
         case .topic(let topic): TopicWorkshop(topic: topic)
         case .composeTopic(let topic, let idea): TopicWorkshop(topic: topic, initialIdea: idea)
-        case .comments(let id): ProgramDiscussion(id: id, openHost: { nav.push(.host($0)) })
-        case .rankings: StudioRankings()
+        case .comments(let id): VideoPostDetail(id: id, startsAtComments: true)
         case .roomDirectory(let excluding): RoomDirectory(excluding: excluding)
-        case .publicPhotos(let host): PublicPictures(hostID: host)
+        case .publicPhotos(let host, let photo): PublicPictures(hostID: host, initialPhoto: photo)
         case .level: LevelPage()
         case .bag: StampShop(bag: true)
         case .preferences: PrivacyDesk()
@@ -128,7 +159,14 @@ struct RadioShell: View {
         case .room(let id): ProgramPage(id: id).id(id)
         case .video(let id): VideoPostDetail(id: id)
         case .host(let id): HostPage(id: id)
-        case .chat(let id): ConversationPage(peer: id)
+        case .chat(let id):
+            if library.mutual(id) {
+                ConversationPage(peer: id)
+            } else {
+                Page("Conversation") {
+                    Text("This conversation is unavailable.").hint()
+                }
+            }
         case .order(let id): RundownPage(id: id)
         case .createRoom: SetUpBooth()
         case .create: CreationDesk()
@@ -186,7 +224,7 @@ private struct DialDock: View {
                 ScrollView { VStack(spacing: 8) { items } }
                     .frame(width: geo.size.width, height: band.height)
                     .position(x: geo.size.width / 2, y: band.midY)
-            }.frame(width: 82).background(Ink.panel)
+            }.frame(width: 82).background(Color.black)
         } else {
             GeometryReader { geo in
                 let band = FoldGeometry.availableBand(geo)
@@ -197,11 +235,9 @@ private struct DialDock: View {
                 }
                 .padding(.horizontal, 4)
                 .frame(width: width, height: 48)
-                .background(Ink.panel, in: Capsule())
-                .overlay { Capsule().strokeBorder(Ink.rule.opacity(0.65), lineWidth: 1).allowsHitTesting(false) }
                 .position(x: band.midX, y: geo.size.height / 2)
             }
-            .frame(height: 56)
+            .frame(height: 56).background(Color.black.ignoresSafeArea(edges: .bottom))
         }
     }
     @ViewBuilder private var items: some View {
@@ -209,14 +245,12 @@ private struct DialDock: View {
             let selected = nav.tab == tab
             Button { nav.tab = tab } label: {
                 StudioArt(name: tab.artwork.rawValue, collection: .controls, fit: true)
-                    .frame(width: 29, height: 29)
+                    .frame(width: 26, height: 26)
                     .saturation(selected ? 1 : 0.55)
-                    .scaleEffect(selected ? 1.07 : 0.94)
                     .frame(width: 44, height: 38)
-                    .background {
+                    .overlay(alignment: .bottom) {
                         if selected {
-                            Capsule().fill(Ink.selected)
-                                .overlay { Capsule().strokeBorder(Ink.lilac, lineWidth: 1.5) }
+                            Capsule().fill(Ink.violet).frame(width: 21, height: 3)
                                 .matchedGeometryEffect(id: "dock-selection", in: selection)
                         }
                     }

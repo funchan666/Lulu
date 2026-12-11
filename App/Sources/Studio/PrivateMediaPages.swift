@@ -16,7 +16,7 @@ struct PrivateMedia: View {
                 }
             }.frame(height: height).clipShape(RoundedRectangle(cornerRadius: 9))
             if attachment.kind == .movie, let url {
-                ActionLink(playback.active == url && playback.playing ? "Pause" : "Play clip") { playback.toggle(url) }
+                ActionLink(playback.active == url && playback.canPause ? "Pause" : "Play clip") { playback.toggle(url) }
                 if let fault = playback.fault { Text(fault).hint() }
             }
         }.onDisappear { if playback.active == url { playback.stop() } }
@@ -44,7 +44,7 @@ struct NewSleevePost: View {
                     }.frame(height: 200).clipped()
                     HStack {
                         if pick.kind == .movie {
-                            ActionLink(playback.active == pick.file && playback.playing ? "Pause" : "Preview video") { playback.toggle(pick.file) }
+                            ActionLink(playback.active == pick.file && playback.canPause ? "Pause" : "Preview video") { playback.toggle(pick.file) }
                         }
                         Spacer()
                         ActionLink("Remove attachment") { self.pick = nil }

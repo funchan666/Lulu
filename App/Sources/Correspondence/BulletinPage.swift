@@ -14,11 +14,17 @@ struct BulletinPage: View {
             if id == "index" {
                 ForEach(articles) { article in RowAction(title: article.title, detail: "Studio guide") { nav.push(.bulletin(article.id)) } }
             } else if let article = articles.first(where: { $0.id == id }) {
-                SectionName(article.title)
-                Text(article.copy).lineSpacing(4)
+                VStack(alignment: .leading, spacing: 14) {
+                    StudioArt(name: "InboxBell", fit: true).frame(width: 44, height: 48).accessibilityHidden(true)
+                    Text(article.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    Text(article.copy).font(.body).lineSpacing(5).textSelection(.enabled)
+                }.padding(18).frame(maxWidth: .infinity, alignment: .leading).paperCard(radius: 16, edge: .clear)
             } else if let event = library.mine.events.first(where: { $0.id.uuidString == id && ($0.actor.map { !library.hasBlock($0) } ?? true) }) {
-                Text(event.date.formatted(date: .long, time: .shortened)).hint()
-                Text(event.displayText).font(.headline)
+                VStack(alignment: .leading, spacing: 10) {
+                    StudioArt(name: "InboxBell", fit: true).frame(width: 36, height: 40).accessibilityHidden(true)
+                    Text(event.date.formatted(date: .long, time: .shortened)).font(.caption).foregroundStyle(Ink.subtle)
+                    Text(event.displayText).font(.title3.weight(.semibold)).textSelection(.enabled)
+                }.padding(18).frame(maxWidth: .infinity, alignment: .leading).paperCard(radius: 16, edge: .clear)
                 if let person = event.actor { ActionLink("View profile") { nav.push(.host(person)) } }
             } else { Text("This message is unavailable.").hint() }
         }

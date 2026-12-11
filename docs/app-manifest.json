@@ -151,7 +151,7 @@
   ],
   "backend": "supabase-storage",
   "login_mode": "email-login-or-register",
-  "call_mode": "none",
+  "call_mode": "mutual_camera_preview",
   "automatic_followers": false,
   "iap_price_policy": {
     "currency": "USD",

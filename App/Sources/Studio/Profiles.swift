@@ -25,11 +25,10 @@ private struct PortraitCover<Portrait: View>: View {
 }
 
 // The photograph owns the full scroll width. Controls and the reading column keep their own insets.
-private struct PhotoProfile<Controls: View, BodyContent: View>: View {
-    let name: String
+private struct PhotoProfile<Controls: View, Caption: View, BodyContent: View>: View {
     let photo: URL?
-    let canReturn: Bool
     @ViewBuilder let controls: () -> Controls
+    @ViewBuilder let caption: () -> Caption
     @ViewBuilder let bodyContent: () -> BodyContent
     @Environment(\.detailReturn) private var detailReturn
     @Environment(\.dismiss) private var dismiss
@@ -43,17 +42,15 @@ private struct PhotoProfile<Controls: View, BodyContent: View>: View {
                 VStack(spacing: 0) {
                     VStack(alignment: .leading) {
                         Spacer(minLength: 48)
-                        Text(name).font(.system(.largeTitle, design: .rounded).weight(.heavy))
-                            .foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
-                            .shadow(color: .black.opacity(0.35), radius: 3)
+                        caption()
                     }.padding(.horizontal, 22).padding(.bottom, 18)
                         .frame(maxWidth: .infinity, minHeight: max(220, viewport.size.height * 0.5), alignment: .bottomLeading)
                         .background {
                             MediaArtwork(url: photo, plate: "PortraitPlate", cropAlignment: .top)
-                                .overlay { LinearGradient(stops: [.init(color: .clear, location: 0.50), .init(color: .black.opacity(0.75), location: 1)], startPoint: .top, endPoint: .bottom) }
+                                .overlay { LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: .black.opacity(0.46), location: 0.72), .init(color: Ink.ground, location: 1)], startPoint: .top, endPoint: .bottom) }
                         }.clipped()
                     VStack(alignment: .leading, spacing: 15) {
-                        if artworkFailed { ActionLink("Reload photos") { lineup.refresh() } }
+                        if artworkFailed { ActionLink("Reload photos") { lineup.retryArtwork() } }
                         bodyContent()
                     }.padding(.vertical, 16).frame(maxWidth: 780, alignment: .leading).pageMargins()
                 }.frame(maxWidth: .infinity)
@@ -61,9 +58,7 @@ private struct PhotoProfile<Controls: View, BodyContent: View>: View {
             .contentMargins(.top, 0, for: .scrollContent)
             .overlay(alignment: .top) {
                 HStack {
-                    if canReturn {
-                        GlyphButton(name: "back", label: "Back") { if let detailReturn { detailReturn() } else { dismiss() } }
-                    }
+                    GlyphButton(name: "back", label: "Back") { if let detailReturn { detailReturn() } else { dismiss() } }
                     Spacer()
                     controls()
                 }.pageMargins().padding(.top, max(4, topInset + 2))
@@ -80,13 +75,26 @@ struct AccountPage: View {
     @EnvironmentObject private var nav: DeskNavigation
     var body: some View {
         let book = library.mine
-        PhotoProfile(name: book.card.name, photo: book.card.avatar.flatMap { MediaCabinet.url($0) }, canReturn: false) {
-            ActionLink("Settings") { nav.push(.settings) }
-        } bodyContent: {
-            VStack(alignment: .leading, spacing: 7) {
-                    ActionLink("Edit profile", icon: .member) { nav.push(.editProfile) }
-                    if !book.card.bio.isEmpty { Text(book.card.bio).font(.subheadline) }
-                    if !book.card.interests.isEmpty { Text(book.card.interests.joined(separator: " · ")).font(.caption).foregroundStyle(Ink.link) }
+        Page("My profile", back: false) {
+            TabHeading(title: "My profile") {
+                ActionLink("Settings") { nav.push(.settings) }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                    Button { nav.push(.editProfile) } label: {
+                        HStack(spacing: 12) {
+                            MediaArtwork(url: book.card.avatar.flatMap { MediaCabinet.url($0) }, plate: "PortraitPlate")
+                                .frame(width: 70, height: 70).clipShape(Circle())
+                                .overlay { Circle().strokeBorder(Ink.lilac, lineWidth: 2) }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(book.card.name).font(.headline.bold())
+                                Text("Level " + String(book.listeningLevel)).font(.caption.weight(.semibold)).foregroundStyle(Ink.link)
+                                if !book.card.bio.isEmpty { Text(book.card.bio).font(.caption).lineLimit(2) }
+                                if !book.card.interests.isEmpty { Text(book.card.interests.joined(separator: " · ")).font(.caption).foregroundStyle(Ink.subtle) }
+                            }
+                            Spacer()
+                            Text("Edit").font(.subheadline.weight(.medium)).foregroundStyle(Ink.link)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(PaperPress()).accessibilityHint("Edit profile and photo")
                     Divider().overlay(Ink.rule)
                     HStack {
                         metric("Following", book.follows.count, .relations("Following"))
@@ -96,9 +104,20 @@ struct AccountPage: View {
             }
             let shortcutsLayout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
-            shortcutsLayout {
-                shortcut("Wallet", book.balanceLabel, .wallet)
-                shortcut("Check-in journal", "Level " + String(book.listeningLevel), .checkIn)
+            VStack(alignment: .leading, spacing: 8) {
+                Button { nav.push(.checkIn) } label: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("Check-in journal").font(.headline)
+                            Spacer()
+                            Text("Open").font(.caption.bold()).foregroundStyle(Ink.link)
+                        }
+                        Text("\(book.checkIns.count) check-ins  ·  Level \(book.listeningLevel)").font(.caption).foregroundStyle(Ink.subtle)
+                        ProgressView(value: Double(book.studioVisits % 5), total: 5)
+                            .tint(Ink.lilac).accessibilityLabel("Progress to next level")
+                    }.padding(14).paperCard(radius: 12)
+                }.buttonStyle(PaperPress())
+                wallet(balance: book.balanceLabel)
             }
             if let post = book.posts.max(by: { $0.created < $1.created }) {
                 Button { nav.push(.post(post.id)) } label: {
@@ -120,19 +139,19 @@ struct AccountPage: View {
                 profileTool(.messages, "Connections", .relations("Following"))
             }
             SectionName("Library")
-            VStack(spacing: 0) {
+            VStack(spacing: 6) {
                 libraryRow("Collection", book.saves.count, .collection)
                 libraryRow("Photo album", book.album.count, .album)
                 libraryRow("My posts", nil, .outbox)
                 libraryRow("Running orders", book.orders.count, .orders)
                 libraryRow("Listening chart", nil, .chart)
-            }.padding(.horizontal, 14).paperCard(edge: .clear)
+            }
             SectionName("Rewards")
-            VStack(spacing: 0) {
+            VStack(spacing: 6) {
                 libraryRow("Listening level", book.listeningLevel, .level)
                 libraryRow("Stamp bag", book.stamps.values.reduce(0, +), .bag)
                 libraryRow("Stamp shop", nil, .shop)
-            }.padding(.horizontal, 14).paperCard(edge: .clear)
+            }
         }
     }
     private func libraryRow(_ title: String, _ count: Int?, _ route: DeskPage) -> some View {
@@ -142,7 +161,8 @@ struct AccountPage: View {
                 Spacer()
                 if let count { Text(count.formatted()).font(.subheadline.monospacedDigit()).foregroundStyle(Ink.subtle) }
                 Glyph(name: "back", size: 11).rotationEffect(.degrees(180))
-            }.padding(.vertical, 7).frame(minHeight: 48).contentShape(Rectangle())
+            }.padding(.horizontal, 12).padding(.vertical, 7).frame(minHeight: 48)
+                .background(Ink.panel, in: RoundedRectangle(cornerRadius: 8)).contentShape(Rectangle())
         }.buttonStyle(PaperPress())
     }
 
@@ -151,7 +171,7 @@ struct AccountPage: View {
             VStack(spacing: 8) {
                 Glyph(name: mark.rawValue, size: 28)
                 Text(label).font(.caption.weight(.semibold))
-            }.frame(maxWidth: .infinity, minHeight: 68).paperCard(radius: 14)
+            }.frame(maxWidth: .infinity, minHeight: 60).contentShape(Rectangle())
         }.buttonStyle(PaperPress())
     }
 
@@ -160,22 +180,26 @@ struct AccountPage: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(count)).font(.title2.bold()).monospacedDigit()
                 Text(title).font(.caption)
-            }.frame(maxWidth: .infinity, alignment: .leading)
+            }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
         }.buttonStyle(PaperPress())
     }
-    private func shortcut(_ title: String, _ detail: String, _ page: DeskPage) -> some View {
-        Button { nav.push(page) } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text(title).font(.subheadline.weight(.medium))
-                    Spacer(minLength: 4)
-                    Glyph(name: "back", size: 10).rotationEffect(.degrees(180))
+    private func wallet(balance: String) -> some View {
+        Button { nav.push(.wallet) } label: {
+            HStack(spacing: 12) {
+                StudioArt(name: "TokenSingle", fit: true).frame(width: 36, height: 36).clipShape(Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("My balance").font(.caption)
+                    Text(balance).font(.title3.weight(.bold)).monospacedDigit()
                 }
-                Text(detail).font(.title2.weight(.semibold)).monospacedDigit()
-            }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                .foregroundStyle(page == .wallet ? Ink.onAccent : .white)
-                .paperCard(fill: page == .wallet ? Ink.lilac : Ink.cobalt, radius: 16,
-                           edge: page == .wallet ? Ink.lilac : Ink.rule)
+                Spacer()
+                Text("Wallet").font(.caption.bold()).padding(.horizontal, 10).padding(.vertical, 5)
+                    .foregroundStyle(Ink.onAccent).background(.white, in: Capsule())
+            }.padding(.horizontal, 13).padding(.vertical, 10).foregroundStyle(.white)
+                .background {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(LinearGradient(colors: [Ink.violet, Ink.cobalt],
+                                             startPoint: .leading, endPoint: .trailing))
+                }.contentShape(Rectangle())
         }.buttonStyle(PaperPress())
     }
 
@@ -186,82 +210,150 @@ struct HostPage: View {
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     @EnvironmentObject private var nav: DeskNavigation
-    @State private var shelf = "All programs"
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var shelf = "Posts"
     @State private var report: ReportTarget?
     @State private var blocking = false
+
     var body: some View {
         Group {
             if let host = library.host(id, in: lineup.list) {
                 let programs = library.programs(in: lineup.list).filter { $0.hostID == id }
-                let following = library.archive.members[id]?.follows.filter { !library.hasBlock($0) }.count ?? 0
-                let followers = library.archive.members.filter { !library.hasBlock($0.key) && $0.value.follows.contains(id) }.count
-                let photo = library.archive.members[id]?.card.avatar.flatMap { MediaCabinet.url($0) }
+                let portrait = library.archive.members[id]?.card.avatar.flatMap { MediaCabinet.url($0) }
                     ?? lineup.object(host.portrait) ?? lineup.object(host.avatar)
-                PhotoProfile(name: host.name, photo: photo, canReturn: true) {
+                PhotoProfile(photo: portrait) {
                     if id != library.actorID {
-                        ActionLink("Block") { blocking = true }
-                            .accessibilityLabel("Block \(host.name)")
+                        Button { blocking = true } label: {
+                            StudioArt(name: "ProfileBlock", fit: true)
+                                .frame(width: 20, height: 20).frame(width: 38, height: 38)
+                                .background(Ink.ground, in: Circle())
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }.buttonStyle(PaperPress()).accessibilityLabel("Block " + host.name)
                             .accessibilityIdentifier("profile.block")
                     }
+                } caption: {
+                    identity(host)
                 } bodyContent: {
-                    VStack(alignment: .leading, spacing: 9) {
-                        let details = [host.region, host.language].filter { !$0.isEmpty }
-                        if !details.isEmpty { Text(details.joined(separator: " · ")).font(.caption.weight(.semibold)).foregroundStyle(Ink.link) }
-                        if !host.bio.isEmpty { Text(host.bio).font(.subheadline) }
-                        if let interests = library.archive.members[id]?.card.interests, !interests.isEmpty {
-                            Text(interests.joined(separator: " · ")).hint()
-                        }
-                        Text("\(following) following  ·  \(followers) followers").font(.caption).foregroundStyle(Ink.subtle)
-                        if id == library.actorID {
-                            Button("Edit profile") { nav.push(.editProfile) }.buttonStyle(ConsoleButton())
-                        } else {
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 12) { socialActions }
-                                VStack(spacing: 8) { socialActions }
-                            }
+                    if !host.bio.isEmpty { Text(host.bio).font(.subheadline).lineSpacing(3) }
+                    if let interests = library.archive.members[id]?.card.interests, !interests.isEmpty {
+                        Text(interests.joined(separator: " · ")).font(.caption).foregroundStyle(Ink.link)
+                    }
+                    if id == library.actorID {
+                        Button("Edit profile") { nav.push(.editProfile) }.buttonStyle(ConsoleButton())
+                    } else {
+                        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                        layout {
+                            Button { nav.openContact(.message, with: id, in: library) } label: { ProfileContactLabel(title: "Message", glyph: "messages") }
+                                .buttonStyle(PaperPress())
+                            VideoVisitButton(peer: id, profileStyle: true)
                         }
                     }
-                Button { nav.push(.publicPhotos(id)) } label: {
-                    HStack(spacing: 12) {
-                        if let first = host.gallery?.first, let url = lineup.object(first) {
-                            MediaArtwork(url: url, plate: "PortraitPlate").frame(width: 55, height: 55).clipShape(RoundedRectangle(cornerRadius: 10))
-                        }
-                        Text("Public photos").font(.headline)
-                        Spacer()
-                        Glyph(name: "back", size: 14).rotationEffect(.degrees(180))
-                    }.padding(10).frame(maxWidth: .infinity).paperCard(radius: 16)
-                }.buttonStyle(PaperPress())
-                SectionName("Programs")
-                ChoiceStrip(options: ["All programs", "Rooms", "Clips", "Photo posts"], choice: $shelf)
-                let selected = programs.filter { item in
-                    switch shelf {
-                    case "Rooms": return item.kind == .booth || item.kind == .stage
-                    case "Clips": return item.kind == .clip
-                    case "Photo posts": return item.kind == .photo
-                    default: return true
+                    ChoiceStrip(options: ["Posts", "Rooms", "Photos"], choice: $shelf)
+                    mediaShelf(programs: programs, host: host)
+                    if id != library.actorID {
+                        ActionLink("Report profile") { report = .host(id) }
                     }
                 }
-                if selected.isEmpty { Text("No listed items in this category.").hint() }
-                ForEach(selected) { ProgramRow(program: $0) }
-                if id != library.actorID {
-                    Divider().overlay(Ink.rule)
-                    ActionLink("Report profile") { report = .host(id) }
+            } else {
+                Page("Profile") {
+                    if !lineup.catalogReady || lineup.issue != nil {
+                        DirectoryState(activity: "Loading profile…")
+                    } else {
+                        EmptyMessage(title: "Profile unavailable", detail: "You can manage blocked people in Settings.")
+                    }
                 }
-                }
-            } else { Page("Profile") { EmptyMessage(title: "Profile unavailable", detail: "You can manage blocked people in Settings.") } }
+            }
         }.refreshable { await lineup.reload() }
         .studioSheet(item: $report) { ReportPanel(target: $0) }
         .studioSheet(isPresented: $blocking) { BlockPerson(id: id) }
     }
-    @ViewBuilder private var socialActions: some View {
-        Button(library.mine.follows.contains(id) ? "Following" : "Follow") { library.follow(id) }
-            .buttonStyle(ConsoleButton(filled: !library.mine.follows.contains(id)))
-        Button("Message") { nav.push(.chat(id)) }.buttonStyle(ConsoleButton(filled: false))
+
+    private func identity(_ host: HostCard) -> some View {
+        let counts = library.profileCounts(for: id, in: lineup.list)
+        let metadata = [host.region, host.language].filter { !$0.isEmpty }.joined(separator: " · ")
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
+        return VStack(alignment: .leading, spacing: 8) {
+            layout {
+                Text(host.name).font(.largeTitle.weight(.bold)).foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                if id != library.actorID {
+                    FollowButton(isFollowing: library.mine.follows.contains(id)) { library.follow(id) }
+                }
+            }
+            if !metadata.isEmpty { Text(metadata).font(.subheadline).foregroundStyle(.white.opacity(0.88)) }
+            FlowChoices(spacing: 18, lineSpacing: 4) {
+                metric(counts.followers, "Followers")
+                metric(counts.following, "Following")
+            }
+        }
     }
 
+    private func metric(_ value: Int, _ label: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(value.formatted()).font(.headline.bold()).monospacedDigit().foregroundStyle(.white)
+            Text(label).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.85))
+        }.accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func mediaShelf(programs: [Program], host: HostCard) -> some View {
+        let columns = [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 220 : 136), spacing: 9, alignment: .top)]
+        if shelf == "Photos" {
+            let photos = PublicPictures.pictures(host, library: library, lineup: lineup)
+            if photos.isEmpty { Text("No public photos yet.").hint() }
+            LazyVGrid(columns: columns, spacing: 9) {
+                ForEach(photos) { photo in
+                    Button { nav.push(.publicPhotos(id, initialPhoto: photo.id)) } label: {
+                        Color.clear.aspectRatio(0.91, contentMode: .fit).overlay {
+                            MediaArtwork(url: photo.url, plate: photo.plate, cropAlignment: .top)
+                        }.clipShape(RoundedRectangle(cornerRadius: 12))
+                    }.buttonStyle(PaperPress()).accessibilityLabel("Open photo · " + photo.title)
+                }
+            }
+        } else {
+            let rooms = shelf == "Rooms"
+            let entries = programs.filter { rooms ? ($0.kind == .booth || $0.kind == .stage) : $0.kind != .booth }
+            if entries.isEmpty { Text(rooms ? "No public rooms yet." : "No public posts yet.").hint() }
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 13) {
+                ForEach(entries) { item in
+                    let isVideo = !rooms && (item.kind == .clip || item.kind == .stage)
+                    Button { nav.push(isVideo ? .video(item.id) : .room(item.id)) } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Color.clear.aspectRatio(rooms ? 1.15 : 0.91, contentMode: .fit)
+                                .overlay { ProgramArtwork(program: item, cropAlignment: .top) }
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .overlay(alignment: .bottomTrailing) {
+                                    if rooms || isVideo {
+                                        Glyph(name: rooms ? "mic" : "play", size: 14).frame(width: 28, height: 28)
+                                            .background(Ink.mediaShade.opacity(0.85), in: Circle()).padding(7)
+                                    }
+                                }
+                            Text(item.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
+                            if rooms && item.kind == .booth { Text(item.openSeatLabel).font(.caption).foregroundStyle(Ink.subtle) }
+                        }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }.buttonStyle(PaperPress())
+                }
+            }
+        }
+    }
+}
+
+struct ProfileContactLabel: View {
+    let title: String
+    let glyph: String
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Glyph(name: glyph, size: 19)
+            Text(title).font(.subheadline.weight(.semibold))
+        }.padding(.horizontal, 10).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(Ink.text)
+            .paperCard(radius: 13, edge: .clear).contentShape(Rectangle())
+    }
 }
 
 struct RelationsPage: View {
+    @EnvironmentObject private var nav: DeskNavigation
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
     @State private var selection: String
@@ -281,7 +373,21 @@ struct RelationsPage: View {
                 Text("\(people.count) mutual connections").hint()
             }
             if people.isEmpty { EmptyMessage(title: "No \(selection.lowercased()) yet", detail: "Follow a profile to start building your connections.") }
-            ForEach(people) { HostRow(host: $0) }
+            ForEach(people) { person in
+                if selection == "Friends" {
+                    HStack(spacing: 8) {
+                        Button { nav.push(.host(person.id)) } label: {
+                            HStack(spacing: 10) {
+                                HostPortrait(host: person, size: 42)
+                                Text(person.name).font(.headline).multilineTextAlignment(.leading)
+                            }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }.buttonStyle(PaperPress())
+                        GlyphButton(name: "messages", label: "Message " + person.name) { nav.openContact(.message, with: person.id, in: library) }
+                        VideoVisitButton(peer: person.id, compact: true)
+                    }.padding(10).paperCard(radius: 14, edge: .clear)
+                } else { HostRow(host: person) }
+            }
         }
     }
 }

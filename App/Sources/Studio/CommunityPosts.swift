@@ -4,6 +4,10 @@ struct CommunityPosts: View {
     var own = false
     var following = false
     var revision = 0
+    var emptyFeed = false
+    @EnvironmentObject private var nav: DeskNavigation
+    @State private var receivedPage = false
+    @State private var appending = false
     @EnvironmentObject private var library: StudioLibrary
     @State private var rows: [CommunityPost] = []
     @State private var links: [String: URL] = [:]
@@ -28,12 +32,20 @@ struct CommunityPosts: View {
             if let failure {
                 Text(failure).hint()
                 ActionLink("Retry public posts") { Task { await load(reset: true) } }
+            } else if !receivedPage && (own || emptyFeed) {
+                ResourceActivity(own ? "Loading your posts…" : "Loading community posts…")
+            } else if appending {
+                ResourceActivity("Loading more posts…")
             } else if more {
                 ActionLink("Load more posts") { Task { await load(reset: false) } }.disabled(busy)
-            } else if own && rows.isEmpty && !busy {
-                Text("Your published photos and videos will appear here.").hint()
+            } else if receivedPage && visible.isEmpty {
+                if own {
+                    Text("Your published photos and videos will appear here.").hint()
+                } else if emptyFeed {
+                    EmptyMessage(title: "No posts yet", detail: following ? "Follow a creator to see their posts here." : "Pull down to refresh.")
+                    ActionLink("Find people", icon: .search) { nav.push(.search) }
+                }
             }
-            if busy { Text("Loading public posts…").hint() }
         }
         .task(id: revision) { await load(reset: true) }
         .task(id: library.actorID) {
@@ -51,7 +63,8 @@ struct CommunityPosts: View {
             }
         }
         .studioSheet(item: $discussion) { post in
-            ProgramDiscussion(id: post.folder, publicPost: post, openHost: { _ in })
+            ProgramDiscussion(id: post.folder, publicPost: post, coverURL: links[post.cover],
+                              videoURL: post.movie ? links[post.media] : nil, openHost: { _ in })
         }
         .studioSheet(item: $acting) { post in
             if option == "Report" {
@@ -127,8 +140,10 @@ struct CommunityPosts: View {
     private func load(reset: Bool) async {
         guard let account = library.actorID, reset || !busy else { return }
         let ticket = UUID(); loadID = ticket
-        busy = true; failure = nil
-        defer { if ticket == loadID { busy = false } }
+        busy = true
+        appending = !reset
+        failure = nil
+        defer { if ticket == loadID { busy = false; appending = false } }
         do {
             let page = try await CommunityPublishing.posts(account: account, own: own, after: reset ? nil : rows.last)
             let cutoff = Date().addingTimeInterval(-210)
@@ -150,6 +165,7 @@ struct CommunityPosts: View {
             }
             links.merge(urls) { _, new in new }
             for post in needed { linkDates[post.folder] = Date() }
+            receivedPage = true
             more = page.count == 24
             await library.refreshThreads(page.filter { $0.state == "published" }.map(\.folder), details: false)
         } catch {
@@ -158,7 +174,7 @@ struct CommunityPosts: View {
     }
 }
 
-private struct PublishedPostMedia: View {
+struct PublishedPostMedia: View {
     let cover: URL?
     let movie: URL?
     @EnvironmentObject private var playback: PlaybackDesk
@@ -188,13 +204,10 @@ private struct PublishedPostMedia: View {
                         playingURL = source
                         playback.toggle(source)
                     } label: {
-                        HStack(spacing: 6) {
-                            if ownsPlayer && playback.playing { Text("Pause") }
-                            else { Glyph(name: "play", size: 14); Text("Play video") }
-                        }.font(.caption.bold()).padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(Ink.mediaShade.opacity(0.9), in: Capsule())
-                            .frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(PaperPress()).padding(.leading, 8)
+                        VideoCoverControlLabel(playing: ownsPlayer && playback.canPause, buffering: ownsPlayer && playback.buffering)
+                    }.buttonStyle(PaperPress())
+                        .accessibilityLabel(ownsPlayer && playback.canPause ? "Pause video" : "Play video")
+                        .padding(.leading, 8)
                 }
             }
             .onChange(of: movie) { _, new in

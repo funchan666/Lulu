@@ -54,13 +54,13 @@ import SwiftUI
         threads.removeAll(); pendingHearts.removeAll(); readVersions.removeAll(); loadingDetails.removeAll()
         guard let identity, storageIssue == nil else { return }
         if let rehearsal = rehearsal ?? (archive.rehearsalPrepared == true ? RehearsalAccounts.bundled : nil),
-           (archive.sampleConversationVersion ?? 0) < 3 {
+           (archive.sampleConversationVersion ?? 0) < 4 {
             guard change({ archive in
                 let host = rehearsal.host
                 let producer = rehearsal.producer
-                let note = "For the street video, should we open with the wide shot or the close-up? I can bring both cuts to the voice room."
-                let hostBio = "Street scenes and the details between takes."
-                let producerBio = "I cut short films and collect ideas for the next shoot."
+                let note = "I’d start with the wide shot so you can see the whole street. Want me to send you that cut?"
+                let hostBio = "My favourite photos are usually the ones I took on the way home."
+                let producerBio = "I edit clips on the train. Headphones help."
                 if archive.rehearsalPrepared != true, archive.members[host.key] == nil, archive.members[producer.key] == nil {
                     let hostCard = PersonalCard(name: host.suggestedName, bio: hostBio, discoverable: true)
                     let producerCard = PersonalCard(name: producer.suggestedName, bio: producerBio, discoverable: true)
@@ -70,15 +70,21 @@ import SwiftUI
                         body: note))
                 }
                 if archive.rehearsalPrepared == true {
-                    if let index = archive.letters.firstIndex(where: { $0.from == producer.key && $0.to == host.key && $0.body == "I pencilled in eight bars of vinyl crackle before the Night Shift opener. Should I fade it under your first line or cut it on the downbeat?" }) {
+                    let previousOpeners = [
+                        "For the street video, should we open with the wide shot or the close-up? I can bring both cuts to the voice room.",
+                        "I pencilled in eight bars of vinyl crackle before the Night Shift opener. Should I fade it under your first line or cut it on the downbeat?"
+                    ]
+                    if let index = archive.letters.firstIndex(where: {
+                        $0.from == producer.key && $0.to == host.key && previousOpeners.contains($0.body)
+                    }) {
                         archive.letters[index].body = note
                     }
-                    if let name = archive.members[host.key]?.card.name, ["Night Shift Host", "Demo Creator"].contains(name) { archive.members[host.key]?.card.name = host.suggestedName }
-                    if archive.members[producer.key]?.card.name == "Mara · Demo Producer" { archive.members[producer.key]?.card.name = producer.suggestedName }
-                    if let bio = archive.members[host.key]?.card.bio, ["Sample host of the Night Shift rehearsal.", "Sample creator for short video posts."].contains(bio) { archive.members[host.key]?.card.bio = hostBio }
-                    if let bio = archive.members[producer.key]?.card.bio, ["Sample producer for the Night Shift soundcheck.", "Sample collaborator for video edits and voice room topics."].contains(bio) { archive.members[producer.key]?.card.bio = producerBio }
+                    if let name = archive.members[host.key]?.card.name, ["Night Shift Host", "Demo Creator", "Jules"].contains(name) { archive.members[host.key]?.card.name = host.suggestedName }
+                    if let name = archive.members[producer.key]?.card.name, ["Mara · Demo Producer", "Mara"].contains(name) { archive.members[producer.key]?.card.name = producer.suggestedName }
+                    if let bio = archive.members[host.key]?.card.bio, ["Sample host of the Night Shift rehearsal.", "Sample creator for short video posts.", "Street scenes and the details between takes."].contains(bio) { archive.members[host.key]?.card.bio = hostBio }
+                    if let bio = archive.members[producer.key]?.card.bio, ["Sample producer for the Night Shift soundcheck.", "Sample collaborator for video edits and voice room topics.", "I cut short films and collect ideas for the next shoot."].contains(bio) { archive.members[producer.key]?.card.bio = producerBio }
                 }
-                archive.sampleConversationVersion = 3
+                archive.sampleConversationVersion = 4
                 archive.rehearsalPrepared = true
             }) else { return }
         }
@@ -162,6 +168,25 @@ import SwiftUI
     func hasBlock(_ other: String) -> Bool {
         guard let me = actorID else { return true }
         return removed("person", other) || mine.blocks.contains(other) || mine.reportedHosts?.contains(other) == true || archive.members[other]?.blocks.contains(me) == true
+    }
+
+    func profileCounts(for id: String, in lineup: Lineup) -> (following: Int, followers: Int) {
+        // The first catalog shipped before it could include editorial follow relationships.
+        // A new catalog can supply its own list, including an explicitly empty list.
+        let originalConnections: [String: Set<String>] = [
+            "ren": ["indi", "kit"], "indi": ["sol", "ren"], "sol": ["ren"], "kit": ["indi", "sol", "ren"]
+        ]
+        let catalogIDs = Set(lineup.hosts.map(\.id))
+        func follows(of profile: HostCard) -> Set<String> {
+            (profile.followingHostIDs.map { Set($0) } ?? originalConnections[profile.id] ?? [])
+                .intersection(catalogIDs).subtracting([profile.id])
+        }
+        let out = archive.members[id]?.follows ?? lineup.hosts.first(where: { $0.id == id }).map(follows) ?? []
+        var inbound = Set(archive.members.compactMap { $0.value.follows.contains(id) ? $0.key : nil })
+        for host in lineup.hosts where archive.members[host.id] == nil && follows(of: host).contains(id) {
+            inbound.insert(host.id)
+        }
+        return (out.filter { !hasBlock($0) }.count, inbound.filter { !hasBlock($0) }.count)
     }
 
     func mutual(_ other: String) -> Bool {
@@ -394,8 +419,8 @@ import SwiftUI
 
     /// One commit updates the sender, the local recipient (if present) and the room receipt.
     func deliver(_ stamp: RoomStamp, quantity: Int, to program: Program, usingCoins: Bool, lineup: Lineup, receipt: UUID) -> Bool {
-        guard let me = actorID, (1...99).contains(quantity), program.hostID != me,
-              programs(in: lineup).contains(where: { $0.id == program.id && $0.hostID == program.hostID }) else { return false }
+        guard let me = actorID, program.kind == .stage, (1...99).contains(quantity), program.hostID != me,
+              programs(in: lineup).contains(where: { $0.id == program.id && $0.kind == .stage && $0.hostID == program.hostID }) else { return false }
         return change { graph in
             if graph.deliveries?.contains(where: { $0.id == receipt && $0.sender == me }) == true { return }
             guard var sender = graph.members[me] else { throw StudioIssue("Open your account again.") }

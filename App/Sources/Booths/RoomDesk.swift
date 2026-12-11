@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum RoomTool: String, Identifiable {
-    case options = "Room options", chat = "Room chat", audience = "Room visitors", activity = "Room activity", microphone = "Speaking timer", gifts = "Give a stamp", exit = "Leave room"
+    case music = "Room soundtrack", options = "Room controls", chat = "Room chat", audience = "Room visitors", activity = "Room activity", microphone = "Speaking timer", gifts = "Give a stamp", exit = "Leave room"
     var id: String { rawValue }
 }
 
@@ -41,7 +41,6 @@ struct RoomConsole: View {
                     ForEach([RoomTool.audience, .activity, .microphone, .gifts], id: \.id) { item in
                         ActionLink(item.rawValue) { panel = item }
                     }
-                    ActionLink("Rankings") { nav.push(.rankings) }
                     ShareLink(item: program.title + "\n" + program.summary) { Text("Share room").font(.subheadline.bold()).foregroundStyle(Ink.link).frame(minHeight: 44) }.buttonStyle(.plain)
                     ActionLink("Switch room") { nav.push(.roomDirectory(program.id)) }
                     ActionLink("Leave room") { panel = .exit }
@@ -65,39 +64,110 @@ private struct RoomMessages: View {
 struct RoomChatPreview: View {
     let program: Program
     let loaded: Bool?
+    let unobstructed: Bool
     let open: () -> Void
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         let entries = library.roomMessages(program.id)
         let enabled = library.mine.preference("room.floatingMessages", default: true)
-        let animate = enabled && !reduceMotion && !typeSize.isAccessibilitySize
-        return Button(action: open) {
+        let animate = unobstructed && phase == .active && !reduceMotion && !voiceOver && !typeSize.isAccessibilitySize
+        Button(action: open) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
+                    Glyph(name: "messages", size: 14)
                     Text("Room chat").font(.caption.weight(.semibold))
                     Glyph(name: "back", size: 9).rotationEffect(.degrees(180))
-                }.foregroundStyle(.white.opacity(0.85))
-                if enabled, let entry = entries.last {
-                    let name = entry.cloudOwned == true || entry.author == library.actorID ? "You" :
-                        (entry.publicName ?? library.host(entry.author, in: lineup.list)?.name ?? "Listener")
-                    Text("\(Text(name).bold().foregroundStyle(Ink.lilac))  \(entry.text)")
-                        .font(.footnote).foregroundStyle(.white).lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
-                        .id(entry.id)
-                        .transition(animate ? .asymmetric(insertion: .offset(x: 6).combined(with: .opacity), removal: .identity) : .identity)
+                }.foregroundStyle(.white)
+                if enabled, let latest = entries.last {
+                    if animate {
+                        RoomReplyTicker(entries: Array(entries.suffix(16)), name: author)
+                    } else {
+                        Text("\(Text(author(latest)).bold().foregroundStyle(Ink.lilac))  \(latest.text)")
+                            .font(.footnote).foregroundStyle(.white).lineLimit(2)
+                    }
                 } else if enabled {
-                    Text(loaded == true ? "Be the first to reply." : (loaded == false ? "Reconnecting…" : "Loading replies…"))
-                        .font(.footnote).foregroundStyle(.white.opacity(0.85))
+                    if loaded == nil { ResourceActivity("Loading replies…") }
+                    else {
+                        Text(loaded == true ? "Be the first to reply." : "Reconnecting…")
+                            .font(.footnote).foregroundStyle(.white.opacity(0.85))
+                    }
                 }
             }
-            .animation(animate ? .easeOut(duration: 0.28) : nil, value: entries.last?.id)
             .multilineTextAlignment(.leading).padding(.vertical, 4)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
         }.buttonStyle(PaperPress()).accessibilityHint("Opens the full conversation and reply options.")
+    }
+
+    private func author(_ entry: MarginNote) -> String {
+        if entry.cloudOwned == true || entry.author == library.actorID { return "You" }
+        return entry.publicName ?? library.host(entry.author, in: lineup.list)?.name ?? "Listener"
+    }
+}
+
+private struct RoomReplyTicker: View {
+    let entries: [MarginNote]
+    let name: (MarginNote) -> String
+    @State private var visibleIDs: [UUID] = []
+    @State private var arrivals: [UUID] = []
+    @State private var current: UUID?
+    @State private var began = Date.now
+    @ScaledMetric(relativeTo: .footnote) private var laneHeight: CGFloat = 34
+    private let seconds = 9.0
+
+    var body: some View {
+        let ids = entries.map(\.id)
+        GeometryReader { lane in
+            if let entry = entries.first(where: { $0.id == current }) {
+                let byline = name(entry)
+                let width = lane.size.width
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { frame in
+                    let progress = CGFloat(min(1, max(0, frame.date.timeIntervalSince(began) / seconds)))
+                    Text("\(Text(byline).bold().foregroundStyle(Ink.lilac))  \(entry.text)")
+                        .font(.footnote).foregroundStyle(.white).lineLimit(1)
+                        .padding(.horizontal, 11).padding(.vertical, 5)
+                        .background(Ink.mediaShade.opacity(0.84), in: Capsule())
+                        .visualEffect { view, chip in
+                            view.offset(x: width - (width + chip.size.width) * progress)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .frame(height: laneHeight).clipped()
+        .onAppear { began = .now }
+        .onChange(of: ids, initial: true) { _, visible in
+            arrivals.removeAll { !visible.contains($0) }
+            if let current, visible.contains(current) {
+                arrivals.append(contentsOf: visible.filter { !visibleIDs.contains($0) })
+            } else {
+                arrivals.removeAll()
+                current = visible.last
+                began = .now
+            }
+            visibleIDs = visible
+        }
+        .task(id: began) {
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            advance()
+        }
+    }
+
+    // Resolve the next reply against the current list after the flight, including arrivals and removals.
+    private func advance() {
+        guard let first = visibleIDs.first else { return }
+        if !arrivals.isEmpty {
+            current = arrivals.removeFirst()
+        } else if let current, let index = visibleIDs.firstIndex(of: current), index + 1 < visibleIDs.count {
+            self.current = visibleIDs[index + 1]
+        } else { current = first }
+        began = .now
     }
 }
 
@@ -122,7 +192,7 @@ struct RoomReplies: View {
                     switch loaded {
                     case true: Text("What’s your take? Add the first reply.")
                     case false: Text("Replies couldn’t load. Reconnecting…")
-                    case nil: Text("Loading replies…")
+                    case nil: ResourceActivity("Loading replies…")
                     }
                 }.font(.subheadline).foregroundStyle(Ink.subtle).padding(.vertical, 12)
             }
@@ -141,7 +211,7 @@ struct RoomReplies: View {
                         }.buttonStyle(PaperPress()).accessibilityLabel("Options for reply by " + name)
                     }
                     if entry.editorial == true {
-                        Text("Opening question").font(.caption.bold()).foregroundStyle(Ink.link)
+                        Text("Editorial").font(.caption.bold()).foregroundStyle(Ink.link)
                     }
                     Text(entry.text).font(.body).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 }.padding(.horizontal, 14).padding(.bottom, 13)
@@ -248,6 +318,7 @@ struct RoomReplyComposer: View {
 
 struct RoomPanelPage: View {
     let tool: RoomTool
+    let repliesLoaded: Bool?
     let program: Program
     @ObservedObject var line: RehearsalLine
     let open: (DeskPage) -> Void
@@ -256,56 +327,30 @@ struct RoomPanelPage: View {
     @EnvironmentObject private var lineup: LineupDesk
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var metric = "Gifts"
     @State private var selectedTool: RoomTool?
 
-    private struct RoomVisitRank: Identifiable {
-        let room: Program
-        let count: Int
-        var id: String { room.id }
-    }
-
-    private var visitRanking: [RoomVisitRank] {
-        var counts: [String: Int] = [:]
-        for (memberID, book) in library.archive.members where !library.hasBlock(memberID) {
-            guard let visits = book.roomVisits else { continue }
-            for roomID in visits.keys { counts[roomID, default: 0] += 1 }
-        }
-
-        var ranks: [RoomVisitRank] = []
-        for room in library.programs(in: lineup.list) where room.kind == .stage || room.kind == .booth {
-            if let count = counts[room.id] { ranks.append(RoomVisitRank(room: room, count: count)) }
-        }
-        return ranks.sorted { lhs, rhs in
-            if lhs.count == rhs.count { return lhs.room.title < rhs.room.title }
-            return lhs.count > rhs.count
-        }
-    }
-
     var body: some View {
+        Group {
+            if tool == .options && selectedTool == nil {
+                ScrollView {
+                    roomControls.frame(maxWidth: 540).pageMargins()
+                        .frame(maxWidth: .infinity).padding(.vertical, 24)
+                }
+                .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(480), .large])
+                .presentationDragIndicator(.visible)
+            } else {
+                detailPage
+            }
+        }.onChange(of: phase) { _, next in if next == .background { line.finish() } }
+    }
+
+    private var detailPage: some View {
         Page((selectedTool ?? tool).rawValue, backAction: selectedTool == nil ? nil : { selectedTool = nil }) {
             switch selectedTool ?? tool {
             case .options:
-                Text(program.title).font(.system(.title2, design: .rounded).bold())
-                PreferenceLine(title: "Floating replies", enabled: library.mine.preference("room.floatingMessages", default: true)) {
-                    library.setPreference("room.floatingMessages", !library.mine.preference("room.floatingMessages", default: true))
-                }
-                ShareLink(item: program.title + "\n" + program.roomTopic) {
-                    HStack { Glyph(name: "share", size: 20); Text("Share topic") }.frame(minHeight: 44)
-                }
-                RowAction(title: "Switch room") { open(.roomDirectory(program.id)) }
-                if program.hostID != library.actorID {
-                    RowAction(title: "Give a stamp") { selectedTool = .gifts }
-                }
-                RowAction(title: "Room activity") { selectedTool = .activity }
-                RowAction(title: "Visitor history") { selectedTool = .audience }
-                ProgramStamps(id: program.id, openShop: { open(.shop) })
-                RowAction(title: "My running order") {
-                    if library.mine.orders[program.id] != nil || library.edit({ $0.orders[program.id] = .forRoom(program) }) {
-                        open(.order(program.id))
-                    }
-                }
-                RoomMusic(programID: program.id)
+                roomControls
             case .chat:
                 HStack(spacing: 12) {
                     if let host = library.host(program.hostID, in: lineup.list) { HostPortrait(host: host, size: 56) }
@@ -316,7 +361,8 @@ struct RoomPanelPage: View {
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
                     .background { StudioArt(name: "VoiceStage").overlay(Ink.ground.opacity(0.74)) }
                     .paperCard(radius: 18, edge: .clear)
-                RoomMessages(program: program)
+                RoomReplyComposer(program: program)
+                RoomReplies(program: program, loaded: repliesLoaded)
             case .audience:
                 let visits = library.archive.members.compactMap { id, book -> HostCard? in
                     guard book.roomVisits?[program.id] != nil else { return nil }
@@ -326,8 +372,8 @@ struct RoomPanelPage: View {
                 if visits.isEmpty { Text("No visible visitors yet.").hint() }
                 ForEach(visits) { host in RowAction(title: host.name, detail: host.id == library.actorID ? "You" : "Visitor") { open(.host(host.id)) } }
             case .activity:
-                ChoiceStrip(options: ["Gifts", "Visits"], choice: $metric)
-                if metric == "Gifts" {
+                if program.kind == .stage { ChoiceStrip(options: ["Gifts", "Visits"], choice: $metric) }
+                if program.kind == .stage && metric == "Gifts" {
                     let receipts = (library.archive.deliveries ?? []).filter { $0.room == program.id && !library.hasBlock($0.sender) }
                     let scores = Dictionary(grouping: receipts, by: \.sender).mapValues { $0.reduce(0) { $0 + $1.quantity } }
                     if receipts.isEmpty { Text("No stamps recorded in this room.").hint() }
@@ -342,12 +388,6 @@ struct RoomPanelPage: View {
                     Text("\(count) recorded visitors").font(.title2)
                     if let goal = program.goal { Text("Room goal · \(goal) visits").hint() }
                     Text("\(library.roomMessages(program.id, shared: program.kind == .booth).count) room messages").hint()
-                    SectionName("Room visit ranking")
-                    ForEach(visitRanking) { result in
-                        RowAction(title: result.room.title, detail: "\(result.count) visits") {
-                            if result.room.id == program.id { dismiss() } else { open(.room(result.room.id)) }
-                        }
-                    }
                 }
             case .microphone:
                 Text(program.title).font(.title2.bold())
@@ -362,13 +402,84 @@ struct RoomPanelPage: View {
                 } else {
                     Button("Start timer") { line.begin() }.buttonStyle(ConsoleButton())
                 }
-            case .gifts: RoomGifts(program: program, openWallet: { open(.wallet) })
+            case .gifts:
+                if program.kind == .stage { RoomGifts(program: program, openWallet: { open(.wallet) }) }
+            case .music: RoomMusic(programID: program.id)
             case .exit:
                 Text("Leave " + program.title + "? Your messages and running order stay saved.").hint()
                 FlowChoices { Button("Leave room", action: leave).buttonStyle(ConsoleButton()); ActionLink("Stay here") { dismiss() } }
             }
-        }.onChange(of: phase) { _, next in if next == .background { line.finish() } }
+        }
     }
+
+    private var roomControls: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                if let host = library.host(program.hostID, in: lineup.list) {
+                    HostPortrait(host: host, size: 46)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(program.title).font(.title3.bold())
+                        Text("Hosted by " + host.name).font(.subheadline).foregroundStyle(Ink.subtle)
+                    }
+                } else { Text(program.title).font(.title3.bold()) }
+                Spacer(minLength: 4)
+                Button { dismiss() } label: {
+                    Text("Done").font(.subheadline.weight(.semibold)).foregroundStyle(Ink.link)
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(PaperPress())
+            }
+            VStack(spacing: 0) {
+                let enabled = library.mine.preference("room.floatingMessages", default: true)
+                Button {
+                    library.setPreference("room.floatingMessages", !enabled)
+                } label: {
+                    HStack {
+                        controlLabel("messages", "Scrolling replies", arrow: false)
+                        Text(enabled ? "On" : "Off").font(.caption.bold())
+                            .foregroundStyle(enabled ? Ink.lilac : Ink.subtle)
+                            .padding(.horizontal, 10).padding(.vertical, 4)
+                            .background(Ink.selected, in: Capsule())
+                    }.contentShape(Rectangle())
+                }.buttonStyle(PaperPress()).accessibilityValue(enabled ? "On" : "Off")
+                Divider()
+                ShareLink(item: program.title + "\n" + program.roomTopic) {
+                    controlLabel("share", "Share topic", arrow: false)
+                }.buttonStyle(PaperPress())
+                Divider()
+                Button { open(.roomDirectory(program.id)) } label: {
+                    controlLabel("rooms", "Switch room")
+                }.buttonStyle(PaperPress())
+            }.padding(.horizontal, 14).paperCard(radius: 17, edge: .clear)
+
+            VStack(spacing: 0) {
+                control("member", "Visitor history") { selectedTool = .audience }
+                Divider()
+                control("messages", "Room activity") { selectedTool = .activity }
+                Divider()
+                control("phones", "Soundtrack") { selectedTool = .music }
+                Divider()
+                control("save", "My running order") {
+                    if library.mine.orders[program.id] != nil || library.edit({ $0.orders[program.id] = .forRoom(program) }) {
+                        open(.order(program.id))
+                    }
+                }
+            }.padding(.horizontal, 14).paperCard(radius: 17, edge: .clear)
+        }
+    }
+
+    private func control(_ glyph: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { controlLabel(glyph, title) }.buttonStyle(PaperPress())
+    }
+
+    private func controlLabel(_ glyph: String, _ title: String, arrow: Bool = true) -> some View {
+        HStack(spacing: 12) {
+            Glyph(name: glyph, size: 19)
+            Text(title).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
+            Spacer()
+            if arrow { Glyph(name: "back", size: 10).rotationEffect(.degrees(180)) }
+        }.foregroundStyle(Ink.text).frame(minHeight: 44).contentShape(Rectangle())
+    }
+
 }
 
 private struct RoomGifts: View {
@@ -392,9 +503,9 @@ private struct RoomGifts: View {
         } else if confirming {
             SectionName("Confirm gift")
             Text("\(quantity) × \(stamp.name) for " + program.title)
-            Text(source == "Bag" ? "From your stamp bag." : "\(quantity * stamp.cost) coins from your wallet.").hint()
+            Text(source == "Bag" ? "Uses \(quantity) from your bag · 0 coins" : "\(quantity) × \(stamp.cost) coins each · \(quantity * stamp.cost) coins total").hint()
             FlowChoices {
-                Button("Confirm") {
+                Button(source == "Bag" ? "Send from bag" : (stamp.cost == 0 ? "Send for free" : "Spend \(quantity * stamp.cost) coins")) {
                     if buyer == library.actorID, library.deliver(stamp, quantity: quantity, to: program, usingCoins: source == "Wallet", lineup: lineup.list, receipt: receiptID) {
                         receipt = "\(quantity) × \(stamp.name) recorded for " + program.title + "."
                     }
@@ -405,7 +516,8 @@ private struct RoomGifts: View {
         } else {
             ChoiceStrip(options: ["Bag", "Wallet"], choice: $source)
             ForEach(RoomStamp.allCases) { item in
-                RowAction(title: item.name, detail: item == stamp ? "Selected" : (item.cost == 0 ? "Free" : "\(item.cost) coins")) { stamp = item }
+                let amount = source == "Bag" ? "\(library.mine.stamps[item.id, default: 0]) in bag" : (item.cost == 0 ? "Free" : "\(item.cost) coins each")
+                RowAction(title: item.name, detail: item == stamp ? "Selected · " + amount : amount) { stamp = item }
             }
             NumberAdjuster(title: "Quantity", value: $quantity, bounds: 1...99)
             let available = source == "Wallet" ? (stamp.cost == 0 ? 99 : library.mine.balance / stamp.cost) : library.mine.stamps[stamp.id, default: 0]
@@ -414,7 +526,8 @@ private struct RoomGifts: View {
             Button("Review gift") { receiptID = UUID(); buyer = library.actorID; confirming = true }.buttonStyle(ConsoleButton()).disabled(available < quantity)
             if available < quantity {
                 Text(source == "Wallet" ? "Insufficient coins." : "Too few stamps in your bag.").hint()
-                ActionLink("Open wallet", action: openWallet)
+                if source == "Wallet" { ActionLink("Open wallet", action: openWallet) }
+                else { ActionLink("Check wallet price") { source = "Wallet" } }
             }
         }
     }

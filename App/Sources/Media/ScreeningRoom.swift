@@ -51,7 +51,7 @@ struct ScreeningRoom: View {
                 if let movie {
                     if playback.active == movie { FilmTimeline() }
                     FlowChoices(spacing: 10) {
-                        ActionLink(playback.active == movie && playback.playing ? "Pause" : "Play") { toggle(movie) }
+                        ActionLink(playback.active == movie && playback.canPause ? "Pause" : "Play") { toggle(movie) }
                         ActionLink(muted ? "Unmute" : "Mute") {
                             muted.toggle()
                             if playback.active == movie { playback.player.isMuted = muted }
@@ -116,25 +116,42 @@ struct ScreeningRoom: View {
     }
 }
 
+struct VideoCoverControlLabel: View {
+    let playing: Bool
+    var buffering = false
+
+    var body: some View {
+        Group {
+            if buffering {
+                LoadingTrack().padding(.horizontal, 8)
+            } else if playing {
+                Text("Pause").font(.caption.bold()).foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+            } else {
+                Glyph(name: "play", size: 16).frame(width: 28)
+            }
+        }.frame(minHeight: 28)
+            .background(Ink.mediaShade.opacity(0.8), in: Capsule())
+            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+    }
+}
+
 struct FilmTimeline: View {
     @EnvironmentObject private var playback: PlaybackDesk
     @State private var scrub: Double?
     var body: some View {
+        if playback.buffering { ResourceActivity("Buffering video…") }
         TimelineView(.periodic(from: .now, by: 0.5)) { _ in
             let end = playback.player.currentItem?.duration.seconds ?? 0
             let t = playback.player.currentTime().seconds
             if end.isFinite, end > 0 {
                 let shown = min(end, max(0, scrub ?? (t.isFinite ? t : 0)))
-                VStack(alignment: .leading) {
-                    Slider(value: Binding(get: { shown }, set: { scrub = $0 }), in: 0...end, onEditingChanged: { editing in
-                        if !editing, let target = scrub { playback.seek(seconds: target); scrub = nil }
-                    }).tint(Ink.accent).accessibilityLabel("Playback position")
-                    Text(clock(shown) + " / " + clock(end)).font(.caption.monospacedDigit()).foregroundStyle(Ink.subtle)
-                }
+                Slider(value: Binding(get: { shown }, set: { scrub = $0 }), in: 0...end, onEditingChanged: { editing in
+                    if !editing, let target = scrub { playback.seek(seconds: target); scrub = nil }
+                }).tint(Ink.accent).accessibilityLabel("Playback position")
             }
         }
     }
-    private func clock(_ value: Double) -> String { let n = Int(value); return String(format: "%d:%02d", n / 60, n % 60) }
 }
 
 struct BlockPerson: View {

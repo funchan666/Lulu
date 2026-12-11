@@ -33,7 +33,7 @@ struct PolicyView: View {
                         ActionLink("Retry") { failed = false; loading = true; retry += 1 }
                     }.padding()
                 } else if loading {
-                    Text("Loading page…").hint().padding(.horizontal)
+                    ResourceActivity("Loading page…").padding(.horizontal)
                 }
                 PolicyBrowser(url: url, loading: $loading, failed: $failed, openMail: { openURL($0) })
                     .id(retry).opacity(failed ? 0 : 1).accessibilityHidden(failed)
@@ -127,27 +127,13 @@ struct SheetClose: View {
 }
 
 struct StudioLaunch: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         ZStack {
             Color("LaunchIndigo")
             Image("LuluLaunchIcon")
                 .resizable().scaledToFit().frame(width: 112, height: 112)
                 .overlay(alignment: .bottom) {
-                    Color("LaunchTrack")
-                        .frame(width: 52, height: 3)
-                        .overlay(alignment: .leading) {
-                            let segment = Color("LaunchYellow").frame(width: 18, height: 3)
-                            if reduceMotion {
-                                segment
-                            } else {
-                                segment.phaseAnimator([false, true]) { line, atEnd in
-                                    line.offset(x: atEnd ? 34 : 0)
-                                } animation: { _ in .easeInOut(duration: 0.65) }
-                            }
-                        }
-                        .environment(\.layoutDirection, .leftToRight)
+                    LoadingTrack(tint: Color("LaunchYellow"), track: Color("LaunchTrack"))
                         .offset(y: 25)
                 }
         }

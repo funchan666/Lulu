@@ -16,8 +16,8 @@ struct RoomDirectory: View {
         Page(excluding == nil ? "All rooms" : "Switch room") {
             TextField("Find a room or topic", text: $query).entryStyle()
             ChoiceStrip(options: ["All", "Voice", "Video"], choice: $kind)
-            DirectoryState()
-            if rooms.isEmpty { Text("No other matching rooms.").hint() }
+            DirectoryState(activity: "Loading rooms…", showActivity: rooms.isEmpty, includeExtraRooms: kind != "Video")
+            if rooms.isEmpty && !lineup.loading && lineup.issue == nil && (kind == "Video" || !lineup.extraRoomsUnavailable) { Text("No other matching rooms.").hint() }
             let voice = rooms.filter { $0.kind == .booth }
             LazyVGrid(columns: [GridItem(.flexible(minimum: 0), spacing: 12), GridItem(.flexible(minimum: 0))], spacing: 16) {
                 ForEach(voice) { program in
@@ -55,11 +55,16 @@ struct DiscoveryFilter: Codable, Equatable {
 struct SearchPage: View {
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
     @State private var facet = "All"
     private var filter: DiscoveryFilter { library.mine.directoryFilter ?? DiscoveryFilter() }
     @State private var draft = DiscoveryFilter()
     @State private var editing = false
+    private var resultColumns: [GridItem] {
+        [GridItem(typeSize.isAccessibilitySize ? .flexible(minimum: 0) : .adaptive(minimum: 150),
+                  spacing: 12, alignment: .top)]
+    }
 
     var body: some View {
         let hosts = library.hosts(in: lineup.list)
@@ -75,16 +80,24 @@ struct SearchPage: View {
             TextField("Search titles, hosts or topics", text: $query).entryStyle().submitLabel(.search)
             ChoiceStrip(options: ["All", "People", "Rooms", "Posts", "Clips"], choice: $facet)
             ActionLink(filter == DiscoveryFilter() ? "Filters" : "Edit active filters") { draft = filter; editing = true }
-            DirectoryState()
-            if facet == "All" || facet == "People" {
+            let includesRooms = ["All", "Rooms"].contains(facet)
+            let ready = lineup.issue == nil && (includesRooms ? !lineup.loading && !lineup.extraRoomsUnavailable : lineup.catalogReady)
+            let showsPeople = facet == "All" || facet == "People"
+            let hasResults = !programs.isEmpty || (showsPeople && !people.isEmpty)
+            DirectoryState(activity: "Loading search results…", showActivity: !ready && !hasResults, includeExtraRooms: includesRooms)
+            if showsPeople {
                 SectionName("People")
-                if people.isEmpty { Text("No matching people.").hint() }
+                if people.isEmpty && lineup.catalogReady && lineup.issue == nil { Text("No matching people.").hint() }
                 ForEach(people) { HostRow(host: $0) }
             }
             if facet != "People" {
                 SectionName(facet == "All" ? "Programs and posts" : facet)
-                if programs.isEmpty { Text("No matching items.").hint() }
-                ForEach(programs) { ProgramRow(program: $0) }
+                if programs.isEmpty && ready { Text("No matching items.").hint() }
+                LazyVGrid(columns: resultColumns, spacing: 16) {
+                    ForEach(programs) { program in
+                        SearchProgramCard(program: program, author: library.host(program.hostID, in: lineup.list)?.name)
+                    }
+                }
             }
         }.studioSheet(isPresented: $editing) {
             Page("Search filters") {
@@ -119,39 +132,60 @@ struct SearchPage: View {
     }
 }
 
-struct StudioRankings: View {
-    @EnvironmentObject private var library: StudioLibrary
-    @EnvironmentObject private var lineup: LineupDesk
+private struct SearchProgramCard: View {
+    let program: Program
+    let author: String?
     @EnvironmentObject private var nav: DeskNavigation
-    @State private var section = "All hosts"
-    @State private var guide = false
-    @State private var edition = "Studio activity"
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var typeMark: PaperGlyph {
+        switch program.kind {
+        case .clip, .stage: return .play
+        case .booth: return .mic
+        case .photo: return .feed
+        }
+    }
+
     var body: some View {
-        let programs = library.programs(in: lineup.list).filter {
-            section == "All hosts" || (section == "Video stages" ? $0.kind == .stage : $0.kind == .booth)
-        }
-        let ids = Set(programs.map(\.id))
-        let receipts = (library.archive.deliveries ?? []).filter { ids.contains($0.room) && !library.hasBlock($0.sender) }
-        let local = Dictionary(grouping: receipts, by: \.host).mapValues { $0.reduce(0) { $0 + $1.quantity } }
-        let published = lineup.list.standings ?? []
-        let group = section == "All hosts" ? "all" : (section == "Video stages" ? "stage" : "booth")
-        let rows = published.filter { $0.group == group && !library.hasBlock($0.hostID) }
-        let usingPublished = edition == "Published" && !published.isEmpty
-        let scores = usingPublished ? Dictionary(uniqueKeysWithValues: rows.map { ($0.hostID, $0.stamps) }) : local
-        let ranked = scores.keys.sorted { a, b in scores[a] == scores[b] ? a < b : (scores[a] ?? 0) > (scores[b] ?? 0) }
-        Page("Rankings") {
-            if !published.isEmpty { ChoiceStrip(options: ["Studio activity", "Published"], choice: $edition) }
-            ChoiceStrip(options: ["All hosts", "Video stages", "Voice rooms"], choice: $section)
-            ActionLink(guide ? "Close guide" : "How ranks work") { guide.toggle() }
-            if guide && usingPublished { Text("Published rankings come from the studio catalog. Choose Studio activity to see recorded gifts.").hint() }
-            if guide && !usingPublished { Text("Each list counts collectible stamps in your studio’s room records. A gift of three adds three. Your place appears after your first gift as host.").hint() }
-            if ranked.isEmpty { EmptyMessage(title: "No ranked hosts yet", detail: usingPublished ? "No results were published for this category." : "Recorded room gifts appear here.") }
-            ForEach(Array(ranked.enumerated()), id: \.element) { i, id in
-                if let host = library.host(id, in: lineup.list) {
-                    RowAction(title: "\(i + 1). " + host.name, detail: "\(scores[id] ?? 0) stamps") { nav.push(.host(id)) }
+        let excerpt = program.kind == .booth ? program.roomTopic : program.caption
+        Button { nav.push(.room(program.id)) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.aspectRatio(1.12, contentMode: .fit)
+                    .overlay { ProgramArtwork(program: program, feedCover: true) }
+                    .clipped()
+                    .overlay(alignment: .bottomLeading) {
+                        if !typeSize.isAccessibilitySize {
+                            HStack(spacing: 5) {
+                                Glyph(name: typeMark.rawValue, size: 13)
+                                Text(program.kind.label).font(.caption.weight(.semibold))
+                            }
+                            .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4)
+                            .background(Ink.mediaShade.opacity(0.9), in: Capsule())
+                            .padding(8)
+                        }
+                    }
+                VStack(alignment: .leading, spacing: 5) {
+                    if typeSize.isAccessibilitySize { Text(program.kind.label).font(.caption).foregroundStyle(Ink.link) }
+                    Text(program.title).font(.headline).foregroundStyle(Ink.text)
+                    if !excerpt.isEmpty {
+                        Text(excerpt).font(.subheadline).foregroundStyle(Ink.subtle)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    }
+                    if let author {
+                        Text(author).font(.caption.weight(.medium)).foregroundStyle(Ink.link)
+                            .padding(.top, 4)
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(12)
             }
-            if let me = library.actorID, let i = ranked.firstIndex(of: me) { Text("Your place · \(i + 1)").hint() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Ink.panel)
+            .clipShape(RoundedRectangle(cornerRadius: 15))
+            .contentShape(Rectangle())
         }
+        .multilineTextAlignment(.leading)
+        .buttonStyle(PaperPress())
+        .accessibilityElement(children: .combine)
     }
 }

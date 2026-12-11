@@ -27,7 +27,7 @@ struct AboutStudio: View {
             let info = Bundle.main.infoDictionary ?? [:]
             Text("Version \(info["CFBundleShortVersionString"] as? String ?? "—") · Build \(info["CFBundleVersion"] as? String ?? "—")").hint()
             Text("Watch short videos, explore voice rooms and AI topics, and chat with your connections.")
-            Text("Optional coin packs are available in Me → Wallet. Spend coins in Me → Stamp shop to collect collectible stamps, or choose Room options → Give a stamp → Wallet in another host’s room to give a stamp.")
+            Text("Optional coin packs are available in Me → Wallet. Spend coins in Me → Stamp shop to collect collectible stamps, or choose Room options → Give a stamp → Wallet in another host’s video stage to give a stamp.")
             ForEach([PolicyLeaf.website, .terms, .privacy, .rules]) { leaf in RowAction(title: leaf.rawValue) { nav.push(.policy(leaf)) } }
         }
     }

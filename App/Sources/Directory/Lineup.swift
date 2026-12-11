@@ -23,6 +23,8 @@ struct HostCard: Codable, Identifiable, Hashable {
     var avatar: String?
     var portrait: String?
     var gallery: [String]?
+    // Optional for older published catalogs. These IDs describe relationships between catalog hosts only.
+    var followingHostIDs: [String]?
     var age: Int?
     var gender: String?
 }
@@ -39,11 +41,6 @@ struct SeatCredit: Codable, Hashable {
     let hostID: String
 }
 
-struct PublishedStanding: Codable, Hashable {
-    let group: String
-    let hostID: String
-    let stamps: Int
-}
 
 struct RoomSeat: Identifiable {
     let number: Int
@@ -109,7 +106,6 @@ struct Lineup: Codable {
     let version: Int
     var hosts: [HostCard]
     var programs: [Program]
-    var standings: [PublishedStanding]?
     static let empty = Lineup(version: 1, hosts: [], programs: [])
 
     func checked() throws -> Self {
@@ -129,10 +125,6 @@ struct Lineup: Codable {
                 throw StudioIssue("The room credits could not be read.")
             }
         }
-        let board = standings ?? []
-        guard Set(board.map { $0.group + "/" + $0.hostID }).count == board.count,
-              board.allSatisfy({ ["all", "stage", "booth"].contains($0.group) && hostIDs.contains($0.hostID) && $0.stamps >= 0 })
-        else { throw StudioIssue("The published rankings could not be read.") }
         return self
     }
 
@@ -206,6 +198,7 @@ enum StudioHTTP {
 @MainActor final class LineupDesk: ObservableObject {
     @Published private(set) var list = Lineup.empty
     @Published private(set) var loading = true
+    @Published private(set) var catalogReady = false
     @Published private(set) var issue: String?
     @Published private(set) var extraRoomsUnavailable = false
     @Published private(set) var connected = true
@@ -234,7 +227,7 @@ enum StudioHTTP {
 
     func refresh(background: Bool = false) {
         request?.cancel()
-        loading = !background || list.programs.isEmpty
+        loading = true
         issue = nil
         extraRoomsUnavailable = false
         if !background { revision += 1 }
@@ -252,18 +245,17 @@ enum StudioHTTP {
                 func allowed(_ program: Program) -> Bool { !removedPrograms.contains(program.id) && !removedHosts.contains(program.hostID) }
                 current.hosts.removeAll { removedHosts.contains($0.id) }
                 current.programs = current.programs.filter(allowed)
-                current.standings?.removeAll { removedHosts.contains($0.hostID) }
                 let copy = await copyRequest ?? copyByProgram
                 try Task.checkCancellation()
                 copyByProgram = copy
                 for i in current.programs.indices {
-                    current.programs[i].editorialCopy = copy[current.programs[i].id]
+                    if let body = copy[current.programs[i].id] { current.programs[i].editorialCopy = body }
                     current.programs[i].creditedSeats?.removeAll { removedHosts.contains($0.hostID) }
                     current.programs[i].replay?.removeAll { removedHosts.contains($0.hostID) }
                 }
                 try Task.checkCancellation()
-                list = current
-                loading = false
+                if !catalogReady { list = current }
+                catalogReady = true
                 if let roomsURL = object("voice-rooms-v1.json") {
                     do {
                         let bytes = try await StudioHTTP.bytes(at: roomsURL)
@@ -272,27 +264,32 @@ enum StudioHTTP {
                         let published = Set(current.programs.map(\.id))
                         expanded.programs += rooms.filter { $0.kind == .booth && allowed($0) && !published.contains($0.id) }.map { room in
                             var room = room
-                            room.editorialCopy = copy[room.id]
+                            if let body = copy[room.id] { room.editorialCopy = body }
                             room.creditedSeats?.removeAll { removedHosts.contains($0.hostID) }
                             room.replay?.removeAll { removedHosts.contains($0.hostID) }
                             return room
                         }
                         let checked = try expanded.checked()
                         try Task.checkCancellation()
-                        list = checked
+                        current = checked
                     } catch {
                         guard !Task.isCancelled else { return }
                         extraRoomsUnavailable = true
                     }
                 }
+                guard !Task.isCancelled else { return }
+                list = current
+                loading = false
             } catch {
                 guard !Task.isCancelled else { return }
-                if !background { list = .empty }
+                if !background { list = .empty; catalogReady = false }
                 issue = error.localizedDescription
                 loading = false
             }
         }
     }
+
+    func retryArtwork() { revision += 1 }
 
     func reload(background: Bool = false) async {
         if !background || !loading { refresh(background: background) }
@@ -303,6 +300,7 @@ enum StudioHTTP {
         guard online != connected else { return }
         connected = online
         list = .empty
+        catalogReady = false
         refresh()
     }
 

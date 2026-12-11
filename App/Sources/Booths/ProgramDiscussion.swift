@@ -3,162 +3,174 @@ import SwiftUI
 struct ProgramDiscussion: View {
     let id: String
     var publicPost: CommunityPost? = nil
+    var coverURL: URL? = nil
+    var videoURL: URL? = nil
     let openHost: (String) -> Void
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var lineup: LineupDesk
-    @Environment(\.scenePhase) private var phase
-    @State private var report: ReportTarget?
-    @State private var blocking: String?
-    @State private var noteDraft = ""
-    @State private var editingNote: UUID?
-    @State private var editedText = ""
-    @State private var deletingNote: UUID?
-    @State private var owner: String?
-    @State private var composing = false
-    @FocusState private var draftFocused: Bool
-    @State private var working = false
-    @State private var requestID = UUID()
-    @State private var issue: String?
-    @State private var refreshed = false
-    private var isVoiceRoom: Bool { lineup.list.programs.contains { $0.id == id && $0.kind == .booth } }
-    private var limit: Int { isVoiceRoom ? 400 : 1000 }
-    private var draftKey: String { "note." + id }
+
+    private var available: Bool {
+        if let publicPost {
+            return !library.hasBlock(publicPost.authorKey) && !library.mine.hidden.contains(id) && library.threads[id] != nil
+        }
+        return library.programs(in: lineup.list).contains { $0.id == id }
+    }
 
     var body: some View {
         Page("Discussion") {
-            if let issue { Text(issue).hint(); ActionLink("Retry") { Task { await refresh() } } }
-            if let publicPost {
-                if !library.hasBlock(publicPost.authorKey), !library.mine.hidden.contains(id), library.threads[id] != nil { rows }
-                else if issue == nil { Text(refreshed ? "This discussion is unavailable." : "Loading comments…").hint() }
-            } else if library.programs(in: lineup.list).contains(where: { $0.id == id }) { rows }
-            else { Text("This discussion is unavailable.").hint() }
-        }
-            .task(id: id) { await refresh() }
-            .refreshable { await refresh() }
-            .onAppear { if owner != library.actorID { owner = library.actorID; noteDraft = library.mine.drafts[draftKey] ?? "" } }
-            .onDisappear { retainDraft() }
-            .onChange(of: phase) { _, next in if next == .background { retainDraft() } }
-            .studioSheet(item: $report) { ReportPanel(target: $0) }
-            .studioSheet(isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
-                if let person = blocking { BlockPerson(id: person) }
+            if let program = library.programs(in: lineup.list).first(where: { $0.id == id }) {
+                Text(program.title).font(.title2.bold())
+            } else if let publicPost, available {
+                Text(publicPost.display_name).font(.headline)
+                PublishedPostMedia(cover: coverURL, movie: videoURL)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                if !publicPost.caption.isEmpty { Text(publicPost.caption).font(.body) }
             }
+            PostComments(id: id, available: available, openHost: openHost)
+        }
+        .postCommentBar(id: id, available: available)
+        .refreshable { await library.refreshThreads([id], details: true) }
+    }
+}
+
+struct PostComments: View {
+    let id: String
+    var available = true
+    let openHost: (String) -> Void
+    @EnvironmentObject private var library: StudioLibrary
+    @EnvironmentObject private var lineup: LineupDesk
+    @State private var report: ReportTarget?
+    @State private var blocking: String?
+    @State private var expanded: UUID?
+    @State private var editingNote: UUID?
+    @State private var editedText = ""
+    @State private var deletingNote: UUID?
+    @State private var working = false
+    @State private var issue: String?
+    @State private var refreshed = false
+    private var isVoiceRoom: Bool { lineup.list.programs.contains { $0.id == id && $0.kind == .booth } }
+
+    var body: some View {
+        let notes = library.notes(for: id)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                SectionName("Comments")
+                if available && (refreshed || library.threads[id] != nil || !notes.isEmpty) {
+                    Text(library.commentCount(id).formatted()).font(.subheadline.monospacedDigit())
+                        .foregroundStyle(Ink.subtle)
+                }
+            }
+            if let issue {
+                Text(issue).hint()
+                ActionLink("Retry") { Task { await refresh() } }
+            }
+            if available {
+                if let snapshot = library.threads[id] {
+                    let editors = snapshot.picked.compactMap { library.host($0, in: lineup.list)?.name }.sorted()
+                    if !editors.isEmpty { Text("Editor picks · " + editors.joined(separator: ", ")).hint() }
+                    if snapshot.total > 100 { Text("Showing the latest 100 comments.").hint() }
+                }
+                if notes.isEmpty && issue == nil {
+                    if refreshed { Text("Be the first to comment.").hint() }
+                    else { ResourceActivity("Loading comments…") }
+                }
+                ForEach(notes.reversed()) { note in
+                    noteRow(note)
+                    Divider().overlay(Ink.rule.opacity(0.55)).accessibilityHidden(true)
+                }
+            } else if issue == nil {
+                if refreshed { Text("This discussion is unavailable.").hint() }
+                else { ResourceActivity("Loading comments…") }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: id) { await refresh() }
+        .studioSheet(item: $report) { ReportPanel(target: $0) }
+        .studioSheet(isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
+            if let person = blocking { BlockPerson(id: person) }
+        }
     }
 
     private func refresh() async {
+        issue = nil
         let ok = await library.refreshThreads([id], details: true)
-        if !Task.isCancelled {
-            refreshed = ok
-            issue = ok ? nil : "Couldn’t refresh comments."
-        }
+        guard !Task.isCancelled else { return }
+        refreshed = ok
+        issue = ok ? nil : "Couldn’t refresh comments."
     }
 
-    private func retainDraft() {
-        guard owner != nil, owner == library.actorID else { return }
-        let value: String? = noteDraft.trimmed.isEmpty ? nil : String(noteDraft.prefix(1000))
-        if library.mine.drafts[draftKey] != value { library.edit { $0.drafts[draftKey] = value } }
-    }
-
-    private var rows: some View {
-        let notes = library.notes(for: id)
-        return VStack(alignment: .leading, spacing: 12) {
-            if let program = library.programs(in: lineup.list).first(where: { $0.id == id }) {
-                HStack(spacing: 12) {
-                    ProgramArtwork(program: program, fit: true, extendBackdrop: true).frame(width: 82, height: 100)
-                        .clipShape(RoundedRectangle(cornerRadius: 8)).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Comments · \(library.commentCount(id))").font(.caption.bold()).foregroundStyle(Ink.link)
-                        Text(program.title).font(.system(.title3, design: .rounded).bold())
-                        if !program.caption.isEmpty {
-                            Text(program.caption).font(.caption).foregroundStyle(Ink.subtle).lineLimit(2)
-                        }
-                    }
-                }.padding(10).frame(maxWidth: .infinity, alignment: .leading).paperCard(fill: Ink.panel, radius: 19, edge: Ink.rule.opacity(0.55))
-            } else { SectionName("Comments · \(library.commentCount(id))") }
-            if let snapshot = library.threads[id] {
-                let editors = snapshot.picked.compactMap { library.host($0, in: lineup.list)?.name }
-                if !editors.isEmpty { Text("Editor picks · " + editors.joined(separator: ", ")).hint() }
-                if snapshot.total > 100, refreshed { Text("Showing the latest 100 comments.").hint() }
-            }
-            if composing || !noteDraft.isEmpty || (notes.isEmpty && refreshed) {
-                VStack(alignment: .leading, spacing: 10) {
-                    if !library.isPrivateRoom(id) { Text("Your comment and display name are public.").hint() }
-                    TextField("Write a comment", text: $noteDraft, axis: .vertical)
-                        .disabled(working).onChange(of: noteDraft) { _, _ in requestID = UUID() }
-                        .focused($draftFocused).accessibilityLabel("Write a comment").lineLimit(2...5).entryStyle()
-                    if noteDraft.trimmed.count > limit { Text("Comments can contain up to " + String(limit) + " characters.").hint() }
-                    Button(working ? "Saving…" : "Post comment") { saveNote() }.buttonStyle(ConsoleButton())
-                        .disabled(working || noteDraft.trimmed.isEmpty || noteDraft.trimmed.count > limit)
-                }.padding(14).paperCard(radius: 16)
-            } else {
+    private func noteRow(_ note: MarginNote) -> some View {
+        let host = library.host(note.author, in: lineup.list)
+        let name = note.publicName ?? host?.name ?? "Studio listener"
+        let key = "likedNote." + note.id.uuidString
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                if let host {
+                    Button { openHost(host.id) } label: {
+                        HStack(spacing: 8) {
+                            HostPortrait(host: host, size: 30)
+                            Text(name).font(.subheadline.bold())
+                        }.frame(minHeight: 44)
+                    }.buttonStyle(PaperPress())
+                } else { Text(name).font(.subheadline.bold()) }
+                if note.editorial == true { Text("Editorial").font(.caption).foregroundStyle(Ink.subtle) }
+                Spacer(minLength: 2)
                 Button {
-                    composing = true
-                    draftFocused = true
+                    expanded = expanded == note.id ? nil : note.id
+                    deletingNote = nil
                 } label: {
-                    HStack(spacing: 10) {
-                        Glyph(name: "messages", size: 20)
-                        Text("Write a comment").font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Glyph(name: "plus", size: 15)
-                    }.padding(.horizontal, 14).frame(minHeight: 46).paperCard(fill: Ink.panel, radius: 14)
-                }.buttonStyle(PaperPress())
+                    Text("•••").font(.headline).foregroundStyle(Ink.subtle).frame(minWidth: 44, minHeight: 44)
+                }.buttonStyle(PaperPress()).accessibilityLabel("Comment options for " + name)
             }
-            ForEach(notes.reversed()) { note in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 9) {
-                        if let author = library.host(note.author, in: lineup.list) {
-                            HostPortrait(host: author, size: 40).accessibilityHidden(true)
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            if let name = note.publicName {
-                                Text(note.editorial == true ? name + " · Editorial" : name).font(.subheadline.bold()).foregroundStyle(Ink.link)
-                            } else if let author = library.host(note.author, in: lineup.list) {
-                                ActionLink(author.name) { openHost(author.id) }
-                            } else { Text("Studio listener").font(.caption) }
-                            Text(note.created, style: .date).font(.caption).foregroundStyle(Ink.subtle)
-                        }
-                    }
-                    if editingNote == note.id {
-                        TextField("Edit comment", text: $editedText, axis: .vertical).lineLimit(2...5).entryStyle()
-                        FlowChoices {
-                            ActionLink("Save changes") {
-                                let text = String(editedText.trimmed.prefix(1000))
-                                guard library.mayShare(text) else { return }
-                                if note.cloudOwned == true { modify(note, operation: "edit", text: text); return }
-                                if library.change({ graph in
-                                    guard let i = graph.notes.firstIndex(where: { $0.id == note.id && $0.author == library.actorID }) else {
-                                        throw StudioIssue("This comment is unavailable.")
-                                    }
-                                    graph.notes[i].text = text
-                                }) { editingNote = nil }
-                            }.disabled(editedText.trimmed.isEmpty)
-                            ActionLink("Cancel edit") { editingNote = nil }
-                        }
-                    } else { Text(note.text).font(.body).lineSpacing(3).textSelection(.enabled) }
-                    FlowChoices {
-                        let key = "likedNote." + note.id.uuidString
-                        ActionLink(library.mine.preference(key) ? "Unlike" : "Like", icon: .heart) { library.setPreference(key, !library.mine.preference(key)) }
-                        if note.author == library.actorID || note.cloudOwned == true {
-                            if editingNote != note.id {
-                                ActionLink("Edit") { editingNote = note.id; editedText = note.text; deletingNote = nil }
+            if editingNote == note.id {
+                TextField("Edit comment", text: $editedText, axis: .vertical).lineLimit(2...5).entryStyle()
+                FlowChoices {
+                    ActionLink("Save changes") {
+                        let text = editedText.trimmed
+                        guard library.mayShare(text) else { return }
+                        if note.cloudOwned == true { modify(note, operation: "edit", text: text); return }
+                        if library.change({ graph in
+                            guard let i = graph.notes.firstIndex(where: { $0.id == note.id && $0.author == library.actorID }) else {
+                                throw StudioIssue("This comment is unavailable.")
                             }
-                            if deletingNote == note.id {
-                                ActionLink("Confirm deletion") {
-                                    if note.cloudOwned == true { modify(note, operation: "delete"); return }
-                                    if library.change({ $0.notes.removeAll { $0.id == note.id && $0.author == library.actorID } }) {
-                                        deletingNote = nil
-                                        if editingNote == note.id { editingNote = nil }
-                                    }
-                                }
-                                ActionLink("Keep comment") { deletingNote = nil }
-                            } else { ActionLink("Delete") { deletingNote = note.id } }
-                        } else {
-                            ActionLink("Report comment") { report = isVoiceRoom && note.publicName != nil ? .roomMessage(note) : .publicComment(note) }
-                            ActionLink("Block author") { blocking = note.author }
-                        }
-                    }
-                }.disabled(working).padding(14).frame(maxWidth: .infinity, alignment: .leading).paperCard()
+                            graph.notes[i].text = text
+                        }) { editingNote = nil }
+                    }.disabled(editedText.trimmed.isEmpty || editedText.trimmed.count > (isVoiceRoom ? 400 : 1000))
+                    ActionLink("Cancel edit") { editingNote = nil }
+                }
+            } else { Text(note.text).font(.body).lineSpacing(3).textSelection(.enabled) }
+
+            HStack {
+                Text(note.created, style: .date).font(.caption).foregroundStyle(Ink.subtle)
+                Spacer()
+                Button { library.setPreference(key, !library.mine.preference(key)) } label: {
+                    Glyph(name: "heart", size: 15).saturation(library.mine.preference(key) ? 1 : 0)
+                        .frame(minWidth: 44, minHeight: 44)
+                }.buttonStyle(PaperPress()).accessibilityLabel(library.mine.preference(key) ? "Unlike comment" : "Like comment")
             }
-        }
+            if expanded == note.id {
+                FlowChoices(spacing: 8) {
+                    if note.author == library.actorID || note.cloudOwned == true {
+                        if editingNote != note.id {
+                            ActionLink("Edit") { editingNote = note.id; editedText = note.text; deletingNote = nil }
+                        }
+                        if deletingNote == note.id {
+                            ActionLink("Confirm deletion") {
+                                if note.cloudOwned == true { modify(note, operation: "delete"); return }
+                                if library.change({ $0.notes.removeAll { $0.id == note.id && $0.author == library.actorID } }) {
+                                    deletingNote = nil
+                                    if editingNote == note.id { editingNote = nil }
+                                }
+                            }
+                            ActionLink("Keep comment") { deletingNote = nil }
+                        } else { ActionLink("Delete") { deletingNote = note.id } }
+                    } else {
+                        ActionLink("Report comment") { report = isVoiceRoom && note.publicName != nil ? .roomMessage(note) : .publicComment(note) }
+                        ActionLink("Block author") { blocking = note.author }
+                    }
+                }
+            }
+        }.disabled(working)
     }
 
     private func modify(_ note: MarginNote, operation: String, text: String = "") {
@@ -172,17 +184,84 @@ struct ProgramDiscussion: View {
         }
     }
 
+}
+
+extension View {
+    func postCommentBar(id: String, available: Bool, onSent: @escaping () -> Void = {}) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            if available {
+                PostCommentField(id: id, onSent: onSent).id(id)
+                    .frame(maxWidth: 680).pageMargins()
+                    .padding(.vertical, 5).frame(maxWidth: .infinity)
+                    .background(Ink.ground)
+                    .overlay(alignment: .top) { Divider().overlay(Ink.rule) }
+            }
+        }
+    }
+}
+
+private struct PostCommentField: View {
+    let id: String
+    let onSent: () -> Void
+    @EnvironmentObject private var library: StudioLibrary
+    @EnvironmentObject private var lineup: LineupDesk
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @FocusState private var draftFocused: Bool
+    @State private var noteDraft = ""
+    @State private var owner: String?
+    @State private var working = false
+    @State private var requestID = UUID()
+    private var draftKey: String { "note." + id }
+    private var limit: Int { lineup.list.programs.contains { $0.id == id && $0.kind == .booth } ? 400 : 1000 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if noteDraft.trimmed.count > limit {
+                Text("Comments can contain up to " + String(limit) + " characters.").hint()
+            } else if draftFocused && !library.isPrivateRoom(id) && verticalSize != .compact {
+                Text("Your comment and display name are public.").font(.caption).foregroundStyle(Ink.subtle)
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField("Write a comment…", text: $noteDraft, axis: .vertical)
+                    .focused($draftFocused).lineLimit(1...(verticalSize == .compact || typeSize.isAccessibilitySize ? 2 : 4))
+                    .disabled(working).font(.body).tint(Ink.accent)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .background(Ink.panel, in: RoundedRectangle(cornerRadius: 18))
+                    .accessibilityLabel("Write a comment")
+                Button(working ? "Sending…" : "Send") { saveNote() }
+                    .buttonStyle(ConsoleButton()).accessibilityLabel("Post comment")
+                    .disabled(working || noteDraft.trimmed.isEmpty || noteDraft.trimmed.count > limit)
+            }
+        }
+        .onAppear { owner = library.actorID; noteDraft = library.mine.drafts[draftKey] ?? "" }
+        .onChange(of: noteDraft) { _, _ in requestID = UUID() }
+        .onDisappear { retainDraft() }
+        .onChange(of: phase) { _, next in if next == .background { retainDraft() } }
+    }
+
+    private func retainDraft() {
+        guard owner != nil, owner == library.actorID else { return }
+        let value: String? = noteDraft.trimmed.isEmpty ? nil : String(noteDraft.prefix(limit))
+        if library.mine.drafts[draftKey] != value { library.edit { $0.drafts[draftKey] = value } }
+    }
+
     private func saveNote() {
-        let text = String(noteDraft.trimmed.prefix(1000))
-        guard let author = library.actorID, !text.isEmpty else { return }
+        let text = noteDraft.trimmed
+        guard !working, let author = library.actorID, owner == author, !text.isEmpty, text.count <= limit else { return }
         guard library.mayShare(text) else { return }
         if !library.isPrivateRoom(id) {
-            guard !working else { return }
+            let item = requestID
             working = true
             Task {
                 defer { working = false }
-                if await library.writeInteraction(id, operation: "write", item: requestID, text: text), library.actorID == author {
-                    composing = false; draftFocused = false; noteDraft = ""; library.edit { $0.drafts[draftKey] = nil }
+                if await library.writeInteraction(id, operation: "write", item: item, text: text), library.actorID == author {
+                    draftFocused = false
+                    noteDraft = ""
+                    library.edit { $0.drafts[draftKey] = nil }
+                    onSent()
                 }
             }
             return
@@ -190,6 +269,6 @@ struct ProgramDiscussion: View {
         if library.change({ graph in
             graph.notes.append(MarginNote(author: author, program: id, text: text))
             graph.members[author]?.drafts[draftKey] = nil
-        }) { composing = false; draftFocused = false; noteDraft = "" }
+        }) { draftFocused = false; noteDraft = ""; onSent() }
     }
 }

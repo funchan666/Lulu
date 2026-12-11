@@ -3,29 +3,118 @@ import SwiftUI
 struct CheckInPage: View {
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var nav: DeskNavigation
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var rules = false
+    @State private var today = Date.now
+
     var body: some View {
-        let dates = library.mine.checkIns
-        let done = dates.contains { Calendar.current.isDateInToday($0) }
+        let book = library.mine
+        let done = book.checkIns.contains { Calendar.current.isDate($0, inSameDayAs: today) }
         Page("Check-in journal") {
-            Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.title2.weight(.medium))
-            Text("Check in once a day for 5 studio coins.").hint()
-            Button(done ? "Checked in today" : "Check in") { library.checkIn() }.buttonStyle(ConsoleButton(filled: !done)).disabled(done)
-            JournalMonth(dates: dates)
-            FlowChoices {
-                ActionLink("Listening level") { nav.push(.level) }
-                ActionLink("Daily reminder") { nav.push(.reminders) }
-                ActionLink(rules ? "Hide rules" : "Check-in rules") { rules.toggle() }
-            }
-            if rules { Text("One check-in each day adds 5 coins to your ledger. Each check-in and each completed take counts toward your next listening level.").hint() }
-            let takes = library.mine.orders.values.reduce(0) { $0 + $1.history.count }
-            SectionName("Listening level \(library.mine.listeningLevel)")
-            Text("\(dates.count) check-ins · \(takes) completed takes").hint()
-            Text("Every five check-ins or completed takes earns one level.").hint()
-            ForEach(dates.reversed(), id: \.self) { date in
-                HStack { Text(date.formatted(date: .long, time: .omitted)); Spacer(); Text("+5 coins").foregroundStyle(Ink.link) }
+            VStack(spacing: 0) {
+                dailyReward(done: done)
+                JournalMonth(dates: book.checkIns, today: today)
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+            }.paperCard(radius: 18, edge: Ink.rule.opacity(0.6))
+
+            Button { nav.push(.level) } label: {
+                HStack(spacing: 12) {
+                    StudioArt(name: "InboxMedal", fit: true)
+                        .frame(width: 36, height: 44).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("Listening level \(book.listeningLevel)").font(.headline)
+                        ProgressView(value: Double(book.studioVisits % 5), total: 5)
+                            .tint(Ink.lilac).accessibilityHidden(true)
+                        Text(book.studioVisits % 5 == 4 ? "1 visit to level \(book.listeningLevel + 1)" : "\(5 - book.studioVisits % 5) visits to level \(book.listeningLevel + 1)")
+                            .font(.footnote).foregroundStyle(Ink.subtle)
+                    }
+                    forward
+                }.padding(.vertical, 8).contentShape(Rectangle())
+            }.buttonStyle(PaperPress())
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Opens your check-ins and completed takes.")
+
+            VStack(spacing: 0) {
+                Button { nav.push(.reminders) } label: {
+                    HStack(spacing: 10) {
+                        StudioArt(name: "InboxBell", fit: true)
+                            .frame(width: 22, height: 22).accessibilityHidden(true)
+                        Text("Daily reminder").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        forward
+                    }.frame(minHeight: 48).contentShape(Rectangle())
+                }.buttonStyle(PaperPress())
                 Divider().overlay(Ink.rule)
+                Button { rules.toggle() } label: {
+                    HStack {
+                        Text("Check-in rules").font(.subheadline)
+                        Spacer()
+                        forward.rotationEffect(.degrees(rules ? -90 : 90))
+                    }.frame(minHeight: 46).contentShape(Rectangle())
+                }.buttonStyle(PaperPress())
+                    .accessibilityValue(rules ? "Expanded" : "Collapsed")
+                if rules {
+                    Text("Your first check-in each day earns 5 studio coins. Every five check-ins or completed takes earns a listening level.")
+                        .hint().frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 14)
+                }
+            }.padding(.horizontal, 14).paperCard(radius: 14, edge: .clear)
+
+            if !book.checkIns.isEmpty {
+                SectionName("Check-in history")
+                ForEach(book.checkIns.reversed(), id: \.self) { date in
+                    HStack {
+                        Text(date.formatted(date: .abbreviated, time: .omitted))
+                        Spacer()
+                        Text("+5 coins").fontWeight(.semibold).foregroundStyle(Ink.link)
+                    }.font(.subheadline).accessibilityElement(children: .combine)
+                    Divider().overlay(Ink.rule)
+                }
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in today = .now }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { today = .now } }
+    }
+
+    private var forward: some View {
+        Glyph(name: "back", size: 13).rotationEffect(.degrees(180))
+    }
+
+    private func dailyReward(done: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(today.formatted(.dateTime.weekday(.wide)))
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.86))
+            Text(today.formatted(.dateTime.month(.abbreviated).day()))
+                .font(Ink.title(42)).foregroundStyle(.white)
+            Group {
+                if done {
+                    Text("Checked in · +5 coins")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 14).frame(minHeight: 44)
+                        .background(Ink.mediaShade.opacity(0.8), in: Capsule())
+                } else {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { library.checkIn() }
+                    } label: {
+                        Text("Check in · +5 coins").font(.subheadline.bold())
+                            .padding(.horizontal, 16).frame(minHeight: 44)
+                            .foregroundStyle(Ink.mediaShade).background(.white, in: Capsule())
+                    }.buttonStyle(PaperPress())
+                }
+            }.padding(.top, 12)
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            GeometryReader { box in
+                StudioArt(name: "CoinPress")
+                    .frame(width: box.size.width, height: box.size.height).clipped()
+                    .overlay {
+                        LinearGradient(stops: [.init(color: Ink.mediaShade.opacity(0.96), location: 0),
+                                               .init(color: Ink.mediaShade.opacity(0.75), location: 0.44),
+                                               .init(color: .clear, location: 0.86)],
+                                       startPoint: .leading, endPoint: .trailing)
+                    }
+            }.accessibilityHidden(true)
         }
     }
 }
@@ -34,52 +123,121 @@ struct StudioSettings: View {
     @EnvironmentObject private var library: StudioLibrary
     @EnvironmentObject private var access: AccessDesk
     @EnvironmentObject private var nav: DeskNavigation
-    @State private var pending: String?
+    private enum AccountAction: Identifiable {
+        case signOut, delete
+        var id: Self { self }
+    }
+    @State private var pending: AccountAction?
     @State private var safety = false
+
     var body: some View {
         Page("Settings") {
-            SectionName("Profile and privacy")
-            VStack(spacing: 6) {
-                RowAction(title: "Profile and visibility") { nav.push(.editProfile) }
-                RowAction(title: "Privacy controls") { nav.push(.preferences) }
-                RowAction(title: "Blocked people and rooms", detail: (library.mine.blocks.count + (library.mine.blockedRooms?.count ?? 0)).formatted()) { nav.push(.blocked) }
-                RowAction(title: "Account security") { nav.push(.security) }
-            }
-            SectionName("Preferences")
-            VStack(spacing: 6) {
-                RowAction(title: "Notifications") { nav.push(.reminders) }
-                RowAction(title: "Storage") { nav.push(.storage) }
-                RowAction(title: "Saved accounts") { nav.push(.accounts) }
-            }
-            SectionName("Help and policies")
-            VStack(spacing: 6) {
-                RowAction(title: "Safety and reports") { safety = true }
-                    .studioSheet(isPresented: $safety) { SafetyReports() }
-                RowAction(title: "About") { nav.push(.about) }
-                RowAction(title: "Feedback drafts") { nav.push(.feedback) }
-                RowAction(title: "Community rules") { nav.push(.policy(.rules)) }
-                RowAction(title: "Privacy policy") { nav.push(.policy(.privacy)) }
-                RowAction(title: "Terms of use") { nav.push(.policy(.terms)) }
-            }
-            SectionName("Account")
+            settingsGroup("Profile and privacy", [
+                .init("Profile and visibility") { nav.push(.editProfile) },
+                .init("Privacy controls") { nav.push(.preferences) },
+                .init("Blocked people and rooms", value: (library.mine.blocks.count + (library.mine.blockedRooms?.count ?? 0)).formatted()) { nav.push(.blocked) },
+                .init("Account security") { nav.push(.security) }
+            ])
+            settingsGroup("Preferences", [
+                .init("Notifications") { nav.push(.reminders) },
+                .init("Storage") { nav.push(.storage) }
+            ])
+            settingsGroup("Help and support", [
+                .init("Safety and reports") { safety = true },
+                .init("Feedback drafts") { nav.push(.feedback) },
+                .init("About") { nav.push(.about) }
+            ])
+            settingsGroup("Policies", [
+                .init("Community rules") { nav.push(.policy(.rules)) },
+                .init("Privacy policy") { nav.push(.policy(.privacy)) },
+                .init("Terms of use") { nav.push(.policy(.terms)) }
+            ])
+            settingsGroup("Account", [
+                .init("Saved accounts") { nav.push(.accounts) },
+                .init("Sign out") { pending = .signOut },
+                .init("Delete account", destructive: true) { pending = .delete }
+            ])
+            .disabled(access.working)
             if access.working {
                 Text("Removing account data…").hint()
-            } else if let pending {
-                Text(pending == "Sign out" ? "Sign out and return to the entry screen?" : "Delete your public posts, account, private media, conversations and wallet? This cannot be undone.").hint()
-                FlowChoices {
-                    Button(pending == "Sign out" ? "Confirm sign out" : "Permanently delete account") {
-                        if pending == "Sign out" { access.signOut() }
+            }
+        }
+        .studioSheet(isPresented: $safety) { SafetyReports() }
+        .studioSheet(item: $pending) { action in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(action == .signOut ? "Sign out?" : "Delete account?")
+                        .font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    Text(action == .signOut ? "You’ll return to the sign-in screen." : "This permanently deletes your public posts, account, private media, conversations and wallet.")
+                        .font(.body).foregroundStyle(Ink.subtle)
+                    Button {
+                        pending = nil
+                        if action == .signOut { access.signOut() }
                         else if let member = access.member { access.delete(member.id, from: library) }
-                        self.pending = nil
+                    } label: {
+                        Text(action == .signOut ? "Confirm sign out" : "Permanently delete account")
+                            .frame(maxWidth: .infinity)
                     }.buttonStyle(ConsoleButton())
-                    ActionLink("Cancel") { self.pending = nil }
+                    Button { pending = nil } label: {
+                        Text("Cancel").font(.body.weight(.semibold)).foregroundStyle(Ink.link)
+                            .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(PaperPress())
                 }
-            } else {
-                FlowChoices {
-                    ActionLink("Sign out") { pending = "Sign out" }
-                    ActionLink("Delete account") { pending = "Delete account" }
+                .padding(20)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+                .foregroundStyle(Ink.text)
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    private struct SettingItem: Identifiable {
+        let title: String
+        let value: String?
+        let destructive: Bool
+        let action: () -> Void
+        var id: String { title }
+
+        init(_ title: String, value: String? = nil, destructive: Bool = false, action: @escaping () -> Void) {
+            self.title = title
+            self.value = value
+            self.destructive = destructive
+            self.action = action
+        }
+    }
+
+    private func settingsGroup(_ title: String, _ items: [SettingItem]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.subtle)
+                .accessibilityAddTraits(.isHeader).padding(.leading, 12)
+            VStack(spacing: 0) {
+                ForEach(items) { item in
+                    if item.id != items.first?.id {
+                        Divider().overlay(Ink.rule.opacity(0.55)).padding(.leading, 14)
+                            .accessibilityHidden(true)
+                    }
+                    Button(action: item.action) {
+                        HStack(spacing: 12) {
+                            Text(item.title).font(.body)
+                                .foregroundStyle(item.destructive ? Color.red : Ink.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                            if let value = item.value {
+                                Text(value).font(.subheadline.monospacedDigit()).foregroundStyle(Ink.subtle)
+                            }
+                            StudioArt(name: "back", collection: .controls, template: true, fit: true)
+                                .frame(width: 9, height: 12).rotationEffect(.degrees(180))
+                                .foregroundStyle(Ink.subtle.opacity(0.65)).accessibilityHidden(true)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .frame(minHeight: 46).contentShape(Rectangle())
+                    }.buttonStyle(PaperPress())
                 }
             }
+            .background(Ink.panel, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 }
@@ -162,13 +320,14 @@ struct FeedbackPage: View {
 private struct SafetyReports: View {
     @EnvironmentObject private var library: StudioLibrary
     @State private var receipts: [CommunityPublishing.Receipt] = []
+    @State private var receiptRequest = UUID()
     @State private var problem: String?
     @State private var loading = true
     var body: some View {
         Page("Safety and reports") {
             SafetyContact()
             SectionName("Your reports")
-            if loading { Text("Loading reports…").hint() }
+            if loading && receipts.isEmpty { ResourceActivity("Loading reports…") }
             else if let problem {
                 Text(problem).hint()
                 ActionLink("Retry") { Task { await refresh() } }
@@ -184,11 +343,18 @@ private struct SafetyReports: View {
     }
     private func refresh() async {
         guard let account = library.actorID else { return }
-        loading = true; problem = nil
-        defer { loading = false }
+        let ticket = UUID()
+        receiptRequest = ticket
+        loading = true
+        problem = nil
+        defer { if ticket == receiptRequest { loading = false } }
         do {
             let rows = try await CommunityPublishing.receipts(account: account)
-            if library.actorID == account { receipts = rows }
-        } catch { problem = error.localizedDescription }
+            guard !Task.isCancelled, ticket == receiptRequest, library.actorID == account else { return }
+            receipts = rows
+        } catch {
+            guard !Task.isCancelled, ticket == receiptRequest, library.actorID == account else { return }
+            problem = error.localizedDescription
+        }
     }
 }

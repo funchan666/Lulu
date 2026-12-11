@@ -7,6 +7,7 @@ import StoreKit
     @Published private(set) var products: [String: Product] = [:]
     @Published private(set) var loading = false
     @Published private(set) var purchasing = false
+    @Published private(set) var catalogIssue: String?
     @Published private(set) var status: String?
     private let library: StudioLibrary
     private var updates: Task<Void, Never>?
@@ -39,6 +40,7 @@ import StoreKit
     func fetch() async {
         guard !loading else { return }
         loading = true
+        catalogIssue = nil
         defer { loading = false }
         do {
             let packs = try await loadOffers()
@@ -48,9 +50,13 @@ import StoreKit
             let list = try await Product.products(for: ids)
             guard !Task.isCancelled else { return }
             products = Dictionary(uniqueKeysWithValues: list.filter { $0.type == .consumable }.map { ($0.id, $0) })
-            status = products.count < ids.count ? "Some packs are unavailable in this storefront." : nil
+            if products.isEmpty {
+                catalogIssue = "No coin packs are available in this storefront."
+            } else if products.count < ids.count {
+                catalogIssue = "Only packs available in your storefront are shown."
+            }
         } catch {
-            if !Task.isCancelled { products = [:]; status = "The coin catalog or Apple’s store is unavailable. Try again." }
+            if !Task.isCancelled { products = [:]; catalogIssue = "Couldn’t load coin packs. Refresh prices to try again." }
         }
     }
 

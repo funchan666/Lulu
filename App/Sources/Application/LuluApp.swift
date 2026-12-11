@@ -38,23 +38,18 @@ import SwiftUI
                                 }
                             }
                         } else { AccessCover() }
-                    }.studioViewport()
+                    }.studioViewport(hideStatus: access.member == nil || showingLaunch)
                 }
-                .statusBarHidden(true)
             .environmentObject(access).environmentObject(lineup).environmentObject(playback)
             .environmentObject(library).environmentObject(coins)
-            .preferredColorScheme(access.member == nil || showingLaunch ? .dark : .light)
+            .preferredColorScheme(.dark)
             .foregroundStyle(Ink.text).tint(Ink.link)
             .task {
-                let firstPass = ContinuousClock.now.advanced(by: .milliseconds(650))
                 await access.restore()
                 access.resumeDeletion(in: library)
                 library.open(access.member, rehearsal: access.activeRehearsal)
                 coins.listen()
-                if showingLaunch {
-                    do { try await Task.sleep(until: firstPass, clock: .continuous) } catch { return }
-                    showingLaunch = false
-                }
+                showingLaunch = false
                 if access.member == nil, library.storageIssue == nil { await StudioReminder.reconcile(library) }
             }
             .onChange(of: access.member?.id) { _, _ in

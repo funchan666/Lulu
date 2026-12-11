@@ -102,31 +102,32 @@ struct AITopicsPage: View {
 
     var body: some View {
         Page("AI Topics", back: false) {
-            SectionName("Create with AI")
+            TabHeading(title: "Create with AI") {
+                GlyphButton(name: "save", label: "Saved ideas") { nav.push(.savedTopics) }
+            }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 180 : 88), spacing: 8)], spacing: 10) {
                 ForEach(CreatorTopic.allCases) { tool in
                     Button { topic = tool } label: {
-                        Color.clear.aspectRatio(0.78, contentMode: .fit)
-                            .overlay {
-                                StudioArt(name: "Print-" + tool.rawValue)
-                                    .accessibilityHidden(true)
-                            }.clipped()
-                            .overlay(alignment: .bottomLeading) {
-                                Text(tool.toolName).font(.subheadline.bold())
-                                    .foregroundStyle(tool == topic ? Ink.onAccent : .white)
-                                    .padding(.horizontal, 9).padding(.vertical, 4)
-                                    .background(tool == topic ? Ink.lilac : Ink.mediaShade.opacity(0.92), in: Capsule())
-                                    .padding(7)
-                            }.paperCard(radius: 16, edge: tool == topic ? Ink.lilac : Ink.rule.opacity(0.55))
+                        VStack(alignment: .leading, spacing: 0) {
+                            Color.clear.aspectRatio(1.05, contentMode: .fit)
+                                .overlay { StudioArt(name: "Print-" + tool.rawValue).accessibilityHidden(true) }
+                                .clipped()
+                            Text(tool.toolName).font(.subheadline.weight(tool == topic ? .bold : .medium))
+                                .foregroundStyle(tool == topic ? Ink.onAccent : Ink.subtle)
+                                .padding(.horizontal, 9).padding(.vertical, 6)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(tool == topic ? Ink.lilac : Ink.panel)
+                        }.paperCard(radius: 12, edge: tool == topic ? Ink.lilac : Ink.rule.opacity(0.45))
+                            .contentShape(Rectangle())
                     }.buttonStyle(PaperPress()).accessibilityAddTraits(topic == tool ? .isSelected : [])
                 }
             }
             VStack(alignment: .leading, spacing: 13) {
-                Text(topic.prompt).font(.system(.title, design: .rounded).bold())
+                Text(topic.prompt).font(.title2.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 TextField("Describe your idea…", text: idea, axis: .vertical)
                     .lineLimit(3...6).focused($editing).accessibilityLabel(topic.prompt)
-                    .padding(13).background(Ink.ground, in: RoundedRectangle(cornerRadius: 12))
+                    .entryStyle()
                 if idea.wrappedValue.trimmed.isEmpty {
                     Button {
                         idea.wrappedValue = topic.example
@@ -142,11 +143,9 @@ struct AITopicsPage: View {
                     nav.push(.composeTopic(topic, idea.wrappedValue.trimmed))
                 } label: {
                     HStack { Text("Review AI request"); Spacer(); Glyph(name: "topics", size: 20) }
-                        .font(.headline).padding(.horizontal, 16).frame(minHeight: 48)
-                        .foregroundStyle(idea.wrappedValue.trimmed.isEmpty ? Ink.text : Ink.onAccent)
-                        .background(idea.wrappedValue.trimmed.isEmpty ? Ink.selected : Ink.accent, in: Capsule())
-                }.buttonStyle(.plain).disabled(idea.wrappedValue.trimmed.isEmpty)
-            }.padding(17).paperCard(radius: 20, edge: .clear)
+                }.buttonStyle(ConsoleButton(filled: !idea.wrappedValue.trimmed.isEmpty))
+                    .disabled(idea.wrappedValue.trimmed.isEmpty)
+            }.padding(.vertical, 8)
             RowAction(title: "Saved ideas", detail: String(CreatorTopic.allCases.filter { !(library.mine.drafts["topic." + $0.rawValue] ?? "").isEmpty }.count)) {
                 nav.push(.savedTopics)
             }
@@ -186,7 +185,9 @@ struct TopicWorkshop: View {
                 if idea.trimmed.isEmpty {
                     ActionLink("Try an example", icon: .topics) { idea = guide.example }
                 }
-            } else if guideFailed { ActionLink("Reload workshop guide") { guideAttempt += 1 } }
+            } else if guideFailed {
+                ActionLink("Reload workshop guide") { guideAttempt += 1 }
+            } else { ResourceActivity("Loading workshop guide…") }
             TextField("Your idea", text: Binding(get: { idea }, set: { value in
                 idea = String(String.UnicodeScalarView(value.unicodeScalars.prefix(1200)))
                 confirming = false

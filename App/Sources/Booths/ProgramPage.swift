@@ -9,7 +9,6 @@ struct ProgramPage: View {
     @State private var report: ReportTarget?
     @State private var roomSafety = false
     @State private var safetyRoom: Program?
-    @State private var notesOpen = false
     @State private var fullImage = false
     @State private var roomPanel: RoomTool?
     @State private var repliesLoaded: Bool?
@@ -57,7 +56,7 @@ struct ProgramPage: View {
         }
         .refreshable { await lineup.reload() }
         .onChange(of: program?.id) { _, current in
-            if current == nil { playback.stop(); line.finish(); screening = false; notesOpen = false; roomPanel = nil; fullImage = false }
+            if current == nil { playback.stop(); line.finish(); screening = false; roomPanel = nil; fullImage = false }
         }
         .onAppear { if let program { library.visit(program) } }
         .onChange(of: appPhase) { _, phase in if phase == .background { line.finish() } }
@@ -68,15 +67,13 @@ struct ProgramPage: View {
             if leaving { leaving = false; nav.pop(.room(id)) }
         }) { tool in
             if let program {
-                RoomPanelPage(tool: tool, program: program, line: line, open: { afterPanel = $0; roomPanel = nil },
+                let loaded: Bool? = program.kind != .booth || library.isPrivateRoom(id) ? true : repliesLoaded
+                RoomPanelPage(tool: tool, repliesLoaded: loaded, program: program, line: line, open: { afterPanel = $0; roomPanel = nil },
                               leave: { leaving = true; roomPanel = nil })
             }
         }
         .studioFullScreenCover(isPresented: $screening, onDismiss: openAfterCover) {
             if let program { ScreeningRoom(program: program, openHost: { afterPanel = .host($0); screening = false }) }
-        }
-        .studioSheet(isPresented: $notesOpen, onDismiss: openAfterCover) {
-            ProgramDiscussion(id: id, openHost: { afterPanel = .host($0); notesOpen = false })
         }
         .studioSheet(isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
             if let person = blocking { BlockPerson(id: person) }
@@ -86,7 +83,7 @@ struct ProgramPage: View {
             if let program {
                 VStack { SheetClose(title: program.title)
                     ProgramArtwork(program: program, fit: true)
-                    if lineup.object(program.cover) != nil { ActionLink("Reload image") { lineup.refresh() } }
+                    if lineup.object(program.cover) != nil { ActionLink("Reload image") { lineup.retryArtwork() } }
                 }.background(Ink.ground)
             }
         }
@@ -130,15 +127,15 @@ struct ProgramPage: View {
                     if library.mine.orders[id] != nil || library.edit({ $0.orders[id] = .forRoom(program) }) { nav.push(.order(id)) }
                 }.buttonStyle(ConsoleButton())
                 ProgramStamps(id: id)
-                let notes = library.notes(for: id)
-                SectionName("Discussion · \(notes.count)")
-                ForEach(notes.suffix(2)) { note in Text(note.text).font(.subheadline).lineLimit(2) }
-                ActionLink(notes.isEmpty ? "Write the first note" : "Read or write a note") { notesOpen = true }
+                PostComments(id: id) { nav.push(.host($0)) }
             } else {
-                DirectoryState()
-                EmptyMessage(title: "Program unavailable", detail: "This program may be hidden or the lineup may have changed.")
+                if lineup.loading || lineup.issue != nil || lineup.extraRoomsUnavailable {
+                    DirectoryState(activity: "Loading program…", includeExtraRooms: true)
+                } else {
+                    EmptyMessage(title: "Program unavailable", detail: "This program may be hidden or the lineup may have changed.")
+                }
             }
-        }
+        }.postCommentBar(id: id, available: program != nil)
     }
 
     private var selectedSeat: Int? {
@@ -188,22 +185,22 @@ struct ProgramPage: View {
 
                         roomSeatLayout(program)
                             .padding(.top, 16).padding(.bottom, 12)
-                        Spacer(minLength: 32)
-                        RoomChatPreview(program: program, loaded: library.isPrivateRoom(id) ? true : repliesLoaded) { roomPanel = .chat }
                     }.padding(.bottom, 12).frame(maxWidth: 680).pageMargins()
-                        .frame(maxWidth: .infinity, minHeight: viewport.size.height)
+                        .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: .top)
                 }.scrollDismissesKeyboard(.interactively)
             }
 
+            RoomChatPreview(program: program, loaded: library.isPrivateRoom(id) ? true : repliesLoaded,
+                            unobstructed: roomPanel == nil && !roomSafety) { roomPanel = .chat }
+                .frame(maxWidth: 680).pageMargins()
             let dock = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))
             dock {
                 RoomReplyComposer(program: program, focusRequest: replyFocusRequest)
-                HStack(spacing: 4) {
-                    if program.hostID != library.actorID {
-                        GlyphButton(name: "heart", label: "Give a stamp") { roomPanel = .gifts }
-                    }
-                    GlyphButton(name: "radio", label: "Room options") { roomPanel = .options }
-                }
+                Button { roomPanel = .options } label: {
+                    Text("•••").font(.body.bold()).foregroundStyle(.white)
+                        .frame(width: 42, height: 36).background(Ink.mediaShade.opacity(0.85), in: Capsule())
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(PaperPress()).accessibilityLabel("Room controls")
             }.padding(.vertical, 7).frame(maxWidth: 680).pageMargins()
         }
         .foregroundStyle(.white).tint(Ink.lilac)
@@ -309,17 +306,21 @@ struct ProgramPage: View {
         VStack(alignment: .leading, spacing: 7) {
             Color.black.aspectRatio(program.kind == .photo ? 0.92 : 1.55, contentMode: .fit)
                 .overlay {
-                    if let movie, playback.active == movie {
-                        FilmScreen(player: playback.player)
-                    } else { ProgramArtwork(program: program, fit: true) }
+                    ZStack {
+                        ProgramArtwork(program: program, fit: true)
+                        if let movie, playback.active == movie {
+                            FilmScreen(player: playback.player, revealFirstFrame: true)
+                        }
+                    }
                 }.clipShape(RoundedRectangle(cornerRadius: 11))
             if program.kind == .clip || program.kind == .stage {
                 FlowChoices {
                     if let movie {
-                        ActionLink(playback.active == movie && playback.playing ? "Pause recording" : "Play recording") { playback.toggle(movie) }
+                        ActionLink(playback.active == movie && playback.canPause ? "Pause recording" : "Play recording") { playback.toggle(movie) }
                     }
                     ActionLink("Full screen") { screening = true }
                 }
+                if let movie, playback.active == movie && playback.buffering { ResourceActivity("Buffering video…") }
                 if movie == nil { Text("No video attached.").hint() }
                 if let fault = playback.fault { Text(fault).hint() }
             } else if program.kind == .photo {
@@ -343,7 +344,7 @@ struct ProgramStamps: View {
     var body: some View {
         ActionLink(showStamps ? "Close room stamps" : "Room stamps · \(library.mine.impressions[id]?.count ?? 0)") { showStamps.toggle() }
         if showStamps {
-            Text("Use a stamp from your bag to mark this item in your personal collection.").hint()
+            Text("Mark this item with one stamp from your bag. This costs 0 coins.").hint()
             ForEach(RoomStamp.allCases) { item in
                 let count = library.mine.stamps[item.id, default: 0]
                 RowAction(title: item.name, detail: count > 0 ? "Press one · \(count) owned" : "Shop") {
@@ -360,6 +361,10 @@ struct ProgramStamps: View {
 struct VideoPostDetail: View {
     let id: String
     var openedFromRoom = false
+    var startsAtComments = false
+    @Environment(\.detailReturn) private var detailReturn
+    @State private var commentSent = 0
+    @State private var openedComments = false
     @State private var toolsOpen = false
     @EnvironmentObject private var nav: DeskNavigation
     @EnvironmentObject private var library: StudioLibrary
@@ -376,50 +381,39 @@ struct VideoPostDetail: View {
             ?? lineup.object(post?.video)
         VStack(spacing: 0) {
             HStack {
-                Button { nav.pop(openedFromRoom ? .room(id) : .video(id)) } label: {
-                    HStack(spacing: 6) {
-                        Glyph(name: "back", size: 18)
-                        Text("Back").font(.subheadline.bold())
-                    }.padding(.horizontal, 7).frame(minHeight: 44).contentShape(Rectangle())
-                }.accessibilityLabel("Back")
+                GlyphButton(name: "back", label: "Back") {
+                    if let detailReturn { detailReturn() } else { nav.pop(openedFromRoom ? .room(id) : .video(id)) }
+                }
                 Spacer()
                 if let post, post.hostID != library.actorID {
-                    Button("Post options") { options = VideoOptions(post: post) }
-                        .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                    ActionLink("Post options") { options = VideoOptions(post: post) }
                 }
-            }.buttonStyle(PaperPress()).foregroundStyle(Ink.link).pageMargins()
-                .background(Ink.ground).zIndex(1)
+            }.pageMargins().zIndex(1)
             GeometryReader { bounds in
-                ScrollView {
-                    if let post {
-                        VStack(alignment: .leading, spacing: 14) {
-                            playerCard(post, recording: recording, height: max(162, min(bounds.size.height * 0.55, bounds.size.width * 1.18, 550)))
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(post.title).font(.system(.largeTitle, design: .rounded).weight(.bold))
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if !post.caption.isEmpty {
-                                    Text(post.caption).font(.body).lineSpacing(3).textSelection(.enabled)
-                                        .fixedSize(horizontal: false, vertical: true)
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        if let post {
+                            VStack(alignment: .leading, spacing: 14) {
+                                if let host = library.host(post.hostID, in: lineup.list) { HostRow(host: host) }
+                                playerCard(post, recording: recording, height: max(162, min(bounds.size.height * 0.50, bounds.size.width * 1.18, 550)))
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(post.title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                                    if !post.caption.isEmpty {
+                                        Text(post.caption).font(.body).lineSpacing(3).textSelection(.enabled)
+                                    }
+                                }.fixedSize(horizontal: false, vertical: true)
+                                ViewThatFits(in: .horizontal) {
+                                    HStack {
+                                        VideoReactions(post: post) { scroll.scrollTo("post-comments", anchor: .top) }
+                                        Spacer(minLength: 8)
+                                        save
+                                        toolsButton(post)
+                                    }
+                                    VStack(alignment: .leading) {
+                                        VideoReactions(post: post) { scroll.scrollTo("post-comments", anchor: .top) }
+                                        FlowChoices { save; toolsButton(post) }
+                                    }
                                 }
-                            }
-                            if let host = library.host(post.hostID, in: lineup.list) { HostRow(host: host) }
-                            ViewThatFits(in: .horizontal) {
-                                HStack { reactions(post); Spacer(minLength: 4); save }
-                                VStack(alignment: .leading) { reactions(post); save }
-                            }
-                            Divider().overlay(Ink.rule)
-                            let notes = library.notes(for: id)
-                            Button { nav.push(.comments(id)) } label: {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Comments · " + library.commentCount(id).formatted()).font(.headline)
-                                    Text(notes.last?.text ?? (library.commentCount(id) > 0 ? "Read the discussion" : "Write the first comment"))
-                                        .font(.subheadline).foregroundStyle(Ink.subtle).lineLimit(3)
-                                }.padding(14).frame(maxWidth: .infinity, alignment: .leading).paperCard()
-                            }.buttonStyle(PaperPress())
-                            if post.kind == .stage {
-                                ActionLink("Open video stage") { nav.push(.room(id)) }
-                            } else {
-                                ActionLink(toolsOpen ? "Close post tools" : "Post tools") { toolsOpen.toggle() }
                                 if toolsOpen {
                                     ActionLink(library.mine.orders[id] == nil ? "Make a running order" : "Open running order") {
                                         if library.mine.orders[id] != nil || library.edit({ $0.orders[id] = .forRoom(post) }) { nav.push(.order(id)) }
@@ -427,19 +421,32 @@ struct VideoPostDetail: View {
                                     ProgramStamps(id: id)
                                     if let cues = post.replay, !cues.isEmpty { ReplayNotes(program: post, cues: cues) }
                                 }
+                                Divider().overlay(Ink.rule)
+                                PostComments(id: id) { nav.push(.host($0)) }.id("post-comments")
                             }
-                        }.padding(.vertical, 8).frame(maxWidth: 680, alignment: .leading).pageMargins()
-                            .frame(maxWidth: .infinity)
-                    } else {
-                        VStack(alignment: .leading) {
-                            DirectoryState()
-                            Text("This post is unavailable.").hint()
-                        }.pageMargins().frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 4).padding(.bottom, 16)
+                            .frame(maxWidth: 680, alignment: .leading).pageMargins().frame(maxWidth: .infinity)
+                        } else {
+                            VStack(alignment: .leading) {
+                                if !lineup.catalogReady || lineup.issue != nil {
+                                    DirectoryState(activity: "Loading post…")
+                                } else { Text("This post is unavailable.").hint() }
+                            }.pageMargins().frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .onChange(of: commentSent) { _, _ in scroll.scrollTo("post-comments", anchor: .top) }
+                    .task(id: post?.id) {
+                        guard startsAtComments, post != nil, !openedComments else { return }
+                        await Task.yield()
+                        guard !Task.isCancelled else { return }
+                        scroll.scrollTo("post-comments", anchor: .top)
+                        openedComments = true
                     }
                 }
-            }.clipped().contentShape(Rectangle())
-        }.foregroundStyle(Ink.text).background { Ink.ground.ignoresSafeArea() }
-            .task(id: id) { await library.refreshThreads([id], details: true) }
+            }.clipped()
+        }.foregroundStyle(Ink.text).background { TabBackdrop(detail: true) }
+            .postCommentBar(id: id, available: post != nil) { commentSent += 1 }
             .toolbar(.hidden, for: .navigationBar)
             .onDisappear { if !screening, let recording, playback.active == recording { playback.stop() } }
             .onChange(of: phase) { _, value in if value != .active { playback.pause() } }
@@ -452,8 +459,12 @@ struct VideoPostDetail: View {
             }
     }
 
-    private func reactions(_ post: Program) -> some View {
-        VideoReactions(post: post) { nav.push(.comments(id)) }
+    @ViewBuilder private func toolsButton(_ post: Program) -> some View {
+        if post.kind == .stage {
+            ActionLink("Video stage") { nav.push(.room(id)) }
+        } else {
+            ActionLink(toolsOpen ? "Close tools" : "Tools") { toolsOpen.toggle() }
+        }
     }
 
     private var save: some View {
@@ -473,25 +484,36 @@ struct VideoPostDetail: View {
             } label: {
                 Color.black.frame(height: height)
                     .overlay {
-                        if let recording, playback.active == recording { FilmScreen(player: playback.player) }
-                        else { ProgramArtwork(program: post, fit: true) }
+                        ZStack {
+                            ProgramArtwork(program: post, fit: true)
+                            if let recording, playback.active == recording {
+                                FilmScreen(player: playback.player, revealFirstFrame: true)
+                            }
+                        }
                     }
                     .contentShape(Rectangle())
             }.buttonStyle(.plain).disabled(recording == nil)
-                .accessibilityLabel(playback.playing && playback.active == recording ? "Pause video" : "Play video")
-            if let recording {
-                HStack(spacing: 12) {
-                    Button { playback.toggle(recording) } label: {
-                        HStack(spacing: 7) {
-                            Glyph(name: "play", size: 18)
-                            Text(playback.playing && playback.active == recording ? "Pause" : "Play")
-                        }.frame(minWidth: 44, minHeight: 44)
+                .accessibilityLabel(playback.canPause && playback.active == recording ? "Pause video" : "Play video")
+                .overlay {
+                    if let recording, !(playback.canPause && playback.active == recording) {
+                        Glyph(name: "play", size: 24).frame(width: 50, height: 50)
+                            .background(.black.opacity(0.55), in: Circle())
+                            .allowsHitTesting(false).accessibilityHidden(true)
                     }
-                    Spacer(minLength: 2)
-                    Button("Full screen") { screening = true }.frame(minHeight: 44)
-                }.padding(.horizontal, 14).font(.subheadline.bold()).buttonStyle(PaperPress())
-                if playback.active == recording { FilmTimeline().padding(.horizontal, 14).padding(.bottom, 6) }
-            } else { Text("Video unavailable").hint().padding(10) }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if recording != nil {
+                        Button { screening = true } label: {
+                            Text("Full screen").font(.caption.weight(.semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(.black.opacity(0.70), in: Capsule())
+                                .frame(minHeight: 44)
+                        }.buttonStyle(PaperPress()).padding(.trailing, 8)
+                    }
+                }
+            if let recording, playback.active == recording {
+                FilmTimeline().padding(.horizontal, 14).padding(.vertical, 6)
+            } else if recording == nil { Text("Video unavailable").hint().padding(10) }
             if let fault = playback.fault { Text(fault).hint().padding(8) }
         }.paperCard(radius: 18)
     }

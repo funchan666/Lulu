@@ -5,24 +5,58 @@ struct WalletPage: View {
     @EnvironmentObject private var coins: CoinCounter
     @EnvironmentObject private var nav: DeskNavigation
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var rules = false
+    @State private var guideOpen = false
+
     var body: some View {
-        Page("Wallet", actions: {
-            ActionLink("Transactions") { nav.push(.ledger) }
-        }) {
-            CoinBalanceCard()
-            VStack(alignment: .leading, spacing: 4) {
+        let available = coins.offers.filter { coins.products[$0.productID] != nil }
+        Page("Wallet") {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .bottom, spacing: 12) {
+                    CoinBalanceSummary()
+                    Spacer()
+                    transactions
+                }
+                VStack(alignment: .leading, spacing: 4) { CoinBalanceSummary(); transactions }
+            }
+            Divider().overlay(Ink.rule)
+            VStack(alignment: .leading, spacing: 6) {
+                SectionName("Where to spend coins")
+                Button { nav.push(.shop) } label: {
+                    HStack {
+                        Text("Stamp shop").font(.subheadline.bold())
+                        Glyph(name: "back", size: 10).rotationEffect(.degrees(180))
+                    }.foregroundStyle(Ink.link).frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(PaperPress()).accessibilityHint("Browse stamps and prices")
+                let prices = RoomStamp.allCases.map(\.cost).filter { $0 > 0 }
+                if let low = prices.min(), let high = prices.max() {
+                    Text("Paid stamps cost \(low)–\(high) coins each. Free stamps are marked in the shop.").hint()
+                }
+                Text("Video stage gifts").font(.subheadline.bold()).padding(.top, 6)
+                Text("On another host’s video stage, open Room options → Give a stamp. Choose Wallet to pay for the gift, or Bag to use stamps you already own at no extra cost.").hint()
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
                 SectionName("Coin packs")
-                Text("Use coins in the stamp shop to collect stamps for posts, or in a room to send a host a gift.")
-                    .font(.subheadline).foregroundStyle(Ink.subtle).fixedSize(horizontal: false, vertical: true)
-                ActionLink("Browse stamp shop", icon: .save) { nav.push(.shop) }
-            }
-            if coins.offers.isEmpty && coins.loading { Text("Loading coin packs…").hint() }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 270 : 148), spacing: 10)], alignment: .leading, spacing: 10) {
-                ForEach(coins.offers) { offer in pack(offer) }
-            }
-            if let status = coins.status { Text(status).hint() }
-            if coins.purchasing { Text("Waiting for Apple…").hint() }
+                if coins.loading && available.isEmpty {
+                    ResourceActivity("Loading App Store prices…")
+                } else if !available.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(available) { offer in
+                            if offer.id != available.first?.id { Divider().overlay(Ink.rule.opacity(0.6)) }
+                            pack(offer)
+                        }
+                    }.padding(.horizontal, 14).paperCard(radius: 14, edge: .clear)
+                }
+                if let issue = coins.catalogIssue { Text(issue).hint() }
+                if let status = coins.status { Text(status).hint() }
+                if coins.purchasing { ResourceActivity("Waiting for Apple…") }
+                FlowChoices {
+                    ActionLink("Refresh prices") { Task { await coins.fetch() } }
+                        .disabled(coins.loading || coins.purchasing)
+                    ActionLink("Restore purchases") { Task { await coins.restore() } }
+                        .disabled(coins.purchasing)
+                }
+            }.padding(.top, 6)
             if !library.mine.coins.contains(where: { $0.id == "welcome-studio-credit" }) {
                 RowAction(title: "Welcome credit", detail: "Collect 12 studio coins") {
                     library.edit { book in
@@ -32,74 +66,54 @@ struct WalletPage: View {
                     }
                 }
             }
-            ActionLink(rules ? "Hide wallet guide" : "Wallet guide") { rules.toggle() }
-            if rules { Text("Collect the welcome credit once per account, check in for 5 coins a day or buy a pack at Apple’s displayed price. Your ledger records each change. Restore asks Apple about eligible transactions.").hint() }
-            FlowChoices {
-                ActionLink("Refresh prices") { Task { await coins.fetch() } }.disabled(coins.loading || coins.purchasing)
-                ActionLink("Restore purchases") { Task { await coins.restore() } }
-                    .disabled(coins.purchasing)
+            Button { guideOpen.toggle() } label: {
+                Text(guideOpen ? "Hide wallet guide" : "Wallet guide")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Ink.link).frame(minHeight: 44)
+            }.buttonStyle(PaperPress()).accessibilityValue(guideOpen ? "Expanded" : "Collapsed")
+            if guideOpen {
+                Text("Daily check-ins earn 5 coins. You can collect the 12-coin welcome credit once. Open Transactions to see purchases, spending and refunds. Restore purchases checks with Apple for eligible transactions.").hint()
             }
         }.task { await coins.fetch() }
     }
-    private func pack(_ offer: CoinOffer) -> some View {
-        let product = coins.products[offer.productID]
-        let illustration: String
-        switch offer.coins {
-        case ..<200: illustration = "TokenSingle"
-        case ..<500: illustration = "TokenStack"
-        case ..<1000: illustration = "TokenBox"
-        default: illustration = "TokenEnvelope"
-        }
-        return VStack(alignment: .leading, spacing: 0) {
-            Color.clear.aspectRatio(1.75, contentMode: .fit)
-                .overlay { StudioArt(name: illustration) }.clipped().accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 5) {
-                Text("\(offer.coins.formatted()) coins").font(.system(.title3, design: .rounded).bold())
-                    .monospacedDigit().fixedSize(horizontal: false, vertical: true)
-            if let bonus = offer.bonusCoins, bonus > 0, bonus < offer.coins {
-                Text("\(offer.coins - bonus) + \(bonus) bonus").font(.caption).foregroundStyle(Ink.subtle)
-            }
-            Divider().overlay(Ink.rule)
-            if let product {
-                Button {
-                    Task { await coins.purchase(offer) }
-                } label: {
-                    HStack {
-                        Text(product.displayPrice).font(.headline)
-                        Spacer(minLength: 4)
-                        Glyph(name: "back", size: 12).rotationEffect(.degrees(180))
-                    }.padding(.horizontal, 10).frame(minHeight: 44)
-                        .foregroundStyle(Ink.onAccent).background(Ink.accent, in: RoundedRectangle(cornerRadius: 11))
-                }.buttonStyle(PaperPress()).disabled(coins.purchasing)
-                    .accessibilityLabel("Buy " + offer.coins.formatted() + " coins for " + product.displayPrice)
-            } else {
-                Text(coins.loading ? "Checking price…" : "Unavailable")
-                    .font(.caption.weight(.semibold)).foregroundStyle(Ink.subtle)
-                    .padding(.top, 4)
-            }
-            }.padding(11)
-        }.frame(maxWidth: .infinity, alignment: .topLeading)
-            .paperCard(radius: 16, edge: Ink.rule.opacity(0.60))
+
+    private var transactions: some View {
+        Button { nav.push(.ledger) } label: {
+            Text("Transactions").font(.subheadline.weight(.semibold)).foregroundStyle(Ink.link)
+                .frame(minHeight: 44)
+        }.buttonStyle(PaperPress())
     }
 
+    @ViewBuilder private func pack(_ offer: CoinOffer) -> some View {
+        if let product = coins.products[offer.productID] {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
+            layout {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(offer.coins.formatted()) coins").font(.headline).monospacedDigit()
+                    if let bonus = offer.bonusCoins, bonus > 0, bonus < offer.coins {
+                        Text("Includes \(bonus.formatted()) bonus coins").font(.footnote).foregroundStyle(Ink.subtle)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                Button { Task { await coins.purchase(offer) } } label: {
+                    Text(product.displayPrice).font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Ink.link).padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Ink.link.opacity(0.09), in: Capsule())
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(PaperPress()).disabled(coins.purchasing || coins.loading)
+                    .accessibilityLabel("Buy " + offer.coins.formatted() + " coins for " + product.displayPrice)
+            }.padding(.vertical, 6)
+        }
+    }
 }
 
-private struct CoinBalanceCard: View {
+private struct CoinBalanceSummary: View {
     @EnvironmentObject private var library: StudioLibrary
-    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 48
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Coin balance").font(.headline).foregroundStyle(.white)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Coin balance").font(.subheadline).foregroundStyle(Ink.subtle)
             Text(library.mine.preference("hideBalance") ? "Hidden" : library.mine.balance.formatted())
-                .font(.system(size: amountSize, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white).monospacedDigit()
-                .shadow(color: Ink.ground, radius: 2)
-        }.padding(20).frame(maxWidth: .infinity, minHeight: 146, alignment: .leading)
-            .background {
-                StudioArt(name: "CoinPress").accessibilityHidden(true)
-                    .overlay { LinearGradient(colors: [Ink.mediaShade.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing) }
-            }
-            .paperCard(radius: 21, edge: Ink.rule.opacity(0.55))
+                .font(.largeTitle.weight(.semibold)).monospacedDigit()
+        }.accessibilityElement(children: .combine)
     }
 }
 
@@ -107,7 +121,7 @@ struct LedgerPage: View {
     @EnvironmentObject private var library: StudioLibrary
     var body: some View {
         Page("Coin ledger") {
-            CoinBalanceCard()
+            CoinBalanceSummary()
             SectionName("Transactions")
             if library.mine.coins.isEmpty { EmptyMessage(title: "No entries yet", detail: "Collect your welcome coins or check in to see your first entry.") }
             ForEach(library.mine.coins.reversed()) { entry in
@@ -139,8 +153,9 @@ struct StampShop: View {
         let catalog = RoomStamp.allCases.filter { !bag || library.mine.stamps[$0.id, default: 0] > 0 }
         Page(bag ? "Stamp bag" : "Stamp shop") {
             RowAction(title: "Wallet", detail: library.mine.balanceLabel) { nav.push(.wallet) }
+            Text(bag ? "Using a stamp from your bag costs one stamp and no coins." : "Prices are per stamp. You’ll see the total before you confirm.").hint()
             ActionLink(bag ? "Browse shop" : "Open stamp bag") { nav.push(bag ? .shop : .bag) }
-            if catalog.isEmpty { EmptyMessage(title: "Your bag is empty", detail: "Collect a stamp in the shop to use it in a room.") }
+            if catalog.isEmpty { EmptyMessage(title: "Your bag is empty", detail: "Pick a stamp in the shop to add it to your bag.") }
             ForEach(catalog) { stamp in
                 HStack(spacing: 12) {
                     StudioArt(name: stamp.artwork).frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 7)).accessibilityHidden(true)
@@ -156,10 +171,10 @@ struct StampShop: View {
                         SectionName("Review " + item.name)
                         if !reviewing { NumberAdjuster(title: "Quantity", value: $quantity, bounds: 1...99) }
                         let cost = item.cost * quantity
-                        Text("\(quantity) stamps · \(cost) coins").hint()
+                        Text("\(quantity) × \(item.cost) coins each · \(cost) coins total").hint()
                         if cost > 0 && cost > library.mine.balance { Text("Insufficient coins.").hint(); ActionLink("Open wallet") { nav.push(.wallet) } }
                         FlowChoices {
-                            ActionLink(reviewing ? "Confirm purchase" : "Review purchase") {
+                            ActionLink(reviewing ? (cost == 0 ? "Add for free" : "Spend \(cost) coins") : "Review purchase") {
                                 if reviewing {
                                     if buyer == library.actorID, library.buyStamp(item, quantity: quantity, receipt: receiptID) { feedback = "\(quantity) × \(item.name) added to your bag."; purchase = nil }
                                 } else { receiptID = UUID(); buyer = library.actorID; reviewing = true }
@@ -170,7 +185,6 @@ struct StampShop: View {
                 }
                 Divider().overlay(Ink.rule)
             }
-            if bag && !catalog.isEmpty { RowAction(title: "Find a room to give a stamp") { nav.push(.roomDirectory(nil)) } }
             if let feedback { Text(feedback).hint() }
         }
     }

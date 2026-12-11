@@ -37,12 +37,12 @@ Nana 参照：[入口协调](../../Nana/NanaHarbor/Features/AccountAccess/NanaEn
 | 创作者推荐、主页与聊天 | Live 作者行 → 头像或 Chat | 补齐直达作者和会话。作者来自当前可见节目；关注、屏蔽和筛选会改变列表。 |
 | 综合搜索、人物、房间、帖子 | Live / Rooms 的搜索，Messages → Find people or rooms | 补齐帖子和短片分类，搜索标题、简介、标签和作者。房间结果覆盖语音房和视频舞台。 |
 | 筛选编辑、重置、应用和取消 | Search → Filters | 补齐地区、语言、性别、年龄上下限和年龄段。应用后影响该账号的搜索及房间发现。取消保留原选择。帖子按文字匹配。本机用户须主动同意才能用年龄或性别被筛到。 |
-| 人气、直播房、语音房榜单和规则 | Live / Rooms / Messages → Rankings | 补齐三类榜单、个人名次、规则和作者跳转。本机榜按赠礼回执计数。目录提供正式榜单时可另选 Published。个人排练排行仍在 My listening chart。 |
+| 房间和个人活动 | Room activity / My listening chart | 房内展示当前房间的活动，个人练习统计按已完成的排练记录计算。已移除公共主播榜与跨房访问榜。 |
 | 短片详情及全屏播放 | 短片或录像舞台 → Full screen | 补齐全屏入口、播放暂停、拖动进度、时间、静音、完整画面/填充、系统分享、作者和讨论入口。没有片源时显示封面，只分享节目介绍。 |
 | 图文帖子详情、图片原图 | Search → Posts 或 Live → 照片节目 | 已有图片与正文、喜欢、收藏和查看大图。补齐讨论详情、作者屏蔽。 |
 | 评论列表、输入、点赞、举报及拉黑 | 节目或全屏短片 → Discussion | 补齐独立讨论、输入草稿、逐条点赞、作者主页和屏蔽。自己写的评论可以修改或删除。举报别人的评论会隐藏该条并保存原因。 |
 
-Nana 参照：[首页](../../Nana/NanaHarbor/Features/Home/WaterlineWelcomeView.swift)、[发现与图文](../../Nana/NanaHarbor/Features/Home/NanaDiscoveryViews.swift)、[视频](../../Nana/NanaHarbor/Features/Home/NanaVideoDetailView.swift)、[评论](../../Nana/NanaHarbor/Features/Home/NanaPostDiscussionViews.swift)、[榜单](../../Nana/NanaHarbor/Shared/Components/NanaLiveComponents.swift)。Lulu 实现见 [首页](../App/Sources/Directory/DiscoveryPages.swift)、[筛选与榜单](../App/Sources/Directory/BrowseTools.swift)、[短片播放器](../App/Sources/Media/ScreeningRoom.swift) 和 [讨论](../App/Sources/Booths/ProgramDiscussion.swift)。
+Nana 参照：[首页](../../Nana/NanaHarbor/Features/Home/WaterlineWelcomeView.swift)、[发现与图文](../../Nana/NanaHarbor/Features/Home/NanaDiscoveryViews.swift)、[视频](../../Nana/NanaHarbor/Features/Home/NanaVideoDetailView.swift)、[评论](../../Nana/NanaHarbor/Features/Home/NanaPostDiscussionViews.swift)。Lulu 实现见 [首页](../App/Sources/Directory/DiscoveryPages.swift)、[搜索与筛选](../App/Sources/Directory/BrowseTools.swift)、[短片播放器](../App/Sources/Media/ScreeningRoom.swift) 和 [讨论](../App/Sources/Booths/ProgramDiscussion.swift)。
 
 ## 房间、舞台与创建
 
@@ -54,10 +54,10 @@ Nana 参照：[首页](../../Nana/NanaHarbor/Features/Home/WaterlineWelcomeView.
 | 房主资料、关注、观众、麦位 | 房间 → 房主 / Room options → Room audience | 补齐观众详情。本机访问记录列出可见资料；可打开已署名座位的资料，空位可以试坐。目标访问数单独显示。 |
 | 房间聊天、快捷发言和分享 | Room chat / Room options → Share room | 补齐独立于节目评论的房内消息、快捷短语与系统分享。发送写入该房间记录，分享内容是房名和简介。 |
 | 录像活动与回放 | 有记录的节目 → Replay notes | 补齐时间码、署名、随播放器时间出现的回放文字和完整记录。正式目录可提供回放和座位数据；本目录不生成观众发言或礼物。 |
-| 房内赠礼排行、房间热度 | Room options → Room activity | 补齐礼物流水、送礼人排序、访问人数和房间访问排行。赠礼回执、访问和消息均取自本机实际操作。 |
+| 视频舞台赠礼排行、语音房访问记录 | Room controls → Room activity | 语音房展示访客与留言；礼物流水和送礼人排序只适用于视频舞台。赠礼回执、访问和消息均取自本机实际操作。 |
 | 连麦排队、准备、计时、取消和退出 | Room options → Mic rehearsal | 补齐本机排队、轮到自己后的计时、麦克风及镜头排练提示。可主动结束，离开房间或进入后台会结束排练。没有远端接通。 |
 | 点歌、播放/暂停、音量、静音、停止 | 房间 → Booth music | 补齐六个可试听的原创短伴奏，按需生成至可清理缓存；也可导入自己的音频。播放跟随共享播放器，中断或离房会暂停或停止。 |
-| 选择礼物、数量、扣费、回执 | Room options → Give a stamp | 补齐背包/钱包来源、数量、费用预览、缺额提示和确认。送给可见本机房主会一起更新双方库存及记录；给目录作者的赠礼只计入本机房间。 |
+| 视频舞台选择礼物、数量、扣费、回执 | Room options → Give a stamp | 补齐背包/钱包来源、数量、费用预览、缺额提示和确认。送给可见本机房主会一起更新双方库存及记录；给目录作者的赠礼只计入本机房间。 |
 | 房间举报、拉黑、换房、确认离开 | 节目页与 Room options | 补齐房内屏蔽、换房、离房确认。举报和屏蔽会更新当前账号可见内容。 |
 | 节目排练与投稿 | Make a running order / Live → 加号 → Studio post | Lulu 已有的独立流程。可排练和保存完成历史，或将照片、影片和文案保存至私人投稿箱。 |
 
@@ -67,12 +67,12 @@ Nana 参照：[语音房目录及创建](../../Nana/NanaHarbor/Features/Gather/H
 
 | Nana 页面或操作 | Lulu 入口 | 对照结果 |
 | --- | --- | --- |
-| 消息首页、搜索和快捷入口 | Messages | 补齐按人名或正文搜索会话，直达发现、榜单、活动、通讯录和相册。Friends’ rooms 可进入互关者公开的房间。 |
+| 消息首页、搜索和快捷入口 | Messages | 补齐按人名或正文搜索会话，直达发现、活动、通讯录和相册。Friends’ rooms 可进入互关者公开的房间。 |
 | 清理聊天列表、单个会话管理 | Messages → Manage | 补齐单选、多选、选择全部可见会话、标为已读和确认清理。仅隐藏本账号列表项，原消息和草稿保留；从资料重开可读历史，新消息使列表项再次出现。 |
 | 通知列表、正文、已读与清理 | Messages → Activity / Studio news | 补齐活动详情、单条或全部已读、确认清理，以及两篇可阅读的产品指南。活动记录有真实来源。 |
 | 好友与新关注者 | Connections → Friends / New | 显示新关注者分类和互关人数。互关、已关注、关注者按本机关系读取。 |
 | 一对一聊天、附件、快捷回复 | 资料页或 Messages → 会话 | 补齐常用短语、表情文本、发送前附件预览、会话统计、举报和屏蔽。账号草稿、文字和媒体消息、互关校验已有。 |
-| 一对一音视频通话 | 已移除 | 按产品要求仅保留消息和附件。 |
+| 私人视频预览 | 与 Nana 的互关预览流程对应 | 私聊、好友列表和个人资料均可进入。双方互关后可主动打开摄像头、切换镜头和关闭预览。不会发送呼叫邀请，也不会采集麦克风音频。 |
 | 私人相册、管理与照片预览 | Messages → Photo album 或 Me → Photo album | 补齐按日期分组、多选/全选、确认批量移除和单张前后翻阅。旧照片归入 Earlier photos，仅移除当前账号选中的相册副本。 |
 
 Nana 参照：[消息、好友与相册](../../Nana/NanaHarbor/Features/Inbox/WarmThreadsView.swift)、[等待与摄像头](../../Nana/NanaHarbor/Features/Inbox/NanaVideoCallView.swift)。Lulu 实现见 [消息与会话](../App/Sources/Correspondence/Letters.swift)、[消息详情](../App/Sources/Correspondence/BulletinPage.swift) 和 [私人相册](../App/Sources/Studio/PrivateMediaPages.swift)。

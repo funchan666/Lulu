@@ -21,21 +21,26 @@ struct LettersPage: View {
             return (host, last)
         }.sorted { $0.1.sent > $1.1.sent }
         Page("Chat", back: false) {
-            let searchLayout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout(spacing: 8))
-            searchLayout {
-                HStack(spacing: 8) {
-                    Glyph(name: "search", size: 18).foregroundStyle(Ink.subtle)
-                    TextField(section == "Messages" ? "Search conversations" : "Search connections", text: $query)
-                }.entryStyle()
-                ActionLink("Activity" + (unread > 0 ? " (\(unread))" : "")) { nav.push(.notices) }
-            }
-            HStack {
-                ChoiceStrip(options: ["Messages", "People"], choice: $section)
+            TabHeading(title: "Messages") {
+                GlyphButton(name: "save", label: "Photo album") { nav.push(.album) }
                 if section == "Messages" && (!peers.isEmpty || managing) {
                     ActionLink(managing ? "Done" : "Manage") { managing.toggle(); chosen = []; confirming = false }
                 }
+            }
+            TabSearchField(prompt: section == "Messages" ? "Search conversations" : "Search connections", query: $query)
+            let rail = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+            rail {
+                inboxTile("InboxBell", "Notices", Ink.violet, .notices, unread: unread)
+                inboxTile("InboxFriends", "Friends", Ink.cobalt, .relations("Friends"))
+            }
+            if query.trimmed.isEmpty && !managing && section == "Messages" {
+                let rooms = library.programs(in: lineup.list).filter {
+                    $0.kind == .booth && library.mine.follows.contains($0.hostID) && library.matchesDiscoveryHost($0, in: lineup.list)
+                }
+                followedRooms(rooms)
+            }
+            HStack {
+                ChoiceStrip(options: ["Messages", "People"], choice: $section)
             }
             if section == "Messages" {
                 if managing {
@@ -59,7 +64,7 @@ struct LettersPage: View {
                     Button {
                         if managing {
                             if !chosen.insert(host.id).inserted { chosen.remove(host.id) }; confirming = false
-                        } else { nav.push(.chat(host.id)) }
+                        } else { nav.openContact(.message, with: host.id, in: library) }
                     } label: {
                         HStack(spacing: 12) {
                             if managing { Text(chosen.contains(host.id) ? "Selected" : "Select").font(.caption).foregroundStyle(Ink.link) }
@@ -84,15 +89,12 @@ struct LettersPage: View {
                             .contentShape(Rectangle())
                     }.buttonStyle(PaperPress())
                 }
-                if query.trimmed.isEmpty && !managing && peers.count <= 2 {
-                    peopleToExplore(people, excluding: Set(peers.map { $0.0.id }))
-                }
             } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 4), spacing: 10) {
-                    shortcut("search", "Find people", .search, color: Ink.selected)
-                    shortcut("rooms", "Rankings", .rankings, color: Ink.accent)
-                    shortcut("radio", "News", .bulletin("index"), color: Ink.coral)
-                    shortcut("save", "Album", .album, color: Ink.selected)
+                if query.trimmed.isEmpty { peopleToExplore(people, excluding: Set(friends.map(\.id))) }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 10) {
+                    shortcut("search", "Find people", .search)
+                    shortcut("radio", "News", .bulletin("index"))
+                    shortcut("save", "Album", .album)
                 }.padding(.vertical, 4)
                 if !query.trimmed.isEmpty && friends.isEmpty {
                     EmptyMessage(title: "No matching connections", detail: "Try another name, or find people in the directory.")
@@ -102,7 +104,7 @@ struct LettersPage: View {
                     ScrollView(.horizontal) {
                         HStack(spacing: 15) {
                             ForEach(friends) { person in
-                                Button { nav.push(.chat(person.id)) } label: {
+                                Button { nav.openContact(.message, with: person.id, in: library) } label: {
                                     VStack { HostPortrait(host: person); Text(person.name).font(.caption) }
                                 }.buttonStyle(PaperPress())
                             }
@@ -126,13 +128,13 @@ struct LettersPage: View {
                     Glyph(name: "messages", size: 36)
                     VStack(alignment: .leading, spacing: 5) {
                         Text("Start a conversation").font(.system(.title3, design: .rounded).bold())
-                        Text("Visit a profile to write your first message.")
+                        Text("Follow each other to start a private chat.")
                             .font(.subheadline).foregroundStyle(Ink.subtle)
                     }
                 }
                 Button("Find people") { nav.push(.search) }.buttonStyle(ConsoleButton())
             }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                .paperCard(fill: Ink.selected, edge: .clear)
+                .paperCard(radius: 12, edge: .clear)
         } else {
             EmptyMessage(title: "No matches", detail: "Try another name or a word from a message.")
             ActionLink("Clear search") { query = "" }
@@ -158,14 +160,69 @@ struct LettersPage: View {
         }
     }
 
-    private func shortcut(_ icon: String, _ title: String, _ page: DeskPage, color: Color) -> some View {
+    private func followedRooms(_ rooms: [Program]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Rooms from people you follow").font(.subheadline.bold().italic())
+            Button {
+                if let room = rooms.first { nav.push(.room(room.id)) } else { nav.tab = .rooms }
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(rooms.first?.title ?? "Find a room to join").font(.subheadline.bold())
+                        Text(rooms.first?.roomTopic ?? "Explore topics and follow a host you like.")
+                            .font(.caption).foregroundStyle(Ink.subtle)
+                        Text(rooms.isEmpty ? "Explore rooms" : "Enter room").font(.caption.bold())
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(Ink.selected, in: Capsule())
+                    }
+                    Spacer(minLength: 0)
+                    StudioArt(name: "string-phone", collection: .welcome)
+                        .frame(width: 70, height: 74).clipShape(RoundedRectangle(cornerRadius: 9))
+                }.padding(12).paperCard(radius: 14)
+            }.buttonStyle(PaperPress())
+        }
+    }
+
+    private func inboxTile(_ art: String, _ title: String, _ tint: Color, _ route: DeskPage, unread: Int = 0) -> some View {
+        Button { nav.push(route) } label: {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 3))
+            layout {
+                StudioArt(name: art, fit: true).frame(width: 40, height: 36)
+                    .accessibilityHidden(true)
+                Text(title).font(.caption.weight(.bold))
+            }
+            .padding(.horizontal, 8).padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 62)
+            .foregroundStyle(.white)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+                shape.fill(tint)
+                    .overlay {
+                        shape.fill(LinearGradient(colors: [.clear, Ink.mediaShade.opacity(0.50)],
+                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
+                    }
+            }
+            .overlay(alignment: .topTrailing) {
+                if unread > 0 {
+                    Text(unread > 99 ? "99+" : String(unread)).font(.caption2.bold()).monospacedDigit()
+                        .foregroundStyle(Ink.onAccent).padding(.horizontal, 5).padding(.vertical, 2)
+                        .background(Ink.lilac, in: Capsule()).padding(4)
+                        .accessibilityHidden(true).allowsHitTesting(false)
+                }
+            }
+            .contentShape(Rectangle())
+        }.buttonStyle(PaperPress()).accessibilityLabel(title)
+            .accessibilityValue(unread > 0 ? "\(unread) unread" : "")
+    }
+
+    private func shortcut(_ icon: String, _ title: String, _ page: DeskPage) -> some View {
         Button { nav.push(page) } label: {
             VStack(spacing: 7) {
-                Glyph(name: icon, size: 23).frame(width: 47, height: 47)
-                    .foregroundStyle(Ink.onAccent).background(color, in: RoundedRectangle(cornerRadius: 15))
+                Glyph(name: icon, size: 23).frame(width: 40, height: 40)
+                    .foregroundStyle(Ink.link).background(Ink.panel, in: Circle())
                 Text(title).font(.caption.weight(.medium))
             }
-                .foregroundStyle(Ink.text).frame(maxWidth: .infinity, minHeight: 52)
+                .foregroundStyle(Ink.text).frame(maxWidth: .infinity, minHeight: 52).contentShape(Rectangle())
         }.buttonStyle(PaperPress())
     }
 
@@ -196,12 +253,22 @@ struct StudioNotices: View {
                     if !event.read { library.edit { book in if let i = book.events.firstIndex(where: { $0.id == event.id }) { book.events[i].read = true } } }
                     nav.push(.bulletin(event.id.uuidString))
                 } label: {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(event.displayText).font(event.read ? .body : .headline)
-                    Text(event.date.formatted(date: .abbreviated, time: .shortened)).hint()
-                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(.plain)
-                Divider().overlay(Ink.rule)
+                    HStack(alignment: .top, spacing: 12) {
+                        StudioArt(name: "InboxBell", fit: true).frame(width: 30, height: 34)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(event.displayText).font(.subheadline.weight(event.read ? .regular : .semibold))
+                            Text(event.date.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption).foregroundStyle(Ink.subtle)
+                        }
+                        Spacer(minLength: 0)
+                        if !event.read {
+                            Text("New").font(.caption2.bold()).foregroundStyle(Ink.link)
+                                .padding(.horizontal, 6).padding(.vertical, 3).background(Ink.selected, in: Capsule())
+                        }
+                    }.padding(13).multilineTextAlignment(.leading).paperCard(radius: 14, edge: .clear)
+                        .contentShape(Rectangle())
+                }.buttonStyle(PaperPress())
             }
         }
     }
@@ -233,17 +300,25 @@ struct ConversationPage: View {
             ScrollViewReader { scroll in
                 Page(host?.name ?? "Conversation") {
                     if let host {
-                        Button { nav.push(.host(peer)) } label: {
-                            Text(host.name).font(.headline).lineLimit(2).frame(minHeight: 44)
-                        }.buttonStyle(PaperPress()).accessibilityHint("Open profile")
-                        Spacer(minLength: 4)
+                        Text(host.name).font(.headline).lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        VideoVisitButton(peer: peer, compact: true)
                         ActionLink("Options") { chatOptions = true }
                     }
                 } content: {
-                    if host != nil {
-                        if !library.mutual(peer) {
-                            Text("Follow each other to send messages. You can write a draft here.").hint()
-                        }
+                    if let host {
+                        Button { nav.push(.host(peer)) } label: {
+                            HStack(spacing: 12) {
+                                HostPortrait(host: host, size: 50)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(host.name).font(.headline)
+                                    let subtitle = [host.region, host.language].filter { !$0.isEmpty }.joined(separator: " · ")
+                                    Text(subtitle.isEmpty ? "View profile" : subtitle).font(.caption).foregroundStyle(Ink.subtle)
+                                }
+                                Spacer(minLength: 4)
+                                Glyph(name: "back", size: 13).rotationEffect(.degrees(180))
+                            }.padding(13).multilineTextAlignment(.leading).paperCard(radius: 15, edge: .clear)
+                        }.buttonStyle(PaperPress())
                         if letters.isEmpty { EmptyMessage(title: "Start a conversation", detail: "Write a note below. Your unsent text stays in this chat.") }
                         ForEach(letters) { letter in
                             let mine = letter.from == library.actorID
@@ -252,10 +327,14 @@ struct ConversationPage: View {
                                 if !letter.body.isEmpty {
                                     Text(letter.body).padding(.horizontal, 14).padding(.vertical, 10)
                                         .foregroundStyle(mine ? Ink.onAccent : Ink.text)
-                                        .background(mine ? Ink.lilac : Ink.panel, in: RoundedRectangle(cornerRadius: 16))
+                                        .background(mine ? Ink.lilac : Ink.panel, in: UnevenRoundedRectangle(
+                                            topLeadingRadius: 17, bottomLeadingRadius: mine ? 17 : 5,
+                                            bottomTrailingRadius: mine ? 5 : 17, topTrailingRadius: 17))
                                 }
-                                if !mine { ActionLink("Report message") { reporting = .message(letter.id) } }
-                                Text(letter.sent.formatted(date: .abbreviated, time: .shortened)).font(.caption2).foregroundStyle(Ink.subtle)
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(spacing: 8) { messageFooter(letter, mine: mine) }
+                                    VStack(alignment: .leading, spacing: 0) { messageFooter(letter, mine: mine) }
+                                }
                             }.frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading).id(letter.id)
                         }
                     } else { EmptyMessage(title: "Conversation unavailable", detail: "This profile is no longer available to your account.") }
@@ -321,12 +400,24 @@ struct ConversationPage: View {
         }) {
             Page("Conversation options") {
                 Text("\(letters.count) messages · \(letters.filter { $0.attachment != nil }.count) attachments").hint()
-                ActionLink("Report conversation") { select(.report) }
-                ActionLink("Block person") { select(.block) }
+                RowAction(title: "Report conversation") { select(.report) }
+                RowAction(title: "Block person") { select(.block) }
             }.presentationDetents([.medium, .large])
         }
         .studioSheet(item: $reporting) { ReportPanel(target: $0) }
         .studioSheet(isPresented: $blocking) { BlockPerson(id: peer) }
+    }
+
+    @ViewBuilder private func messageFooter(_ letter: DeskLetter, mine: Bool) -> some View {
+        Text(letter.sent.formatted(date: .abbreviated, time: .shortened))
+            .font(.caption2).foregroundStyle(Ink.subtle)
+        if !mine {
+            Button { reporting = .message(letter.id) } label: {
+                Text("Report").font(.caption.weight(.medium)).foregroundStyle(Ink.link)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(PaperPress())
+                .accessibilityLabel("Report message")
+        }
     }
 
     private enum ChatOption { case report, block }

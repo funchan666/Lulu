@@ -1352,8 +1352,8 @@
     {
       "bucket": "lulu-media",
       "path": "lineup.json",
-      "bytes": 14835,
-      "sha256": "dbe164d11788419847e1672e88491444998c305064e4b592a5ab4f9b5d2af9c6",
+      "bytes": 17496,
+      "sha256": "b2c7660c0f32f5cb5556d39fa1ebd1ff288ba42d7e9b2a7a2ce9fa9922c31ec2",
       "contentType": "application/json"
     },
     {

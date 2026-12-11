@@ -19,6 +19,7 @@
 		516E1E0F25F553976F509646 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6A803DBE6B47ACE1EBF955A3 /* PrivacyInfo.xcprivacy */; };
 		6FD1448816074695959C07FF /* StudioLaunch.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 78ED01D19B3A4CC8B8C710F9 /* StudioLaunch.storyboard */; };
 		53EA732F9E9466B2E4D10220 /* Letters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BF3BF20E382F9753D3C6A44 /* Letters.swift */; };
+		4BBA886F95726FD27A14F83E /* WaitingCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9441FCEFE8735DC94402FDB /* WaitingCall.swift */; };
 		5466EF3C11C9D48AC1F6C73B /* JournalMonth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4305CC518339D3C4D03572AA /* JournalMonth.swift */; };
 		64295164C2437D3F964326AF /* CueTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755E9BE76E44CD6F8952450A /* CueTrack.swift */; };
 		74643E3169898701434DABA8 /* PlaybackDesk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4F28A7BFE4F2080BD96DF5 /* PlaybackDesk.swift */; };
@@ -69,6 +70,7 @@
 		2FCDDB4B34A4BB9F5806E42E /* Artwork.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Artwork.xcassets; sourceTree = "<group>"; };
 		38296885AC913D6955607EB2 /* Profiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profiles.swift; sourceTree = "<group>"; };
 		3BF3BF20E382F9753D3C6A44 /* Letters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Letters.swift; sourceTree = "<group>"; };
+		C9441FCEFE8735DC94402FDB /* WaitingCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaitingCall.swift; sourceTree = "<group>"; };
 		4305CC518339D3C4D03572AA /* JournalMonth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalMonth.swift; sourceTree = "<group>"; };
 		4A8A2B641112598C278241AA /* ConsoleStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoleStyle.swift; sourceTree = "<group>"; };
 		5600FFBF016BFD9BC69C91E5 /* ProgramPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramPage.swift; sourceTree = "<group>"; };
@@ -166,6 +168,7 @@
 			children = (
 				19E4309E070D9CAE7B3CD9F4 /* BulletinPage.swift */,
 				3BF3BF20E382F9753D3C6A44 /* Letters.swift */,
+				C9441FCEFE8735DC94402FDB /* WaitingCall.swift */,
 			);
 			path = Correspondence;
 			sourceTree = "<group>";
@@ -355,6 +358,7 @@
 				F6D73525862C372FAEB735EC /* IdentityKeyring.swift in Sources */,
 				5466EF3C11C9D48AC1F6C73B /* JournalMonth.swift in Sources */,
 				53EA732F9E9466B2E4D10220 /* Letters.swift in Sources */,
+				4BBA886F95726FD27A14F83E /* WaitingCall.swift in Sources */,
 				17B30E4BAC8502F46B70BF2D /* Lineup.swift in Sources */,
 				7EDEB5A65876DC2B8EB3A30F /* ListenerActions.swift in Sources */,
 				E1BCA3287157C7C358EA2F27 /* LuluApp.swift in Sources */,

@@ -1,6 +1,7 @@
 import SwiftUI
 
 enum Ink {
+    static let violet = Color(red: 0.48, green: 0.19, blue: 0.86)
     static let mediaShade = Color(red: 0.045, green: 0.060, blue: 0.13)
     static let link = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(red: 0.82, green: 0.75, blue: 0.98, alpha: 1)
@@ -44,18 +45,58 @@ struct ConsoleButton: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed && enabled
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let shape = Capsule()
         return configuration.label
-            .font(.system(.body, design: .rounded).weight(.bold)).multilineTextAlignment(.center)
+            .font(.body.weight(.semibold)).multilineTextAlignment(.center)
             .padding(.horizontal, 18).padding(.vertical, 9).frame(minWidth: 44, minHeight: 46)
-            .foregroundStyle(filled ? Ink.onAccent : Ink.link)
+            .foregroundStyle(filled ? Color.white : Ink.link)
             .background {
-                shape.fill(filled ? Ink.accent : Ink.panel)
+                shape.fill(filled ? Ink.violet : Ink.panel)
             }
-            .overlay { shape.strokeBorder(filled ? .clear : Ink.rule, lineWidth: 1).allowsHitTesting(false) }
-            .offset(y: pressed && !reduceMotion ? 2 : 0)
+            .overlay { shape.strokeBorder(filled ? Color.white.opacity(0.16) : Ink.rule, lineWidth: 0.75).allowsHitTesting(false) }
+            .contentShape(shape)
+            .scaleEffect(pressed && !reduceMotion ? 0.98 : 1)
             .opacity(enabled ? (pressed ? 0.88 : 1) : 0.52)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: pressed)
+    }
+}
+
+struct CreateAction: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Glyph(name: "plus", size: 15)
+                Text(title).font(.subheadline.weight(.bold))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 13).padding(.vertical, 7)
+            .background(Ink.violet.gradient, in: Capsule())
+            .overlay { Capsule().strokeBorder(.white.opacity(0.21), lineWidth: 0.75).allowsHitTesting(false) }
+            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(PaperPress())
+    }
+}
+
+struct FollowButton: View {
+    let isFollowing: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if !isFollowing { Glyph(name: "plus", size: 12) }
+                Text(isFollowing ? "Following" : "Follow").font(.subheadline.weight(.semibold))
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .foregroundStyle(isFollowing ? Ink.link : Color.white)
+            .background(isFollowing ? Ink.panel : Ink.violet, in: Capsule())
+            .overlay { Capsule().strokeBorder(isFollowing ? Ink.rule : .clear).allowsHitTesting(false) }
+            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(PaperPress())
+            .accessibilityAddTraits(isFollowing ? .isSelected : [])
     }
 }
 
@@ -75,9 +116,8 @@ struct ActionLink: View {
                 Text(text).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 10).padding(.vertical, 5)
-            .foregroundStyle(Ink.text)
+            .foregroundStyle(Ink.link)
             .background(Ink.panel, in: Capsule())
-            .overlay { Capsule().strokeBorder(Ink.lilac.opacity(0.42), lineWidth: 1).allowsHitTesting(false) }
             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(PaperPress())
     }
@@ -113,7 +153,7 @@ struct GlyphButton: View {
                 .saturation(name == "heart" && !selected ? 0 : 1)
                 .frame(width: 38, height: 38)
                 .background(selected ? Ink.selected : Ink.ground, in: Circle())
-                .overlay { Circle().strokeBorder(selected ? Ink.lilac : Ink.rule, lineWidth: selected ? 2 : 1).allowsHitTesting(false) }
+                .overlay { if selected { Circle().strokeBorder(Ink.link, lineWidth: 1).allowsHitTesting(false) } }
                 .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(PaperPress()).accessibilityLabel(label)
     }
@@ -152,6 +192,7 @@ struct FlowChoices: Layout {
 struct ChoiceStrip: View {
     let options: [String]
     @Binding var choice: String
+    var pills = false
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
@@ -159,11 +200,18 @@ struct ChoiceStrip: View {
                     Button {
                         choice = option
                     } label: {
-                        Text(option).font(.subheadline.weight(choice == option ? .bold : .regular))
-                            .foregroundStyle(choice == option ? Ink.onAccent : Ink.text)
-                            .padding(.horizontal, 12).padding(.vertical, 7)
-                            .background(choice == option ? Ink.accent : Ink.panel, in: Capsule())
-                            .frame(minHeight: 44).contentShape(Rectangle())
+                        Text(option).font(.subheadline.weight(choice == option ? .semibold : .regular))
+                            .foregroundStyle(choice == option ? (pills ? Color.white : Ink.link) : Ink.subtle)
+                            .padding(.horizontal, pills ? 12 : 4)
+                            .padding(.vertical, pills ? 6 : 0)
+                            .background {
+                                if pills { Capsule().fill(choice == option ? Ink.violet : Ink.panel) }
+                            }
+                            .frame(minWidth: 44, minHeight: 44)
+                            .overlay(alignment: .bottom) {
+                                if !pills && choice == option { Capsule().fill(Ink.link).frame(width: 20, height: 2) }
+                            }
+                            .contentShape(Rectangle())
                     }.buttonStyle(PaperPress()).accessibilityAddTraits(choice == option ? .isSelected : [])
                 }
             }
@@ -189,11 +237,11 @@ extension View {
             .overlay { shape.strokeBorder(edge, lineWidth: 1).allowsHitTesting(false) }
     }
 
-    func studioViewport() -> some View {
+    func studioViewport(hideStatus: Bool = true) -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { Ink.ground.ignoresSafeArea(.container) }
             .modifier(StudioNoticesInset())
-            .statusBarHidden(true)
+            .statusBarHidden(hideStatus)
     }
 
     func studioSheet<Item: Identifiable, Panel: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> Panel) -> some View {
@@ -206,6 +254,50 @@ extension View {
 
     func studioFullScreenCover<Panel: View>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Panel) -> some View {
         fullScreenCover(isPresented: isPresented, onDismiss: onDismiss) { content().environment(\.detailReturn, nil).studioViewport() }
+    }
+}
+
+struct TabBackdrop: View {
+    var detail = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            Ink.ground.overlay {
+                Image("NightWash").resizable().scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+                    .clipped().opacity(detail ? 0.38 : 1)
+            }
+        }
+        .ignoresSafeArea(.container)
+        .accessibilityHidden(true).allowsHitTesting(false)
+    }
+}
+
+struct TabHeading<Actions: View>: View {
+    let title: String
+    @ViewBuilder var actions: () -> Actions
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title).font(.title3.weight(.heavy)).italic()
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 4)
+            actions()
+        }.frame(minHeight: 44).foregroundStyle(.white)
+    }
+}
+
+struct TabSearchField: View {
+    let prompt: String
+    @Binding var query: String
+
+    var body: some View {
+        HStack {
+            TextField(prompt, text: $query).font(.subheadline).submitLabel(.search)
+            Glyph(name: "search", size: 16)
+        }.padding(.horizontal, 14).frame(minHeight: 44)
+            .background(Ink.mediaShade.opacity(0.76), in: Capsule())
+            .overlay { Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1).allowsHitTesting(false) }
     }
 }
 
@@ -233,28 +325,35 @@ struct Page<Actions: View, Content: View>: View {
             if back || Actions.self != EmptyView.self {
                 HStack(spacing: 8) {
                     if back { GlyphButton(name: "back", label: "Back", action: goBack) }
-                    Spacer(minLength: 0)
-                    actions
+                    if back && Actions.self == EmptyView.self {
+                        Text(title).font(.headline.weight(.semibold))
+                            .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                            .frame(maxWidth: .infinity)
+                        Color.clear.frame(width: 44, height: 1).accessibilityHidden(true)
+                    } else {
+                        Spacer(minLength: 0)
+                        actions
+                    }
                 }
                 .frame(maxWidth: 780).pageMargins()
                 .padding(.vertical, 3)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if artworkFailed { ActionLink("Retry unavailable images") { lineup.refresh() } }
+                    if artworkFailed { ActionLink("Retry unavailable images") { lineup.retryArtwork() } }
                     content
                 }
                 .frame(maxWidth: 780, alignment: .leading)
-                .padding(.top, back || Actions.self != EmptyView.self ? 6 : 16)
+                .padding(.top, back || Actions.self != EmptyView.self ? 6 : 8)
                 .padding(.bottom, 22)
-                .pageMargins().frame(maxWidth: .infinity)
+                .pageMargins(compact: !back).frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
             .clipped()
         }
         .accessibilityIdentifier("screen." + title)
         .onPreferenceChange(ArtworkReadFailure.self) { artworkFailed = $0 }
-        .foregroundStyle(Ink.text).background(Ink.ground.ignoresSafeArea())
+        .foregroundStyle(Ink.text).background { TabBackdrop(detail: back) }
         .toolbar(.hidden, for: .navigationBar)
     }
 }
@@ -262,6 +361,43 @@ struct Page<Actions: View, Content: View>: View {
 extension Page where Actions == EmptyView {
     init(_ title: String, back: Bool = true, backAction: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.init(title, back: back, backAction: backAction, actions: { EmptyView() }, content: content)
+    }
+}
+
+struct LoadingTrack: View {
+    var tint = Ink.link
+    var track = Ink.rule
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        track.frame(width: 52, height: 3)
+            .overlay(alignment: .leading) {
+                let segment = tint.frame(width: 18, height: 3)
+                if reduceMotion {
+                    segment
+                } else {
+                    segment.phaseAnimator([false, true]) { line, atEnd in
+                        line.offset(x: atEnd ? 34 : 0)
+                    } animation: { _ in .easeInOut(duration: 0.65) }
+                }
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            .accessibilityHidden(true)
+    }
+}
+
+struct ResourceActivity: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            LoadingTrack()
+            Text(title).font(.subheadline).foregroundStyle(Ink.subtle)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -276,8 +412,9 @@ struct RowAction: View {
                 Spacer(minLength: 6)
                 if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Ink.subtle).multilineTextAlignment(.trailing) }
                 Glyph(name: "back", size: 12).rotationEffect(.degrees(180)).foregroundStyle(Ink.subtle)
-            }.padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 48)
-                .paperCard(radius: 13).contentShape(Rectangle())
+            }.padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 48)
+                .paperCard(radius: 12, edge: .clear)
+                .contentShape(Rectangle())
         }.buttonStyle(PaperPress())
     }
 }
@@ -290,12 +427,12 @@ struct FieldSurface: ViewModifier {
 }
 extension View {
     func entryStyle() -> some View { modifier(FieldSurface()) }
-    @ViewBuilder func pageMargins() -> some View {
+    @ViewBuilder func pageMargins(compact: Bool = false) -> some View {
         #if LULU_DUO_SDK
-        if #available(iOS 27.1, *) { self.padding(.horizontal, 8).contentMargins(for: .container, edges: .horizontal) }
-        else { self.padding(.horizontal, 20) }
+        if #available(iOS 27.1, *) { self.padding(.horizontal, compact ? 0 : 8).contentMargins(for: .container, edges: .horizontal) }
+        else { self.padding(.horizontal, compact ? 14 : 20) }
         #else
-        self.padding(.horizontal, 20)
+        self.padding(.horizontal, compact ? 14 : 20)
         #endif
     }
 }
@@ -314,5 +451,5 @@ struct EmptyMessage: View {
 struct SectionName: View {
     let title: String
     init(_ title: String) { self.title = title }
-    var body: some View { Text(title).font(.system(.title3, design: .rounded).weight(.bold)).accessibilityAddTraits(.isHeader) }
+    var body: some View { Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader) }
 }
