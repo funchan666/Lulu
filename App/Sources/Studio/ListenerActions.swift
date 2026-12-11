@@ -7,12 +7,12 @@ enum CommunityText {
         let padded = " " + words + " "
         let threats = ["i will kill you", "i ll kill you", "i will dox you", "go kill yourself"]
         if threats.contains(where: { padded.contains(" " + $0 + " ") }) ||
-            ["我要杀了你", "我要殺了你", "我要人肉你"].contains(where: { folded.contains($0) }) {
+            ["\u{6211}\u{8981}\u{6740}\u{4E86}\u{4F60}", "\u{6211}\u{8981}\u{6BBA}\u{4E86}\u{4F60}", "\u{6211}\u{8981}\u{4EBA}\u{8089}\u{4F60}"].contains(where: { folded.contains($0) }) {
             return "Edit this text before sharing. Threats and harassment violate the community rules."
         }
         let solicitations = ["send me nudes", "send nudes", "sell nudes", "paid sex", "pay for sex", "sex for money", "buy my nudes"]
         if solicitations.contains(where: { padded.contains(" " + $0 + " ") }) ||
-            ["裸聊交易", "有偿约炮", "有償約炮", "出售裸照"].contains(where: { folded.contains($0) }) {
+            ["\u{88F8}\u{804A}\u{4EA4}\u{6613}", "\u{6709}\u{507F}\u{7EA6}\u{70AE}", "\u{6709}\u{511F}\u{7D04}\u{70AE}", "\u{51FA}\u{552E}\u{88F8}\u{7167}"].contains(where: { folded.contains($0) }) {
             return "Sexual solicitation is not allowed. Edit your message before sharing."
         }
         return nil

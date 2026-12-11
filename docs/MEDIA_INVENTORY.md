@@ -1,9 +1,11 @@
-# Lulu 素材清单
+# Media inventory
 
-用户提供 60 张图片与 24 段视频，共 117,236,804 字节。84 个原件均以私有签名地址回读，逐个比对长度与 SHA-256。108 个公开媒体对象和节目目录已按 App 权限读取，24 段视频均验证 HTTP 206 分段响应。两个私有桶的抽样对象通过公共地址访问均被拒绝。
+The supplied collection contained 60 images and 24 videos totaling 117,236,804 bytes. All 84 originals were retrieved through signed private URLs and checked against their byte lengths and SHA-256 digests. The 108 public media objects and program catalog were read with app permissions. All 24 videos supported HTTP 206 range responses. Sample objects from both private buckets rejected public access.
 
-四个预置个人主页 Benji、Nina Park、lou 与 Sam R. 各有 15 张相册图片，头像与头图从各自相册选取。24 段视频分为 3 个舞台和 21 个短片，各自引用实际首帧。主目录另有 2 个语音房与 4 个照片节目。公开的 voice-rooms-v1.json 新增 4 个主题语音房，六间目录房使用独立阵容，共 6 名房主和 10 名嘉宾。四个原有资料各担任一间房的房主，另两名房主及十名嘉宾使用 Lulu 原创生成的人物头像。这些人物是栏目角色。阵容、栏目关注关系和 12 张新增头像从 Lulu 的 Cloudflare 媒体站点读取。该站点还提供六段房间伴奏和两篇工作室指南。AI 创作示例从 Supabase 工作坊接口读取。原有节目和栏目的稳定 ID 继续用于收藏与跳转。
+Benji, Nina Park, lou and Sam R. each have 15 public album pictures. Their profile images and headers come from those albums. The 24 recordings supply three video stages and 21 short films with matching poster frames. The main catalog also includes two topic rooms and four photo programs. The separate voice-rooms-v1.json catalog adds four rooms. The six rooms feature six distinct hosts and ten guests. Four existing profiles host one room each. The remaining two hosts and ten guests are editorial characters with original Lulu portraits.
 
-逐项记录见[部署清单](media-deployment.json)。assets 按来源列出原文件与发布键，objects 记录每个回读对象，nativeSources 记录当时部署的固定界面资源和设计原稿，其路径对应部署时的版本。当前随包文件以 Xcode 工程为准。
+Lulu's Cloudflare media site serves the room lineups, editorial follow relationships, 12 additional portraits, six backing tracks and two studio guides. The Supabase workshop endpoint supplies AI writing examples. Saved items and navigation depend on the original stable program and creator IDs.
 
-固定界面图片在 App/Resources/Artwork.xcassets 中随版本发布，包括按钮与导航图标、欢迎插画、AI 专题图和默认封面。金币商品档位包含在应用版本中。清单中的 runtimeUIAndOffers 保留旧版远端部署记录。
+The [deployment manifest](media-deployment.json) records source filenames and deployed keys under `assets`, objects verified after upload under `objects`, and artwork from the deployment under `nativeSources`. Historical paths describe the release they came from. The Xcode project defines the resources in the current app.
+
+App/Resources/Artwork.xcassets contains the app icon, navigation and control artwork, welcome illustrations, AI artwork and fallback covers. Coin pack definitions ship with the app. The manifest's `runtimeUIAndOffers` section documents an earlier remote deployment.

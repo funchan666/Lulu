@@ -1,12 +1,12 @@
-# Lulu 素材交接
+# Media deployment
 
-动态内容使用 Thingtill Org 的独立项目 [lulu-radio-studio](https://supabase.com/dashboard/project/gzgkpzsyyydwcyndxlyf)。App 从[在线节目目录](https://gzgkpzsyyydwcyndxlyf.supabase.co/storage/v1/object/public/lulu-media/lineup.json)读取四个栏目和 30 个节目，另从同桶的 voice-rooms-v1.json 读取 4 间主题语音房。
+Lulu uses the [lulu-radio-studio Supabase project](https://supabase.com/dashboard/project/gzgkpzsyyydwcyndxlyf) in Thingtill Org. The [program catalog](https://gzgkpzsyyydwcyndxlyf.supabase.co/storage/v1/object/public/lulu-media/lineup.json) supplies four creator profiles and 30 programs. The same bucket serves four additional topic rooms in voice-rooms-v1.json.
 
-| 素材 | App 入口 | 数量 |
+| Media | Where it appears | Quantity |
 | --- | --- | ---: |
-| 展示图片 | 栏目头像、资料页、公开相册、照片节目及语音房封面 | 60 |
-| 视频及对应首帧 | Live → 视频舞台或短片 → 播放器 | 24 对 |
+| Pictures | Profile pictures, headers, public albums, photo posts and room covers | 60 |
+| Videos with matching poster frames | Recorded video stages and short-film playback | 24 pairs |
 
-原文件按 SHA-256 在私有 lulu-originals 桶逐项核验。同桶的 lineup.json 记录原始文件名和对象键。公开 lulu-media 桶提供显示版本、视频首帧与节目目录。固定界面素材由 Xcode 资源目录随包发布。金币包由原生应用定义，价格从 Apple 获取。文件来源、对象键、大小和哈希值见[部署记录](../docs/media-deployment.json)。
+Each original in the private lulu-originals bucket was verified by SHA-256. Its lineup.json records original filenames and storage keys. The public lulu-media bucket serves display copies, posters and program data. Interface artwork and coin pack definitions ship with the app. Apple supplies purchase prices. See the [deployment manifest](../docs/media-deployment.json) for filenames, keys, sizes and hashes.
 
-房间阵容和栏目关系、12 张栏目人物头像、六段伴奏、曲目目录和工作室指南由独立的 Cloudflare Pages 项目 lulu-studio-media 提供。部署清单的 editorialMedia 字段记录这 21 个文件的完整路径、大小和 SHA-256。更新时先获取并校验当前整套文件，再替换需要更新的项目。部署目录应包含全部内容、设为 no-store 的 _headers，以及由 media-worker.js 复制而来的 _worker.js（处理伴奏的 HTTP 分段请求）。官网另行部署。
+The separate lulu-studio-media Cloudflare Pages project serves room lineups and creator relationships, 12 portraits, six backing tracks, a track catalog and the studio guides. The manifest's editorialMedia section records all 21 paths, sizes and hashes. Before updating it, retrieve and verify the existing deployment, then replace the intended files. Deploy the full set along with the no-store _headers and a copy of media-worker.js named _worker.js for audio range requests. Deploy the public website separately.
