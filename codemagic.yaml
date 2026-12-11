@@ -1,0 +1,72 @@
+workflows:
+  lulu-ios-app-store:
+    name: Lulu iOS App Store
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    integrations:
+      app_store_connect: Lulu
+
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: studio.lulufilmworks.contactfolio
+
+      vars:
+        BUNDLE_ID: "studio.lulufilmworks.contactfolio"
+        XCODE_PROJECT: "Lulu.xcodeproj"
+        XCODE_SCHEME: "Lulu"
+        APP_STORE_APPLE_ID: "6845926915"
+
+      xcode: latest
+
+    scripts:
+      - name: Verify native iOS project configuration
+        script: |
+          set -eu
+          test -f "$XCODE_PROJECT/xcshareddata/xcschemes/$XCODE_SCHEME.xcscheme"
+          grep -Fq "PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;" "$XCODE_PROJECT/project.pbxproj"
+
+      - name: Set up App Store signing
+        script: |
+          set -eu
+          xcode-project use-profiles --project "$XCODE_PROJECT"
+
+      - name: Archive and export the signed IPA
+        script: |
+          set -eu
+          latest=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" --platform IOS)
+          case "$latest" in
+            "") latest=0 ;;
+            *[!0-9]*) echo "Unexpected TestFlight build number: $latest" >&2; exit 1 ;;
+          esac
+          next=$((latest + 1))
+          if [ "$BUILD_NUMBER" -gt "$next" ]; then
+            next=$BUILD_NUMBER
+          fi
+          echo "Archiving $XCODE_SCHEME with build number $next"
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME" \
+            --config Release \
+            --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO CURRENT_PROJECT_VERSION=$next" \
+            --ipa-directory build/ios/ipa
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.app
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+
+    publishing:
+      email:
+        recipients:
+          - funchan@126.com
+        notify:
+          success: true
+          failure: true
+
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
